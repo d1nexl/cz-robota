@@ -1,0 +1,543 @@
+/* Оверлей модального вікна */
+.auth-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Модальне вікно - компактнішого розміру */
+.auth-modal {
+  background: var(--bg-card);
+  border-radius: 24px;
+  width: 90%;
+  max-width: 440px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  animation: slideUp 0.3s ease;
+  overflow: hidden;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(30px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* Заголовок */
+.auth-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.auth-header h2 {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.auth-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  color: var(--text-secondary);
+}
+
+.auth-close:hover {
+  background: var(--border);
+  color: var(--text-primary);
+  transform: rotate(90deg);
+}
+
+/* Тіло форми */
+.auth-body {
+  padding: 24px;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-group label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.form-group input {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: 16px;
+  font-family: inherit;
+  background: var(--bg);
+  color: var(--text-primary);
+  transition: all 0.2s ease;
+}
+
+.form-group input:focus {
+  outline: none;
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(29, 158, 117, 0.1);
+}
+
+.form-group input::placeholder {
+  color: var(--text-muted);
+}
+
+/* Кнопки */
+.auth-btn {
+  padding: 12px;
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: none;
+}
+
+.auth-btn-primary {
+  background: var(--green);
+  color: white;
+}
+
+.auth-btn-primary:hover:not(:disabled) {
+  background: var(--green-dark);
+  transform: translateY(-1px);
+}
+
+.auth-btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.auth-btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Футер */
+.auth-footer {
+  text-align: center;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.auth-footer button {
+  background: none;
+  border: none;
+  color: var(--green);
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  padding: 0 4px;
+}
+
+.auth-footer button:hover {
+  text-decoration: underline;
+}
+
+/* Повідомлення про помилку */
+.auth-error {
+  background: #fee2e2;
+  color: #dc2626;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Лоадер */
+.auth-loader {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid white;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  margin-right: 8px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Перемикач типів контактів */
+.contact-type-toggle {
+  display: flex;
+  gap: 8px;
+  background: var(--bg);
+  border-radius: var(--radius-md);
+  padding: 3px;
+}
+
+.contact-type-btn {
+  flex: 1;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  border-radius: calc(var(--radius-md) - 2px);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.contact-type-btn.active {
+  background: var(--bg-card);
+  color: var(--green);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.contact-type-btn:hover:not(.active) {
+  color: var(--text-primary);
+  background: var(--border);
+}
+
+/* Вибір країни для телефону */
+.phone-input-wrapper {
+  display: flex;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.country-selector {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.country-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s ease;
+  height: 44px;
+  white-space: nowrap;
+}
+
+.country-btn:hover {
+  border-color: var(--green);
+  background: var(--bg-card);
+}
+
+.country-flag {
+  font-size: 18px;
+}
+
+.country-code {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.country-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 4px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  z-index: 10;
+  min-width: 160px;
+  overflow: hidden;
+}
+
+.country-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.country-option:hover {
+  background: var(--bg);
+}
+
+.country-option .country-flag {
+  font-size: 16px;
+}
+
+.country-option .country-name {
+  flex: 1;
+  font-size: 13px;
+  color: var(--text-primary);
+  text-align: left;
+}
+
+.country-option .country-code {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.phone-input-wrapper input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: 16px;
+  font-family: inherit;
+  background: var(--bg);
+  color: var(--text-primary);
+  transition: all 0.2s ease;
+}
+
+.phone-input-wrapper input:focus {
+  outline: none;
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(29, 158, 117, 0.1);
+}
+
+.country-flag-icon {
+  width: 20px;
+  height: 14px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+
+.country-btn .country-flag-icon {
+  width: 22px;
+  height: 16px;
+}
+
+.country-option .country-flag-icon {
+  width: 22px;
+  height: 16px;
+}
+
+.auth-confirmation {
+  text-align: center;
+  padding: 20px 0;
+}
+
+.auth-confirmation-icon {
+  margin-bottom: 20px;
+  color: var(--green);
+}
+
+.auth-confirmation h3 {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+}
+
+.auth-confirmation p {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+
+.auth-confirmation strong {
+  color: var(--green);
+  font-weight: 600;
+}
+
+.auth-confirmation-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 16px;
+  margin-bottom: 24px;
+}
+
+.auth-confirmation-buttons {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.auth-btn-secondary {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.auth-btn-secondary:hover {
+  background: var(--bg);
+  border-color: var(--text-muted);
+}
+
+.auth-confirmation {
+  text-align: center;
+  padding: 20px 0;
+}
+
+.auth-confirmation-icon {
+  margin-bottom: 20px;
+  color: var(--green);
+}
+
+.auth-confirmation h3 {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+}
+
+.auth-confirmation p {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+
+.auth-confirmation strong {
+  color: var(--green);
+  font-weight: 600;
+}
+
+.auth-confirmation-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 16px;
+  margin-bottom: 24px;
+}
+
+.auth-confirmation-buttons {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.auth-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.auth-btn-secondary:hover:not(:disabled) {
+  background: var(--bg);
+  border-color: var(--text-muted);
+}
+
+.auth-btn-secondary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+
+/* Адаптив для телефонів */
+@media (max-width: 480px) {
+  .phone-input-wrapper {
+    gap: 6px;
+  }
+  
+  .country-btn {
+    padding: 8px 8px;
+    height: 42px;
+    gap: 3px;
+  }
+  
+  .country-flag-icon {
+    width: 18px;
+    height: 12px;
+  }
+  
+  .country-code {
+    font-size: 12px;
+  }
+  
+  .phone-input-wrapper input {
+    padding: 10px 10px;
+    min-width: 0;
+  }
+  
+  /* Зменшуємо стрілку */
+  .country-btn svg {
+    width: 10px;
+    height: 10px;
+  }
+
+  
+}
+
+/* Для дуже маленьких екранів (до 380px) */
+@media (max-width: 380px) {
+  .country-btn {
+    padding: 8px 6px;
+  }
+  
+  .country-code {
+    font-size: 11px;
+  }
+  
+  .country-flag-icon {
+    width: 16px;
+    height: 11px;
+  }
+  
+  .phone-input-wrapper input {
+    padding: 10px 8px;
+  }
+}

@@ -1,0 +1,51 @@
+.app {
+  min-height: 100vh;
+  padding-top: 55px;
+}
+
+.main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem 2rem;
+  display: flex;
+  gap: 1.5rem;
+  align-items: flex-start;
+}
+
+/* ===== АДАПТИВ ===== */
+
+/* Планшет — фільтри зверху, список знизу */
+@media (max-width: 900px) {
+  .main {
+    flex-direction: column;
+    padding: 1rem 1.25rem;
+    gap: 1rem;
+    max-width: 700px;
+  }
+}
+
+/* Планшети середні (від 700px до 900px) */
+@media (min-width: 700px) and (max-width: 900px) {
+  .main {
+    max-width: 800px;
+  }
+}
+
+@media (max-width: 768px) {
+  .app {
+    padding-top: 64px;
+  }
+}
+
+/* Телефон */
+@media (max-width: 480px) {
+  .main {
+    padding: 0.75rem;
+    gap: 0.75rem;
+    max-width: 100%;
+  }
+
+  .app {
+    padding-top: 60px;
+  }
+}

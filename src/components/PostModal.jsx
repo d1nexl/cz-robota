@@ -1,0 +1,765 @@
+import { useState, useRef, useEffect } from 'react'
+import { X, Briefcase, Users, Building2, MapPin, DollarSign, Clock, Globe, Home, Shield, Check, User, Building, ArrowLeft, Briefcase as BriefcaseIcon, GraduationCap, Languages, Building as BuildingIcon, HelpCircle, Phone, Mail, MessageCircle, MessageSquare, School } from 'lucide-react'
+import { useAuth } from '../components/contexts/AuthContext'
+import { useToast } from './ToastContainer'
+import { useJobs } from '../components/contexts/JobsContext'
+import { useResumes } from '../components/contexts/ResumesContext'
+import './PostModal.css'
+
+const CONTRACT_TYPES = [
+  { id: 'hpp', label: 'HPP (повна офіційна)' },
+  { id: 'dpc', label: 'DPČ (через агентуру)' },
+  { id: 'dpp', label: 'DPP (підробіток)' },
+]
+
+const EMPLOYMENT_TYPES = [
+  { id: 'full', label: 'Повна зайнятість' },
+  { id: 'part', label: 'Часткова зайнятість' },
+  { id: 'shift', label: 'Змінний графік' },
+]
+
+const INDUSTRIES = [
+  { id: 'sklad', label: 'Склад / логістика' },
+  { id: 'zavod', label: 'Завод / виробництво' },
+  { id: 'budivn', label: 'Будівництво' },
+  { id: 'kuhnia', label: 'Кухня / ресторан' },
+  { id: 'pryb', label: 'Прибирання' },
+  { id: 'it', label: 'IT / Технології' },
+  { id: 'office', label: 'Офіс / Адміністрування' },
+  { id: 'med', label: 'Медицина / Фармацевтика' },
+  { id: 'education', label: 'Освіта / Наука' },
+]
+
+const WORK_TYPES = [
+  { id: 'direct', label: 'Прямий роботодавець' },
+  { id: 'agency', label: 'Через агентство' },
+]
+
+const EXPERIENCE_LEVELS = [
+  { id: 'no', label: 'Без досвіду' },
+  { id: 'junior', label: '1-3 роки' },
+  { id: 'senior', label: '3+ роки' },
+]
+
+const LANGUAGES = [
+  { id: 'bez', label: 'Без чеської' },
+  { id: 'bazova', label: 'Базова чеська' },
+  { id: 'vilna', label: 'Вільна чеська' },
+]
+
+const HOUSING_OPTIONS = [
+  { id: 'provide', label: 'Надається житло' },
+  { id: 'help', label: 'Допомога з пошуком' },
+  { id: 'not', label: 'Не надається' },
+]
+
+const EDUCATION_LEVELS = [
+  { id: 'basic', label: 'Середня освіта' },
+  { id: 'vocational', label: 'Професійно-технічна' },
+  { id: 'bachelor', label: 'Бакалавр' },
+  { id: 'master', label: 'Магістр' },
+  { id: 'other', label: 'Інше' },
+]
+
+const CONTACT_TYPES = [
+  { id: 'phone', label: 'Телефон', icon: Phone },
+  { id: 'whatsapp', label: 'WhatsApp', icon: MessageCircle },
+  { id: 'viber', label: 'Viber', icon: MessageSquare },
+  { id: 'telegram', label: 'Telegram', icon: MessageCircle },
+  { id: 'email', label: 'Email', icon: Mail },
+]
+
+function PostModal({ isOpen, onClose, onSuccess }) {
+  const { user, setIsLoginOpen } = useAuth()
+  const { showToast } = useToast()
+  const { addJob } = useJobs()
+  const { addResume } = useResumes()
+  const [postType, setPostType] = useState(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const modalRef = useRef(null)
+  const [formData, setFormData] = useState({
+    title: '',
+    company: '',
+    city: '',
+    salary: '',
+    salaryPeriod: 'hour',
+    schedule: '',
+    contractType: '',
+    industry: '',
+    workType: '',
+    experience: '',
+    language: '',
+    education: '',
+    housing: '',
+    description: '',
+    tags: [],
+    remote: false,
+    contacts: []
+  })
+  const [customTag, setCustomTag] = useState('')
+  const [newContact, setNewContact] = useState({ type: 'phone', value: '' })
+  const [errors, setErrors] = useState({})
+
+  useEffect(() => {
+    if (!isOpen) {
+      setPostType(null)
+      setFormData({
+        title: '',
+        company: '',
+        city: '',
+        salary: '',
+        salaryPeriod: 'hour',
+        schedule: '',
+        contractType: '',
+        industry: '',
+        workType: '',
+        experience: '',
+        language: '',
+        education: '',
+        housing: '',
+        description: '',
+        tags: [],
+        remote: false,
+        contacts: []
+      })
+      setCustomTag('')
+      setNewContact({ type: 'phone', value: '' })
+      setErrors({})
+    }
+  }, [isOpen])
+
+  useEffect(() => {
+    const handleEscape = (e) => {
+      if (e.key === 'Escape' && isOpen) {
+        onClose()
+      }
+    }
+    document.addEventListener('keydown', handleEscape)
+    return () => document.removeEventListener('keydown', handleEscape)
+  }, [isOpen, onClose])
+
+  useEffect(() => {
+  if (isOpen) {
+    document.body.style.overflow = 'hidden'
+    document.body.style.position = 'fixed'
+    document.body.style.width = '100%'
+  } else {
+    document.body.style.overflow = ''
+    document.body.style.position = ''
+    document.body.style.width = ''
+  }
+
+  return () => {
+    document.body.style.overflow = ''
+    document.body.style.position = ''
+    document.body.style.width = ''
+  }
+}, [isOpen])
+
+  useEffect(() => {
+  if (postType === 'resume' && user?.name && !formData.company) {
+    setFormData(prev => ({
+      ...prev,
+      company: user.name
+    }))
+  }
+}, [postType, user?.name, formData.company])
+
+  if (!isOpen) return null
+
+  if (!user) {
+    return (
+      <div className="post-modal-overlay">
+        <div className="post-modal">
+          <button className="post-modal-close" onClick={onClose}>
+            <X size={20} />
+          </button>
+          <div className="post-modal-auth">
+            <div className="post-modal-auth-icon">
+              <Users size={48} />
+            </div>
+            <h3>Увійдіть в акаунт</h3>
+            <p>Щоб створити оголошення, потрібно авторизуватися</p>
+            <div className="post-modal-auth-buttons">
+              <button className="post-modal-auth-btn primary" onClick={() => {
+                onClose()
+                setIsLoginOpen(true)
+              }}>
+                Увійти
+              </button>
+              <button className="post-modal-auth-btn secondary" onClick={onClose}>
+                Скасувати
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  const validateForm = () => {
+    const newErrors = {}
+    
+    if (postType === 'job') {
+      if (!formData.contractType && !formData.workType) {
+        newErrors.typeRequired = 'Оберіть хоча б один: Тип контракту або Тип роботодавця'
+      }
+    }
+    
+    if (postType === 'resume') {
+      if (!formData.experience) {
+        newErrors.experience = 'Оберіть досвід роботи'
+      }
+      if (!formData.language) {
+        newErrors.language = 'Оберіть рівень мови'
+      }
+      if (!formData.education) {
+        newErrors.education = 'Оберіть освіту'
+      }
+    }
+    
+    if (formData.contacts.length === 0) {
+      newErrors.contacts = 'Додайте хоча б один спосіб зв\'язку'
+    }
+    
+    setErrors(newErrors)
+    return Object.keys(newErrors).length === 0
+  }
+
+  const handleAddContact = () => {
+    if (newContact.value.trim()) {
+      setFormData(prev => ({
+        ...prev,
+        contacts: [...prev.contacts, { ...newContact, value: newContact.value.trim() }]
+      }))
+      setNewContact({ type: 'phone', value: '' })
+      if (errors.contacts) {
+        setErrors(prev => ({ ...prev, contacts: '' }))
+      }
+    }
+  }
+
+  const handleRemoveContact = (index) => {
+    setFormData(prev => ({
+      ...prev,
+      contacts: prev.contacts.filter((_, i) => i !== index)
+    }))
+  }
+
+  const handleAddTag = () => {
+    if (customTag.trim() && !formData.tags.includes(customTag.trim())) {
+      setFormData(prev => ({
+        ...prev,
+        tags: [...prev.tags, customTag.trim()]
+      }))
+      setCustomTag('')
+    }
+  }
+
+  const handleRemoveTag = (tag) => {
+    setFormData(prev => ({
+      ...prev,
+      tags: prev.tags.filter(t => t !== tag)
+    }))
+  }
+
+  const handleSubmit = async (e) => {
+  e.preventDefault()
+  
+  if (!validateForm()) {
+    showToast('Будь ласка, заповніть всі обов\'язкові поля', 'error', 3000)
+    return
+  }
+  
+  setIsSubmitting(true)
+
+  try {
+    if (postType === 'job') {
+      const salaryDisplay = `${formData.salary} ${formData.salaryPeriod === 'hour' ? 'Kč/год' : 'Kč/міс'}`
+      
+      const tags = [
+        ...(formData.language ? [LANGUAGES.find(l => l.id === formData.language)?.label] : []),
+        ...(formData.contractType ? [CONTRACT_TYPES.find(c => c.id === formData.contractType)?.label] : []),
+        ...(formData.experience ? [EXPERIENCE_LEVELS.find(e => e.id === formData.experience)?.label] : []),
+        ...formData.tags,
+        ...(formData.remote ? ['Віддалена робота'] : [])
+      ].filter(Boolean)
+      
+      const newJob = {
+        title: formData.title,
+        company: formData.company,
+        city: formData.city,
+        salary: salaryDisplay,
+        schedule: EMPLOYMENT_TYPES.find(t => t.id === formData.schedule)?.label || formData.schedule,
+        industry: formData.industry,
+        tags: tags,
+        contacts: formData.contacts,
+        description: formData.description,
+        contract_type: formData.contractType,
+        work_type: formData.workType,
+        experience: formData.experience,
+        language: formData.language,
+        housing: formData.housing,
+        remote: formData.remote,
+        is_vip: false
+      }
+      console.log('📝 FORM DATA BEFORE SUBMIT:', {
+  industry: formData.industry,
+  allData: formData
+})
+      await addJob(newJob)
+    } else {
+      const salaryDisplay = `${formData.salary} ${formData.salaryPeriod === 'hour' ? 'Kč/год' : 'Kč/міс'}`
+      
+      const newResume = {
+        title: formData.title,
+        name: formData.company,
+        city: formData.city,
+        salary: salaryDisplay,
+        schedule: EMPLOYMENT_TYPES.find(t => t.id === formData.schedule)?.label || formData.schedule,
+        experience: formData.experience,
+        language: formData.language,
+        education: EDUCATION_LEVELS.find(e => e.id === formData.education)?.label || formData.education,
+        skills: formData.tags,
+        contacts: formData.contacts,
+        description: formData.description,
+        is_vip: false
+      }
+      await addResume(newResume)
+    }
+    
+    showToast('Оголошення успішно створено!', 'success', 3000)
+    onSuccess?.()
+    
+    // Оновлюємо сторінку через 1 секунду після закриття модалки
+    setTimeout(() => {
+      window.location.reload()
+    }, 1000)
+    
+    onClose()
+  } catch (error) {
+    console.error('Error creating post:', error)
+    showToast('Помилка при створенні оголошення', 'error', 3000)
+  } finally {
+    setIsSubmitting(false)
+  }
+}
+
+  const handleInputChange = (e) => {
+    const { name, value, type, checked } = e.target
+    console.log(`Input changed: ${name} = ${value}`)
+    setFormData(prev => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value
+    }))
+    if (errors[name]) {
+      setErrors(prev => ({ ...prev, [name]: '' }))
+    }
+  }
+
+  const handleClose = () => {
+    onClose()
+  }
+
+  const renderJobFilters = () => (
+    <>
+      <div className="post-form-group">
+        <label>Галузь</label>
+        <div className="post-select-wrapper">
+          <BriefcaseIcon size={14} className="post-select-icon" />
+          <select name="industry" value={formData.industry} onChange={handleInputChange}>
+            <option value="">Виберіть галузь</option>
+            {INDUSTRIES.map(industry => (
+              <option key={industry.id} value={industry.id}>{industry.label}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div className="post-form-row">
+        <div className="post-form-group">
+          <label>Тип контракту</label>
+          <div className="post-select-wrapper">
+            <Shield size={14} className="post-select-icon" />
+            <select name="contractType" value={formData.contractType} onChange={handleInputChange}>
+              <option value="">Виберіть тип</option>
+              {CONTRACT_TYPES.map(type => (
+                <option key={type.id} value={type.id}>{type.label}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="post-form-group">
+          <label>Тип роботодавця</label>
+          <div className="post-select-wrapper">
+            <BuildingIcon size={14} className="post-select-icon" />
+            <select name="workType" value={formData.workType} onChange={handleInputChange}>
+              <option value="">Виберіть тип</option>
+              {WORK_TYPES.map(type => (
+                <option key={type.id} value={type.id}>{type.label}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {errors.typeRequired && (
+        <div className="post-form-error">{errors.typeRequired}</div>
+      )}
+
+      <div className="post-form-row">
+        <div className="post-form-group">
+          <label>Досвід роботи</label>
+          <div className="post-select-wrapper">
+            <GraduationCap size={14} className="post-select-icon" />
+            <select name="experience" value={formData.experience} onChange={handleInputChange}>
+              <option value="">Виберіть досвід</option>
+              {EXPERIENCE_LEVELS.map(level => (
+                <option key={level.id} value={level.id}>{level.label}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="post-form-group">
+          <label>Мова</label>
+          <div className="post-select-wrapper">
+            <Languages size={14} className="post-select-icon" />
+            <select name="language" value={formData.language} onChange={handleInputChange}>
+              <option value="">Виберіть рівень</option>
+              {LANGUAGES.map(lang => (
+                <option key={lang.id} value={lang.id}>{lang.label}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div className="post-form-group">
+        <label>Житло</label>
+        <div className="post-select-wrapper">
+          <Home size={14} className="post-select-icon" />
+          <select name="housing" value={formData.housing} onChange={handleInputChange}>
+            <option value="">Виберіть варіант</option>
+            {HOUSING_OPTIONS.map(option => (
+              <option key={option.id} value={option.id}>{option.label}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+    </>
+  )
+
+  const renderResumeFilters = () => (
+    <>
+      <div className="post-form-row">
+        <div className="post-form-group">
+          <label>Досвід роботи *</label>
+          <div className="post-select-wrapper">
+            <GraduationCap size={14} className="post-select-icon" />
+            <select 
+              name="experience" 
+              value={formData.experience} 
+              onChange={handleInputChange}
+              className={errors.experience ? 'error' : ''}
+            >
+              <option value="">Виберіть досвід</option>
+              {EXPERIENCE_LEVELS.map(level => (
+                <option key={level.id} value={level.id}>{level.label}</option>
+              ))}
+            </select>
+          </div>
+          {errors.experience && <div className="post-form-error-small">{errors.experience}</div>}
+        </div>
+
+        <div className="post-form-group">
+          <label>Рівень мови *</label>
+          <div className="post-select-wrapper">
+            <Languages size={14} className="post-select-icon" />
+            <select 
+              name="language" 
+              value={formData.language} 
+              onChange={handleInputChange}
+              className={errors.language ? 'error' : ''}
+            >
+              <option value="">Виберіть рівень</option>
+              {LANGUAGES.map(lang => (
+                <option key={lang.id} value={lang.id}>{lang.label}</option>
+              ))}
+            </select>
+          </div>
+          {errors.language && <div className="post-form-error-small">{errors.language}</div>}
+        </div>
+      </div>
+
+      <div className="post-form-group">
+        <label>Освіта *</label>
+        <div className="post-select-wrapper">
+          <School size={14} className="post-select-icon" />
+          <select 
+            name="education" 
+            value={formData.education} 
+            onChange={handleInputChange}
+            className={errors.education ? 'error' : ''}
+          >
+            <option value="">Виберіть освіту</option>
+            {EDUCATION_LEVELS.map(level => (
+              <option key={level.id} value={level.id}>{level.label}</option>
+            ))}
+          </select>
+        </div>
+        {errors.education && <div className="post-form-error-small">{errors.education}</div>}
+      </div>
+    </>
+  )
+
+  return (
+    <div className="post-modal-overlay">
+      <div className="post-modal" ref={modalRef}>
+        {!postType ? (
+          <div className="post-modal-type-selector">
+            <button className="post-modal-close" onClick={handleClose}>
+              <X size={20} />
+            </button>
+            <div className="post-modal-type-header">
+              <h2>Створити оголошення</h2>
+              <p>Оберіть тип оголошення</p>
+            </div>
+            <div className="post-modal-type-cards">
+              <button 
+                className="post-type-card"
+                onClick={() => setPostType('job')}
+              >
+                <div className="post-type-icon">
+                  <Briefcase size={32} />
+                </div>
+                <h3>Я шукаю працівника</h3>
+                <p>Розмістіть вакансію та знайдіть співробітників</p>
+                <span className="post-type-badge">Для роботодавців</span>
+              </button>
+              <button 
+                className="post-type-card"
+                onClick={() => setPostType('resume')}
+              >
+                <div className="post-type-icon">
+                  <Users size={32} />
+                </div>
+                <h3>Я шукаю роботу</h3>
+                <p>Розмістіть резюме та знайдіть роботодавця</p>
+                <span className="post-type-badge">Для шукачів</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="post-modal-form">
+            <div className="post-modal-form-header">
+              <button type="button" className="post-modal-back" onClick={() => setPostType(null)}>
+                <ArrowLeft size={18} />
+                <span>Назад</span>
+              </button>
+              <h2>{postType === 'job' ? 'Нова вакансія' : 'Нове резюме'}</h2>
+              <button type="button" className="post-modal-close-form" onClick={handleClose}>
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="post-modal-form-body">
+              <div className="post-form-group">
+                <label>{postType === 'job' ? 'Назва вакансії' : 'Бажана посада'}</label>
+                <input
+                  type="text"
+                  name="title"
+                  placeholder={postType === 'job' ? 'Наприклад: Складський працівник' : 'Наприклад: Водій, Кухар, Складальник...'}
+                  value={formData.title}
+                  onChange={handleInputChange}
+                  required
+                />
+              </div>
+
+              <div className="post-form-group">
+                <label>{postType === 'job' ? 'Назва компанії' : 'Ваше ім\'я'}</label>
+                <div className="post-input-icon">
+                  {postType === 'job' ? <Building size={16} /> : <User size={16} />}
+                  <input
+                    type="text"
+                    name="company"
+                    placeholder={postType === 'job' ? 'Введіть назву компанії' : 'Введіть ваше ім\'я'}
+                    value={formData.company}
+                    onChange={handleInputChange}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="post-form-group">
+                <label>Місто</label>
+                <div className="post-input-icon">
+                  <MapPin size={16} />
+                  <input
+                    type="text"
+                    name="city"
+                    placeholder="Введіть назву міста (наприклад: Praha, Brno, Ostrava...)"
+                    value={formData.city}
+                    onChange={handleInputChange}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="post-form-row">
+                <div className="post-form-group">
+                  <label>Зарплата</label>
+                  <div className="post-salary-wrapper">
+                    <input
+                      type="number"
+                      name="salary"
+                      placeholder="Сума"
+                      value={formData.salary}
+                      onChange={handleInputChange}
+                      required
+                    />
+                    <select name="salaryPeriod" value={formData.salaryPeriod} onChange={handleInputChange}>
+                      <option value="hour">Kč/год</option>
+                      <option value="month">Kč/міс</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="post-form-group">
+                  <label>Тип зайнятості</label>
+                  <div className="post-select-wrapper">
+                    <Clock size={14} className="post-select-icon" />
+                    <select name="schedule" value={formData.schedule} onChange={handleInputChange} required>
+                      <option value="">Виберіть тип</option>
+                      {EMPLOYMENT_TYPES.map(type => (
+                        <option key={type.id} value={type.id}>{type.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* Різні фільтри для вакансій та резюме */}
+              {postType === 'job' && renderJobFilters()}
+              {postType === 'resume' && renderResumeFilters()}
+
+              <div className="post-form-group">
+                <label>Опис</label>
+                <textarea
+                  name="description"
+                  rows="4"
+                  placeholder={postType === 'job' 
+                    ? "Опишіть обов'язки, вимоги до кандидата, умови роботи..."
+                    : "Розкажіть про себе, свій досвід, навички..."
+                  }
+                  value={formData.description}
+                  onChange={handleInputChange}
+                  required
+                />
+              </div>
+
+              <div className="post-form-group">
+                <label>Теги (додаткові навички)</label>
+                <div className="post-tags-input">
+                  <input
+                    type="text"
+                    placeholder="Наприклад: водійські права, англійська мова..."
+                    value={customTag}
+                    onChange={(e) => setCustomTag(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddTag())}
+                  />
+                  <button type="button" onClick={handleAddTag}>+ Додати</button>
+                </div>
+                <div className="post-tags-list">
+                  {formData.tags.map(tag => (
+                    <span key={tag} className="post-tag">
+                      {tag}
+                      <button type="button" onClick={() => handleRemoveTag(tag)}>×</button>
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {postType === 'job' && (
+                <div className="post-form-row-checkbox">
+                  <label className="post-checkbox-label">
+                    <input
+                      type="checkbox"
+                      name="remote"
+                      checked={formData.remote}
+                      onChange={handleInputChange}
+                    />
+                    <Globe size={16} />
+                    <span>Віддалена робота</span>
+                  </label>
+                </div>
+              )}
+
+              <div className="post-form-group">
+                <label>Контакти для зв'язку *</label>
+                <div className="post-contacts-input">
+                  <div className="post-contacts-row">
+                    <select
+                      value={newContact.type}
+                      onChange={(e) => setNewContact({ ...newContact, type: e.target.value })}
+                      className="post-contact-type-select"
+                    >
+                      {CONTACT_TYPES.map(type => (
+                        <option key={type.id} value={type.id}>{type.label}</option>
+                      ))}
+                    </select>
+                    <input
+                      type="text"
+                      placeholder={newContact.type === 'email' ? 'example@email.com' : '+420 XXX XXX XXX'}
+                      value={newContact.value}
+                      onChange={(e) => setNewContact({ ...newContact, value: e.target.value })}
+                      onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddContact())}
+                      className="post-contact-value-input"
+                    />
+                    <button type="button" onClick={handleAddContact} className="post-add-contact-btn">
+                      Додати
+                    </button>
+                  </div>
+                </div>
+                
+                {formData.contacts.length > 0 && (
+                  <div className="post-contacts-list">
+                    {formData.contacts.map((contact, index) => {
+                      const ContactIcon = CONTACT_TYPES.find(t => t.id === contact.type)?.icon || Phone
+                      const contactLabel = CONTACT_TYPES.find(t => t.id === contact.type)?.label || contact.type
+                      return (
+                        <span key={index} className="post-contact-item">
+                          <ContactIcon size={14} />
+                          <span>{contact.value}</span>
+                          <span className="post-contact-label">({contactLabel})</span>
+                          <button type="button" onClick={() => handleRemoveContact(index)}>×</button>
+                        </span>
+                      )
+                    })}
+                  </div>
+                )}
+                
+                {errors.contacts && (
+                  <div className="post-form-error">{errors.contacts}</div>
+                )}
+                <div className="post-contacts-hint">
+                  * Додайте хоча б один спосіб зв'язку
+                </div>
+              </div>
+            </div>
+
+            <div className="post-modal-form-footer">
+              <button type="submit" className="post-submit-btn" disabled={isSubmitting}>
+                {isSubmitting ? 'Публікація...' : 'Опублікувати'}
+                {!isSubmitting && <Check size={16} />}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export default PostModal

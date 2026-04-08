@@ -1,0 +1,120 @@
+/* ResumeList.css */
+.resume-list {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+
+.resume-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.resume-list-count {
+  font-size: 14px;
+  color: var(--text-secondary);
+  background: var(--bg);
+  padding: 6px 14px;
+  border-radius: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.resume-list-count strong {
+  color: var(--green);
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.resume-sort-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.resume-sort-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  border-radius: 40px;
+  padding: 8px 16px;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all 0.2s;
+  min-width: 160px;
+}
+
+.resume-sort-trigger:hover {
+  border-color: var(--green);
+  background: var(--bg);
+}
+
+.resume-sort-select {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.resumes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.resume-empty-state {
+  text-align: center;
+  padding: 60px 24px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.resume-empty-state-icon {
+  margin-bottom: 16px;
+  color: var(--text-muted);
+}
+
+.resume-empty-state h3 {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.resume-empty-state p {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 768px) {
+  .resume-list-header {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  .resume-sort-trigger {
+    min-width: auto;
+    padding: 7px 12px;
+  }
+  
+  .resume-sort-text {
+    display: none;
+  }
+  
+  .resume-sort-arrow {
+    display: none;
+  }
+}

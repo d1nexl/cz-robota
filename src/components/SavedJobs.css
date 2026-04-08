@@ -1,0 +1,64 @@
+.saved-jobs {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.saved-jobs-header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.saved-jobs-header h1 {
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 0.5rem;
+}
+
+.saved-jobs-header p {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.empty-saved {
+  text-align: center;
+  padding: 60px 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.empty-saved svg {
+  color: var(--text-muted);
+  margin-bottom: 20px;
+}
+
+.empty-saved h3 {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.empty-saved p {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.saved-jobs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* Адаптив */
+@media (max-width: 768px) {
+  .saved-jobs {
+    padding: 1rem;
+  }
+  
+  .saved-jobs-header h1 {
+    font-size: 24px;
+  }
+}

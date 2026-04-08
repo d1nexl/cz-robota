@@ -1,0 +1,218 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useSavedJobs } from '../components/contexts/SavedJobsContext'
+import { useToast } from './ToastContainer'
+import { formatRelativeDate } from '../utils/dateUtils'
+import { Heart, Building2, MapPin, Clock, MessageCircle, Briefcase, Phone, Mail, MessageSquare, Eye, EyeOff, Calendar, ChevronRight, Send } from 'lucide-react'
+import './JobCard.css'
+
+function JobCard({ job }) {
+  const navigate = useNavigate()
+  const { isSaved, toggleSaved } = useSavedJobs()
+  const { showToast } = useToast()
+  const saved = isSaved(job.id)
+  const [showContacts, setShowContacts] = useState(false)
+
+  const handleCardClick = (e) => {
+    if (e.target.closest('.btn-contacts') || 
+        e.target.closest('.contact-item') || 
+        e.target.closest('.save-btn') ||
+        e.target.closest('.job-details-btn')) {
+      return
+    }
+    navigate(`/job/${job.id}`)
+  }
+
+  const handleDetailsClick = (e) => {
+    e.stopPropagation()
+    navigate(`/job/${job.id}`)
+  }
+
+  const handleToggleSaved = (e) => {
+    e.stopPropagation()
+    toggleSaved(job)
+    if (!saved) {
+      showToast(`"${job.title}" додано в обране`, 'heart', 5000)
+    } else {
+      showToast(`"${job.title}" видалено з обраного`, 'info', 5000)
+    }
+  }
+
+  const handleShowContacts = (e) => {
+    e.stopPropagation()
+    setShowContacts(!showContacts)
+    if (!showContacts) {
+      showToast(`Контакти відкриті. Зв'яжіться з роботодавцем!`, 'info', 5000)
+    }
+  }
+
+  const handleContactClick = (contact, e) => {
+    e.stopPropagation()
+    let link = ''
+    switch (contact.type) {
+      case 'phone':
+        link = `tel:${contact.value.replace(/[^0-9+]/g, '')}`
+        break
+      case 'whatsapp':
+        link = `https://wa.me/${contact.value.replace(/[^0-9]/g, '')}`
+        break
+      case 'viber':
+        link = `viber://chat?number=${contact.value.replace(/[^0-9]/g, '')}`
+        break
+      case 'telegram':
+        link = `https://t.me/${contact.value.replace('@', '')}`
+        break
+      case 'email':
+        link = `mailto:${contact.value}`
+        break
+    }
+    if (link) {
+      window.open(link, '_blank')
+    }
+    showToast(`Зв'язок через ${getContactLabel(contact.type)}`, 'info', 2000)
+  }
+
+  const getContactLabel = (type) => {
+    const labels = {
+      phone: 'телефон',
+      whatsapp: 'WhatsApp',
+      viber: 'Viber',
+      telegram: 'Telegram',
+      email: 'email'
+    }
+    return labels[type] || type
+  }
+
+  const getContactIcon = (type) => {
+  switch (type) {
+    case 'phone': return <Phone size={14} />
+    case 'whatsapp': return <MessageCircle size={14} />
+    case 'viber': return <MessageSquare size={14} />
+    case 'telegram': return <Send size={14} />
+    case 'email': return <Mail size={14} />
+    default: return <Phone size={14} />
+  }
+}
+
+  const getDateBadge = () => {
+    return (
+      <span className="date-badge">
+        <Calendar size={10} />
+        <span>{formatRelativeDate(job.created_at || job.date)}</span>
+      </span>
+    )
+  }
+
+  const jobContacts = job.contacts || []
+
+  return (
+    <div 
+      className={`job-card ${job.isVip ? 'job-card--vip' : ''}`}
+      onClick={handleCardClick}
+      style={{ cursor: 'pointer' }}
+    >
+      {job.isVip && <div className="vip-ribbon">VIP</div>}
+      
+      <div className="job-card-top">
+        <div className="job-card-info">
+          <div className="job-title-row">
+            <h2 className="job-title">{job.title}</h2>
+            <button 
+              className={`save-btn ${saved ? 'saved' : ''}`}
+              onClick={handleToggleSaved}
+              aria-label={saved ? 'Видалити з обраного' : 'Додати в обране'}
+            >
+              <Heart size={18} fill={saved ? 'currentColor' : 'none'} />
+            </button>
+          </div>
+          
+          <div className="job-company-info">
+            <Building2 size={14} />
+            <span className="job-company">{job.company || 'Роботодавець'}</span>
+            <MapPin size={14} />
+            <span className="job-location">{job.city}</span>
+          </div>
+          
+          <div className="job-tags">
+            {job.tags?.map((tag, index) => {
+              const tagLabel = typeof tag === 'object' ? tag.label : tag
+              const tagColor = typeof tag === 'object' ? tag.color : null
+              
+              return (
+                <span
+                  key={index}
+                  className={`tag ${tagColor ? `tag--${tagColor}` : ''}`}
+                >
+                  {tagLabel}
+                </span>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="job-card-right">
+          <div className="salary-wrapper">
+            <Briefcase size={14} className="salary-icon" />
+            <span className="job-salary">{job.salary}</span>
+          </div>
+          {getDateBadge()}
+        </div>
+      </div>
+
+      <div className="job-card-bottom">
+        <div className="job-meta">
+          <div className="meta-item">
+            <Clock size={12} />
+            <span>{job.schedule}</span>
+          </div>
+        </div>
+        <div className="job-bottom-buttons">
+          <button className="job-details-btn" onClick={handleDetailsClick}>
+            <ChevronRight size={14} />
+            <span>Детальніше</span>
+          </button>
+          <button className={`btn-contacts ${showContacts ? 'active' : ''}`} onClick={handleShowContacts}>
+            {showContacts ? (
+              <>
+                <EyeOff size={14} />
+                <span>Сховати</span>
+              </>
+            ) : (
+              <>
+                <Eye size={14} />
+                <span>Контакти</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {showContacts && jobContacts.length > 0 && (
+        <div className="contacts-section">
+          <div className="contacts-title">
+            <Phone size={12} />
+            <span>Контакти роботодавця</span>
+          </div>
+          <div className="contacts-list">
+            {jobContacts.map((contact, index) => (
+              <button
+                key={index}
+                className={`contact-item ${contact.type}`}
+                onClick={(e) => handleContactClick(contact, e)}
+              >
+                {getContactIcon(contact.type)}
+                <span>{contact.value}</span>
+                <span className="contact-hint">({getContactLabel(contact.type)})</span>
+              </button>
+            ))}
+          </div>
+          <div className="contacts-note">
+            Натисніть на контакт для зв'язку
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default JobCard

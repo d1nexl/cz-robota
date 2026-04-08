@@ -1,0 +1,722 @@
+.filters {
+  width: 220px;
+  flex-shrink: 0;
+}
+
+.filter-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1rem 1.125rem;
+  margin-bottom: 0.75rem;
+  transition: all 0.2s ease;
+}
+
+.filter-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.75rem;
+}
+
+.toggle-group {
+  display: flex;
+  background: var(--bg);
+  border-radius: var(--radius-md);
+  padding: 3px;
+  gap: 2px;
+  position: relative;
+}
+
+.toggle-btn {
+  flex: 1;
+  padding: 5px 8px;
+  font-size: 12px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-family: inherit;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.toggle-btn.active {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-weight: 500;
+  border: 1px solid var(--border);
+}
+
+.toggle-btn:active {
+  transform: scale(0.96);
+}
+
+.checkbox-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.checkbox-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+/* .checkbox-option:hover {
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  margin: 0 -4px;
+  padding: 5px 4px;
+} */
+
+.checkbox-option:hover .checkbox-label {
+  color: var(--green);
+}
+
+.checkbox-option input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--green);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.checkbox-option input[type="checkbox"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.checkbox-option input[type="checkbox"]:disabled + .checkbox-label {
+  opacity: 0.5;
+}
+
+.checkbox-label {
+  font-size: 13px;
+  color: var(--text-primary);
+  flex: 1;
+  margin-right: 8px;
+}
+
+.checkbox-count {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.checkbox-count-skeleton {
+  display: inline-block;
+  width: 30px;
+  height: 16px;
+  background: linear-gradient(
+    90deg,
+    var(--border) 0%,
+    var(--bg) 50%,
+    var(--border) 100%
+  );
+  background-size: 200% 100%;
+  border-radius: 4px;
+  animation: skeleton-loading 1.5s infinite;
+}
+
+@keyframes skeleton-loading {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.salary-range {
+  padding: 8px 0;
+}
+
+.salary-values {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  margin-bottom: 16px;
+}
+
+.salary-sliders {
+  position: relative;
+  height: 20px;
+}
+
+.salary-slider {
+  position: absolute;
+  width: 100%;
+  height: 4px;
+  -webkit-appearance: none;
+  background: transparent;
+  pointer-events: none;
+  top: 8px;
+}
+
+.salary-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--green);
+  cursor: pointer;
+  pointer-events: auto;
+  border: 2px solid white;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  margin-top: -6px;
+}
+
+.salary-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.salary-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--green);
+  cursor: pointer;
+  border: 2px solid white;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.salary-slider::-moz-range-track {
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+}
+
+.toggle-switch {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.toggle-switch-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.toggle-switch-wrapper {
+  display: flex;
+  gap: 8px;
+  background: var(--bg);
+  border-radius: 40px;
+  padding: 3px;
+  position: relative;
+}
+
+.toggle-switch-option {
+  flex: 1;
+  padding: 6px 12px;
+  border: none;
+  background: transparent;
+  border-radius: 30px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.toggle-switch-option.active {
+  background: var(--bg-card);
+  color: var(--green);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.toggle-switch-option:hover:not(.active) {
+  color: var(--text-primary);
+  background: var(--border);
+}
+
+.toggle-switch-reset {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: var(--border);
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  font-size: 12px;
+  margin-left: auto;
+}
+
+.toggle-switch-reset:hover {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.filter-card:has(.checkbox-option input:checked) .filter-title {
+  color: var(--green);
+}
+
+/* ========== СУЧАСНІ МОБІЛЬНІ ФІЛЬТРИ ========== */
+.mobile-filters {
+  display: none;
+  margin-bottom: 1rem;
+}
+
+/* Кнопка відкриття фільтрів */
+.mobile-filter-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 20px;
+  background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg) 100%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  backdrop-filter: blur(10px);
+}
+
+.mobile-filter-btn:hover {
+  border-color: var(--green);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.mobile-filter-btn:active {
+  transform: translateY(0);
+}
+
+.filter-badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  background: linear-gradient(135deg, var(--green) 0%, #2ecc71 100%);
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 20px;
+  min-width: 22px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(46, 204, 113, 0.3);
+  animation: badge-pop 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+@keyframes badge-pop {
+  0% {
+    transform: scale(0) rotate(-180deg);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.1) rotate(0);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+/* Оверлей */
+.mobile-filter-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s ease;
+  overscroll-behavior: none;
+  touch-action: none;
+}
+
+.mobile-filter-overlay.open {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Модальне вікно */
+.mobile-filter-modal {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--bg-card);
+  border-radius: 28px 28px 0 0;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(100%);
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 -20px 40px rgba(0, 0, 0, 0.15);
+  touch-action: auto;
+}
+
+.mobile-filter-overlay.open .mobile-filter-modal {
+  transform: translateY(0);
+}
+
+/* Індикатор свайпу */
+.modal-swipe-indicator {
+  display: flex;
+  justify-content: center;
+  padding: 12px 0 8px;
+}
+
+.swipe-bar {
+  width: 40px;
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  transition: all 0.2s ease;
+}
+
+/* Заголовок */
+.mobile-filter-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mobile-filter-header h3 {
+  font-size: 22px;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--text-primary) 0%, var(--green) 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin: 0;
+}
+
+.filter-stats {
+  font-size: 13px;
+  color: var(--text-muted);
+  background: var(--bg);
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-weight: 500;
+}
+
+.mobile-filter-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  color: var(--text-secondary);
+}
+
+/* Тіло модалки */
+.mobile-filter-body {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 20px 24px;
+}
+
+/* Кастомний скролбар */
+.mobile-filter-body::-webkit-scrollbar {
+  width: 4px;
+}
+
+.mobile-filter-body::-webkit-scrollbar-track {
+  background: var(--bg);
+  border-radius: 2px;
+}
+
+.mobile-filter-body::-webkit-scrollbar-thumb {
+  background: var(--green);
+  border-radius: 2px;
+}
+
+/* Секції фільтрів */
+.mobile-filter-section {
+  margin-bottom: 28px;
+  animation: fadeInUp 0.4s ease-out;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mobile-filter-section .filter-title {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 14px;
+  color: var(--text-primary);
+  letter-spacing: 0;
+  text-transform: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-icon {
+  font-size: 16px;
+}
+
+/* Чекбокси в мобільній версії */
+.mobile-filter-section .checkbox-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px;
+}
+
+.mobile-filter-section .checkbox-option {
+  padding: 8px 12px;
+  background: var(--bg);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  transition: all 0.2s ease;
+}
+
+/* .mobile-filter-section .checkbox-option:hover {
+  background: var(--bg-card);
+  border-color: var(--green);
+} */
+
+.mobile-filter-section .checkbox-option input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+}
+
+.mobile-filter-section .checkbox-label {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Toggle група в мобільній версії */
+.mobile-filter-section .toggle-group {
+  padding: 4px;
+  gap: 4px;
+}
+
+.mobile-filter-section .toggle-btn {
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Футер */
+.mobile-filter-footer {
+  display: flex;
+  gap: 12px;
+  padding: 20px 24px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-card);
+  border-radius: 0 0 28px 28px;
+}
+
+.mobile-filter-reset,
+.mobile-filter-apply {
+  flex: 1;
+  padding: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.mobile-filter-reset {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+
+.mobile-filter-apply {
+  background: linear-gradient(135deg, var(--green) 0%, #2ecc71 100%);
+  border: none;
+  color: white;
+  box-shadow: 0 4px 12px rgba(46, 204, 113, 0.3);
+}
+
+.mobile-filter-reset:active,
+.mobile-filter-apply:active {
+  transform: translateY(0);
+}
+
+/* Ripple ефект */
+.mobile-filter-apply::after,
+.mobile-filter-reset::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  transform: translate(-50%, -50%);
+  transition: width 0.3s, height 0.3s;
+}
+
+.mobile-filter-apply:active::after,
+.mobile-filter-reset:active::after {
+  width: 200px;
+  height: 200px;
+}
+
+/* ===== АДАПТИВ ===== */
+@media (max-width: 900px) {
+  .filters {
+    width: 100%;
+  }
+
+  .filter-cards-row {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+
+  .filter-card {
+    flex: 1;
+    min-width: 160px;
+    margin-bottom: 0;
+  }
+
+  .desktop-filters {
+    display: none;
+  }
+
+  .mobile-filters {
+    display: block;
+  }
+}
+
+@media (max-width: 600px) {
+  .filters {
+    width: 100%;
+  }
+
+  .mobile-filter-section .checkbox-group {
+    grid-template-columns: 1fr;
+  }
+  
+  .mobile-filter-header h3 {
+    font-size: 20px;
+  }
+  
+  .mobile-filter-body {
+    padding: 16px 20px;
+  }
+  
+  .mobile-filter-footer {
+    padding: 16px 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .mobile-filter-section {
+    margin-bottom: 24px;
+  }
+  
+  .mobile-filter-section .checkbox-label {
+    font-size: 14px;
+  }
+  
+  .mobile-filter-section .checkbox-option {
+    padding: 10px 12px;
+  }
+  
+  .mobile-filter-footer {
+    padding: 14px 20px;
+  }
+  
+  .mobile-filter-reset,
+  .mobile-filter-apply {
+    padding: 12px;
+    font-size: 15px;
+  }
+}
+
+/* Темна тема */
+@media (prefers-color-scheme: dark) {
+  .checkbox-count-skeleton {
+    background: linear-gradient(
+      90deg,
+      var(--border) 0%,
+      var(--bg) 50%,
+      var(--border) 100%
+    );
+  }
+  
+  .salary-slider::-webkit-slider-thumb {
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  }
+  
+  .mobile-filter-modal {
+    background: var(--bg-card);
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .mobile-filter-btn:hover,
+  .mobile-filter-close:hover,
+  .mobile-filter-reset:hover,
+  .mobile-filter-apply:hover,
+  .mobile-filter-section .checkbox-option:hover,
+  .toggle-switch-option:hover:not(.active) {
+    background: unset;
+    border-color: unset;
+    color: unset;
+    box-shadow: none;
+    transform: none;
+  }
+
+  .mobile-filter-btn,
+  .mobile-filter-close,
+  .mobile-filter-reset,
+  .mobile-filter-apply,
+  .checkbox-option,
+  .toggle-switch-option,
+  .toggle-btn {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  .checkbox-option:hover .checkbox-label {
+    color: var(--green);
+  }
+}
