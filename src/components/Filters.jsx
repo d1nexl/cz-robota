@@ -192,6 +192,7 @@ function ToggleSwitch({ label, value, onChange, onReset }) {
 function FilterSection({
   sectionKey,
   title,
+  icon,
   count = 0,
   defaultOpen = false,
   children,
@@ -199,9 +200,47 @@ function FilterSection({
   toggleSection,
 }) {
   const isOpen = openSections[sectionKey] ?? defaultOpen;
+  const bodyRef = useRef(null);
+  const contentRef = useRef(null);
+  const cardRef = useRef(null);
+
+  useEffect(() => {
+    const bodyEl = bodyRef.current;
+    const contentEl = contentRef.current;
+    if (!bodyEl || !contentEl) return;
+
+    if (isOpen) {
+      bodyEl.style.height = `${contentEl.scrollHeight}px`;
+
+      requestAnimationFrame(() => {
+        cardRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "nearest",
+        });
+      });
+    } else {
+      bodyEl.style.height = "0px";
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    const contentEl = contentRef.current;
+    const bodyEl = bodyRef.current;
+    if (!contentEl || !bodyEl || !isOpen) return;
+
+    const resizeObserver = new ResizeObserver(() => {
+      bodyEl.style.height = `${contentEl.scrollHeight}px`;
+    });
+
+    resizeObserver.observe(contentEl);
+    return () => resizeObserver.disconnect();
+  }, [isOpen]);
 
   return (
-    <div className={`filter-card filter-accordion ${isOpen ? "open" : ""}`}>
+    <div
+      ref={cardRef}
+      className={`filter-card filter-accordion ${isOpen ? "open" : ""}`}
+    >
       <button
         type="button"
         className="filter-accordion-header"
@@ -209,6 +248,7 @@ function FilterSection({
         aria-expanded={isOpen}
       >
         <div className="filter-accordion-title-wrap">
+          {icon && <span className="filter-section-icon">{icon}</span>}
           <span className="filter-title filter-title-desktop">{title}</span>
           {count > 0 && <span className="filter-section-count">{count}</span>}
         </div>
@@ -230,8 +270,10 @@ function FilterSection({
         </svg>
       </button>
 
-      <div className="filter-accordion-body">
-        <div className="filter-accordion-content">{children}</div>
+      <div ref={bodyRef} className="filter-accordion-body">
+        <div ref={contentRef} className="filter-accordion-content">
+          {children}
+        </div>
       </div>
     </div>
   );
@@ -581,6 +623,7 @@ function DesktopFilters({
       <FilterSection
         sectionKey="listingType"
         title="Тип оголошення"
+        icon={<FileText size={16} />}
         defaultOpen={true}
         openSections={openSections}
         toggleSection={toggleSection}
@@ -604,6 +647,7 @@ function DesktopFilters({
       <FilterSection
         sectionKey="cities"
         title="Місто"
+        icon={<MapPin size={16} />}
         count={selectedCities.length}
         defaultOpen={true}
         openSections={openSections}
@@ -622,6 +666,7 @@ function DesktopFilters({
           <FilterSection
             sectionKey="industries"
             title="Галузь"
+            icon={<Briefcase size={16} />}
             count={selectedIndustries.length}
             defaultOpen={true}
             openSections={openSections}
@@ -638,6 +683,7 @@ function DesktopFilters({
           <FilterSection
             sectionKey="workType"
             title="Тип роботодавця"
+            icon={<Building2 size={16} />}
             count={selectedWorkType.length}
             openSections={openSections}
             toggleSection={toggleSection}
@@ -653,6 +699,7 @@ function DesktopFilters({
           <FilterSection
             sectionKey="contracts"
             title="Тип контракту"
+            icon={<FileText size={16} />}
             count={selectedContracts.length}
             openSections={openSections}
             toggleSection={toggleSection}
@@ -668,6 +715,7 @@ function DesktopFilters({
           <FilterSection
             sectionKey="housing"
             title="Житло"
+            icon={<Home size={16} />}
             count={selectedHousing.length}
             openSections={openSections}
             toggleSection={toggleSection}
@@ -683,6 +731,7 @@ function DesktopFilters({
           <FilterSection
             sectionKey="remote"
             title="Віддалена робота"
+            icon={<Laptop size={16} />}
             count={remoteWork !== null ? 1 : 0}
             openSections={openSections}
             toggleSection={toggleSection}
@@ -700,6 +749,7 @@ function DesktopFilters({
       <FilterSection
         sectionKey="employment"
         title="Тип зайнятості"
+        icon={<Clock size={16} />}
         count={selectedEmployment.length}
         openSections={openSections}
         toggleSection={toggleSection}
@@ -715,6 +765,7 @@ function DesktopFilters({
       <FilterSection
         sectionKey="experience"
         title="Досвід роботи"
+        icon={<BarChart3 size={16} />}
         count={selectedExperience.length}
         openSections={openSections}
         toggleSection={toggleSection}
@@ -730,6 +781,7 @@ function DesktopFilters({
       <FilterSection
         sectionKey="languages"
         title="Мова"
+        icon={<Languages size={16} />}
         count={selectedLanguages.length}
         openSections={openSections}
         toggleSection={toggleSection}
