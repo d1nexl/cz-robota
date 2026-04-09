@@ -36,18 +36,15 @@
 }
 
 .resume-detail-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
+  background:
+    radial-gradient(circle at top right, rgba(59, 130, 246, 0.06), transparent 28%),
+    var(--bg-card);
+  border: 1px solid rgba(15, 23, 42, 0.06);
   border-radius: 24px;
   padding: 1.75rem;
-   position: relative;
+  position: relative;
   overflow: hidden;
-}
-
-.resume-detail-skills {
-  padding: 1rem;
-  background: var(--bg);
-  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
 }
 
 .resume-detail-card::before {
@@ -57,14 +54,16 @@
   left: 0;
   right: 0;
   height: 4px;
-  background: linear-gradient(90deg, var(--green), var(--green-dark));
+  background: linear-gradient(90deg, #3b82f6, #2563eb);
+  opacity: 0.95;
 }
 
 .resume-detail-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 0.75rem;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
 }
 
 .resume-detail-title-section {
@@ -75,8 +74,10 @@
 }
 
 .resume-detail-title {
-  font-size: 28px;
-  font-weight: 700;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -0.35px;
   color: var(--text-primary);
   margin: 0;
 }
@@ -87,15 +88,16 @@
   gap: 6px;
   background: linear-gradient(135deg, #EF9F27, #f5b84d);
   color: white;
-  padding: 4px 12px;
-  border-radius: 30px;
+  padding: 5px 13px;
+  border-radius: 999px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 800;
+  box-shadow: 0 8px 18px rgba(239, 159, 39, 0.22);
 }
 
 .resume-detail-save-btn {
-  background: var(--bg);
-  border: 1px solid var(--border);
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 50%;
   width: 44px;
   height: 44px;
@@ -105,6 +107,7 @@
   cursor: pointer;
   transition: all 0.2s;
   color: var(--text-muted);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
 }
 
 .resume-detail-save-btn.saved {
@@ -117,9 +120,11 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
   font-size: 15px;
   color: var(--text-secondary);
+  opacity: 0.96;
 }
 
 .resume-detail-name {
@@ -130,37 +135,49 @@
 .resume-detail-meta-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-  padding-bottom: 1.5rem;
-  border-bottom: 1px solid var(--border);
+  gap: 0.85rem;
+  margin-bottom: 1.35rem;
+  padding-bottom: 1.35rem;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
 }
 
 .resume-detail-meta-item {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   font-size: 13px;
+  font-weight: 600;
   color: var(--text-secondary);
-  background: var(--bg);
-  padding: 7px 12px;
-  border-radius: 30px;
-  border: 1px solid var(--border);
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.resume-detail-date-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #2563eb;
 }
 
 .resume-detail-salary-card {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  background: linear-gradient(135deg, var(--green-light), #e8f5f0);
-  padding: 10px 20px;
-  border-radius: 60px;
-  margin-bottom: 1.5rem;
+  gap: 9px;
+  background: linear-gradient(135deg, rgba(29, 158, 117, 0.16), rgba(29, 158, 117, 0.07));
+  padding: 11px 20px;
+  border-radius: 999px;
+  margin-bottom: 1.4rem;
+  border: 1px solid rgba(29, 158, 117, 0.12);
+  box-shadow: 0 8px 22px rgba(29, 158, 117, 0.10);
 }
 
 .resume-detail-salary-value {
-  font-size: 20px;
-  font-weight: 700;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.25px;
   color: var(--green);
 }
 
@@ -168,20 +185,24 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 1rem;
+  margin-bottom: 0.95rem;
 }
 
 .resume-detail-info-header h3 {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 800;
   color: var(--text-secondary);
   margin: 0;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.6px;
 }
 
 .resume-detail-skills {
-  margin-bottom: 2rem;
+  padding: 1.1rem;
+  background: linear-gradient(180deg, #fbfcfd, #f8fafc);
+  border-radius: 18px;
+  border: 1px solid rgba(15, 23, 42, 0.05);
+  margin-bottom: 1.4rem;
 }
 
 .resume-detail-skills-list {
@@ -192,25 +213,26 @@
 
 .resume-detail-skill {
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 700;
   padding: 6px 14px;
-  border-radius: 30px;
-  background: var(--bg);
-  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  border: 1px solid rgba(15, 23, 42, 0.07);
   color: var(--text-secondary);
 }
 
 .resume-detail-description {
   margin-top: 1rem;
-  padding: 1rem;
-  background: var(--bg);
-  border-radius: 16px;
+  padding: 1.1rem;
+  background: linear-gradient(180deg, #fbfcfd, #f8fafc);
+  border-radius: 18px;
+  border: 1px solid rgba(15, 23, 42, 0.05);
 }
 
 .resume-detail-description-content {
   color: var(--text-secondary);
-  line-height: 1.6;
-  font-size: 14px;
+  line-height: 1.72;
+  font-size: 15px;
 }
 
 .resume-detail-description-content p {
@@ -221,7 +243,7 @@
 .resume-detail-sidebar {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.2rem;
   position: sticky;
   top: 84px;
   align-self: start;
@@ -229,10 +251,13 @@
 
 /* Contact card styles - same as JobDetail */
 .resume-detail-contact-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
+  background:
+    radial-gradient(circle at top right, rgba(59, 130, 246, 0.04), transparent 28%),
+    var(--bg-card);
+  border: 1px solid rgba(15, 23, 42, 0.06);
   border-radius: 24px;
   padding: 1.75rem;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.04);
 }
 
 .resume-detail-contact-card .resume-detail-info-header {
@@ -251,11 +276,11 @@
   align-items: center;
   gap: 10px;
   padding: 12px 16px;
-  border-radius: 14px;
-  border: 1px solid var(--border);
-  background: var(--bg);
+  border-radius: 16px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
   width: 100%;
@@ -464,10 +489,13 @@
 }
 
 .resume-detail-author-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
+  background:
+    radial-gradient(circle at top right, rgba(59, 130, 246, 0.04), transparent 28%),
+    var(--bg-card);
+  border: 1px solid rgba(15, 23, 42, 0.06);
   border-radius: 24px;
   padding: 1.75rem;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.04);
 }
 
 .resume-detail-author-card .resume-detail-info-header {
@@ -479,8 +507,8 @@
   align-items: center;
   gap: 1rem;
   text-decoration: none;
-  padding: 0.75rem;
-  border-radius: 16px;
+  padding: 0.9rem;
+  border-radius: 18px;
   transition: all 0.2s;
   border: 1px solid transparent;
 }
@@ -549,27 +577,151 @@
 @media (max-width: 900px) {
   .resume-detail-grid {
     grid-template-columns: 1fr;
+    gap: 1rem;
   }
-  
+
+  .resume-detail-sidebar {
+    position: static;
+    top: auto;
+  }
+
+  .resume-detail-card,
+  .resume-detail-contact-card,
+  .resume-detail-author-card {
+    padding: 1.35rem;
+  }
+
   .resume-detail-title {
     font-size: 24px;
+  }
+
+  .resume-detail-salary-value {
+    font-size: 20px;
   }
 }
 
 @media (max-width: 600px) {
   .resume-detail-page {
+    padding: 1rem 0.75rem 1.25rem;
+  }
+
+  .resume-detail-card,
+  .resume-detail-contact-card,
+  .resume-detail-author-card {
     padding: 1rem;
+    border-radius: 18px;
   }
-  
-  .resume-detail-card {
-    padding: 1.25rem;
+
+  .resume-detail-header {
+    gap: 0.75rem;
   }
-  
+
+  .resume-detail-title-section {
+    gap: 8px;
+    padding-right: 54px;
+  }
+
   .resume-detail-title {
     font-size: 20px;
+    line-height: 1.24;
   }
-  
-  .resume-detail-skills {
-    margin-bottom: 1.5rem;
+
+  .resume-detail-save-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .resume-detail-person-row {
+    font-size: 14px;
+    margin-bottom: 1rem;
+  }
+
+  .resume-detail-meta-grid {
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+  }
+
+  .resume-detail-meta-item {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+
+  .resume-detail-salary-card {
+    width: 100%;
+    justify-content: center;
+    margin-bottom: 1rem;
+  }
+
+  .resume-detail-salary-value {
+    font-size: 18px;
+  }
+
+  .resume-detail-skills,
+  .resume-detail-description {
+    padding: 0.95rem;
+    border-radius: 16px;
+  }
+
+  .resume-detail-skill {
+    font-size: 12px;
+    padding: 5px 11px;
+  }
+
+  .resume-detail-description-content {
+    font-size: 14px;
+    line-height: 1.65;
+  }
+
+  .resume-detail-contact-btn {
+    padding: 11px 14px;
+    font-size: 13px;
+    border-radius: 14px;
+  }
+
+  .resume-detail-author-link {
+    padding: 0.8rem;
+    gap: 0.8rem;
+  }
+
+  .resume-detail-author-avatar {
+    width: 50px;
+    height: 50px;
+    font-size: 20px;
+  }
+
+  .resume-detail-date-badge {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 420px) {
+  .resume-detail-back-button {
+    font-size: 13px;
+    margin-bottom: 1rem;
+  }
+
+  .resume-detail-card,
+  .resume-detail-contact-card,
+  .resume-detail-author-card {
+    padding: 0.9rem;
+  }
+
+  .resume-detail-title {
+    font-size: 18px;
+  }
+
+  .resume-detail-title-section {
+    padding-right: 48px;
+  }
+
+  .resume-detail-save-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .resume-detail-meta-item {
+    width: 100%;
+    justify-content: flex-start;
   }
 }
