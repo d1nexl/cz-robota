@@ -2075,6 +2075,15 @@ function AdminPanel() {
                   bg: "#eef2ff",
                 }}
               />
+              <StatCard
+                icon={Users}
+                title="Унікальні відвідувачі"
+                value={stats.uniqueVisitors}
+                color={{
+                  main: "#8b5cf6",
+                  bg: "#f3e8ff",
+                }}
+              />
             </div>
 
             {/* Charts Section */}
