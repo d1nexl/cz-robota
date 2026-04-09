@@ -230,6 +230,7 @@ function FilterSection({
   const bodyRef = useRef(null);
   const contentRef = useRef(null);
   const cardRef = useRef(null);
+  const hasMountedRef = useRef(false);
 
   useEffect(() => {
     const bodyEl = bodyRef.current;
@@ -269,6 +270,11 @@ function FilterSection({
     if (isOpen) {
       bodyEl.style.height = `${contentEl.scrollHeight}px`;
 
+      if (!hasMountedRef.current) {
+        hasMountedRef.current = true;
+        return;
+      }
+
       requestAnimationFrame(() => {
         scrollSectionIntoView();
 
@@ -279,6 +285,10 @@ function FilterSection({
       });
     } else {
       bodyEl.style.height = "0px";
+
+      if (!hasMountedRef.current) {
+        hasMountedRef.current = true;
+      }
     }
   }, [isOpen]);
 
