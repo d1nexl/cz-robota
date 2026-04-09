@@ -20,18 +20,6 @@ export function JobsProvider({ children }) {
     setError(null);
 
     try {
-      // Спочатку перевіримо з'єднання
-      const { data: testData, error: testError } = await supabase
-        .from("jobs")
-        .select("count", { count: "exact", head: true });
-
-      console.log(
-        "📊 Jobs table check:",
-        testError ? "ERROR" : "OK",
-        testError?.message,
-      );
-
-      // Отримуємо всі вакансії
       const { data, error } = await supabase
         .from("jobs")
         .select("*")
@@ -50,7 +38,6 @@ export function JobsProvider({ children }) {
         return;
       }
 
-      // Трансформуємо дані
       const transformedJobs = [];
       for (const job of data) {
         try {
@@ -58,7 +45,7 @@ export function JobsProvider({ children }) {
             .from("profiles")
             .select("name")
             .eq("id", job.user_id)
-            .maybeSingle(); // Використовуємо maybeSingle замість single
+            .maybeSingle();
 
           transformedJobs.push({
             id: job.id,

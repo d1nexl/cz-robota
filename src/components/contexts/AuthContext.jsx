@@ -94,22 +94,15 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     let isMounted = true;
 
-    console.log("🚀 [AuthProvider] MOUNTED");
-
     const finishLoading = () => {
-      if (isMounted) {
-        setIsLoading(false);
-      }
+      if (isMounted) setIsLoading(false);
     };
 
     const initAuth = async () => {
       if (initDoneRef.current) return;
       initDoneRef.current = true;
 
-      console.log("📌 Initializing auth (with timeout)...");
-
       try {
-        // ТАЙМАУТ НА getSession() - чекаємо максимум 5 секунд
         const {
           data: { session },
         } = await withTimeout(
@@ -118,17 +111,20 @@ export function AuthProvider({ children }) {
           "getSession timeout",
         );
 
-        console.log(
-          "📌 getSession result:",
-          session?.user?.email || "no session",
-        );
-
         if (session?.user && isMounted) {
-          await fetchUserProfile(session.user, "init");
+          setUser({
+            id: session.user.id,
+            email: session.user.email,
+            name:
+              session.user.user_metadata?.name ||
+              session.user.email?.split("@")[0],
+            role: null,
+            role_selected: false,
+            isNew: false,
+          });
         }
       } catch (err) {
         console.error("❌ Auth init error/timeout:", err.message);
-        // Якщо навіть getSession не спрацював - чекаємо SIGNED_IN подію
       } finally {
         finishLoading();
       }
@@ -136,30 +132,29 @@ export function AuthProvider({ children }) {
 
     initAuth();
 
-    // Слухаємо зміни авторизації
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       console.log(
         `🔔 Auth event: ${event}, user: ${session?.user?.email || "none"}`,
       );
 
-      try {
-        if (event === "SIGNED_IN" && session?.user) {
-          await fetchUserProfile(session.user, "SIGNED_IN");
-          setIsLoginOpen(false);
-          setIsRegisterOpen(false);
-          setShowEmailConfirmationMessage(false);
-          finishLoading();
-        } else if (event === "SIGNED_OUT") {
-          setUser(null);
-          setIsRoleModalOpen(false);
-          finishLoading();
-        } else if (event === "USER_UPDATED") {
-          console.log("User updated event");
-        }
-      } catch (err) {
-        console.error("❌ onAuthStateChange error:", err);
+      if (event === "SIGNED_IN" && session?.user) {
+        setUser((prev) => ({
+          ...prev,
+          id: session.user.id,
+          email: session.user.email,
+          name:
+            session.user.user_metadata?.name ||
+            session.user.email?.split("@")[0],
+        }));
+        setIsLoginOpen(false);
+        setIsRegisterOpen(false);
+        setShowEmailConfirmationMessage(false);
+        finishLoading();
+      } else if (event === "SIGNED_OUT") {
+        setUser(null);
+        setIsRoleModalOpen(false);
         finishLoading();
       }
     });
@@ -169,6 +164,59 @@ export function AuthProvider({ children }) {
       subscription?.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (!user?.id) return;
+
+    let cancelled = false;
+
+    const loadProfile = async () => {
+      try {
+        const { data: profile, error } = await supabase
+          .from("profiles")
+          .select("*")
+          .eq("id", user.id)
+          .maybeSingle();
+
+        if (cancelled) return;
+
+        if (error && error.code !== "PGRST116") {
+          console.error("Profile fetch error:", error);
+          return;
+        }
+
+        setUser((prev) => {
+          if (!prev) return prev;
+
+          return {
+            ...prev,
+            role: profile?.role || null,
+            role_selected: profile?.role_selected || false,
+            isNew: !!profile ? !profile.role_selected : true,
+            name:
+              profile?.name ||
+              prev?.name ||
+              prev?.email?.split("@")[0] ||
+              "Користувач",
+          };
+        });
+
+        if (profile?.id && !profile?.role_selected) {
+          setIsRoleModalOpen(true);
+        } else {
+          setIsRoleModalOpen(false);
+        }
+      } catch (err) {
+        console.error("Profile load failed:", err);
+      }
+    };
+
+    loadProfile();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
 
   const login = async (identifier, password) => {
     console.log("🔐 LOGIN ATTEMPT");

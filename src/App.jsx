@@ -173,7 +173,11 @@ function AppContent() {
   const [profileData, setProfileData] = useState(null);
 
   useEffect(() => {
-    trackVisitDirect(location.pathname);
+    const timer = setTimeout(() => {
+      trackVisitDirect(location.pathname);
+    }, 800);
+
+    return () => clearTimeout(timer);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -198,29 +202,6 @@ function AppContent() {
       fetchProfile();
     }
   }, [isSettingsOpen, currentUser?.id, user?.id]);
-
-  // Завантажуємо профіль при завантаженні сторінки
-  useEffect(() => {
-    const fetchProfile = async () => {
-      const targetUserId = currentUser?.id || user?.id;
-      if (targetUserId) {
-        try {
-          const { data, error } = await supabase
-            .from("profiles")
-            .select("*")
-            .eq("id", targetUserId)
-            .single();
-
-          if (!error && data) {
-            setProfileData(data);
-          }
-        } catch (err) {
-          console.error("Error fetching profile:", err);
-        }
-      }
-    };
-    fetchProfile();
-  }, [currentUser?.id, user?.id]);
 
   useEffect(() => {
     const checkAdmin = async () => {
@@ -516,11 +497,11 @@ function AppContent() {
   );
 }
 
-function AppRoutes() {
+function AppGate() {
   const { isLoading } = useAuth();
 
   useEffect(() => {
-    console.log("🔄 AppRoutes - isLoading:", isLoading);
+    console.log("🔄 AppGate - isLoading:", isLoading);
   }, [isLoading]);
 
   if (isLoading) {
@@ -528,22 +509,14 @@ function AppRoutes() {
     return <LoadingScreen />;
   }
 
-  return <AppContent />;
+  return <ProvidersAfterAuth />;
 }
 
 function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <SavedJobsProvider>
-          <JobsProvider>
-            <ResumesProvider>
-              <ToastProvider>
-                <AppRoutes />
-              </ToastProvider>
-            </ResumesProvider>
-          </JobsProvider>
-        </SavedJobsProvider>
+        <AppGate />
       </AuthProvider>
     </BrowserRouter>
   );
