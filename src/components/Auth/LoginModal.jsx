@@ -20,10 +20,14 @@ function LoginModal() {
   useEffect(() => {
     if (isLoginOpen) {
       document.body.style.overflow = "hidden";
-      setError("");
+      document.body.style.position = "fixed";
+      document.body.style.width = "100%";
     }
+
     return () => {
-      document.body.style.overflow = "unset";
+      document.body.style.overflow = "";
+      document.body.style.position = "";
+      document.body.style.width = "";
     };
   }, [isLoginOpen]);
 
