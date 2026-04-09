@@ -1017,9 +1017,25 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                             hidden
                           />
                           <div className="post-image-upload-inner">
-                            <Upload size={18} />
-                            <span>Додати фото</span>
-                            <small>Максимум 1 фото, до 5 MB</small>
+                            <div className="post-image-upload-icon">
+                              <Upload size={20} />
+                            </div>
+
+                            <div className="post-image-upload-text">
+                              <span>Додати фото</span>
+                              <small>
+                                Перетягніть або натисніть для вибору
+                              </small>
+                            </div>
+
+                            <div className="post-image-upload-meta">
+                              <span className="post-image-upload-badge">
+                                PNG / JPG / WEBP
+                              </span>
+                              <span className="post-image-upload-limit">
+                                до 5 MB
+                              </span>
+                            </div>
                           </div>
                         </label>
                       ) : (
