@@ -1,26 +1,55 @@
-import { useState, useEffect, useRef } from 'react'
-import { User, Heart, LogOut, UserCircle, HelpCircle, PlusCircle, Menu, X, Settings, UserCheck, Shield, MessageSquare, Edit } from 'lucide-react'
-import { supabase } from '../lib/supabase'
-import { useNavigate } from 'react-router-dom'
-import NotificationBell from './NotificationBell'
-import './Header.css'
+import { useState, useEffect, useRef } from "react";
+import {
+  User,
+  Heart,
+  LogOut,
+  UserCircle,
+  HelpCircle,
+  PlusCircle,
+  Menu,
+  X,
+  Settings,
+  UserCheck,
+  Shield,
+  MessageSquare,
+  Edit,
+} from "lucide-react";
+import { supabase } from "../lib/supabase";
+import { useNavigate } from "react-router-dom";
+import NotificationBell from "./NotificationBell";
+import "./Header.css";
 
-import logo from '../img/logo3.png'
+import logo from "../img/logo3.png";
 
-function Header({ onNavigate, currentPage, user, onLoginClick, onRegisterClick, onLogout, onAddPostClick, onSettingsClick, isAdmin }) {
-  const [isScrolled, setIsScrolled] = useState(false)
-  const navigate = useNavigate()  // ← ДОДАТИ ЦЕЙ РЯДОК
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
-  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false)
-  const [avatarUrl, setAvatarUrl] = useState(null)
+function Header({
+  onNavigate,
+  currentPage,
+  user,
+  onLoginClick,
+  onRegisterClick,
+  onLogout,
+  onAddPostClick,
+  onSettingsClick,
+  isAdmin,
+}) {
+  const [isScrolled, setIsScrolled] = useState(false);
+  const navigate = useNavigate(); // ← ДОДАТИ ЦЕЙ РЯДОК
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState(null);
   const [activeLink, setActiveLink] = useState(
-    currentPage === 'home' ? 'vacancies' :
-    currentPage === 'saved' ? 'saved' :
-    currentPage === 'faq' ? 'faq' :
-    currentPage === 'support' ? 'support' : 'vacancies'
-  )
+    currentPage === "home"
+      ? "vacancies"
+      : currentPage === "saved"
+        ? "saved"
+        : currentPage === "faq"
+          ? "faq"
+          : currentPage === "support"
+            ? "support"
+            : "vacancies",
+  );
 
-  const desktopProfileRef = useRef(null)
+  const desktopProfileRef = useRef(null);
 
   // Завантажуємо аватарку користувача
   useEffect(() => {
@@ -28,220 +57,228 @@ function Header({ onNavigate, currentPage, user, onLoginClick, onRegisterClick, 
       const fetchAvatar = async () => {
         try {
           const { data, error } = await supabase
-            .from('profiles')
-            .select('avatar_url')
-            .eq('id', user.id)
-            .single()
-          
+            .from("profiles")
+            .select("avatar_url")
+            .eq("id", user.id)
+            .single();
+
           if (!error && data?.avatar_url) {
-            setAvatarUrl(data.avatar_url)
+            setAvatarUrl(data.avatar_url);
           } else {
-            setAvatarUrl(null)
+            setAvatarUrl(null);
           }
         } catch (err) {
-          console.error('Error fetching avatar:', err)
+          console.error("Error fetching avatar:", err);
         }
-      }
-      fetchAvatar()
+      };
+      fetchAvatar();
     } else {
-      setAvatarUrl(null)
+      setAvatarUrl(null);
     }
-  }, [user?.id])
+  }, [user?.id]);
 
   useEffect(() => {
-  if (currentPage === 'home') setActiveLink('vacancies')
-  else if (currentPage === 'saved') setActiveLink('saved')
-  else if (currentPage === 'faq') setActiveLink('faq')
-  else if (currentPage === 'profile') setActiveLink('profile')
-  else if (currentPage === 'my-applications') setActiveLink('applications')
-  else if (currentPage === 'admin') setActiveLink('admin')
-  else if (currentPage === 'settings') setActiveLink('settings')
-  else if (currentPage === 'terms') setActiveLink('terms')
-  else if (currentPage === 'privacy') setActiveLink('privacy')
-  else if (currentPage === 'cookies') setActiveLink('cookies')
-  else if (currentPage === 'rules') setActiveLink('rules')
-  else if (currentPage === 'support') setActiveLink('support')
-}, [currentPage])
+    if (currentPage === "home") setActiveLink("vacancies");
+    else if (currentPage === "saved") setActiveLink("saved");
+    else if (currentPage === "faq") setActiveLink("faq");
+    else if (currentPage === "profile") setActiveLink("profile");
+    else if (currentPage === "my-applications") setActiveLink("applications");
+    else if (currentPage === "admin") setActiveLink("admin");
+    else if (currentPage === "settings") setActiveLink("settings");
+    else if (currentPage === "terms") setActiveLink("terms");
+    else if (currentPage === "privacy") setActiveLink("privacy");
+    else if (currentPage === "cookies") setActiveLink("cookies");
+    else if (currentPage === "rules") setActiveLink("rules");
+    else if (currentPage === "support") setActiveLink("support");
+  }, [currentPage]);
 
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 20)
-    window.addEventListener('scroll', handleScroll)
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
+    const handleScroll = () => setIsScrolled(window.scrollY > 20);
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   useEffect(() => {
     const handleResize = () => {
-      if (window.innerWidth > 768) setIsMobileMenuOpen(false)
-    }
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
+      if (window.innerWidth > 768) setIsMobileMenuOpen(false);
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   useEffect(() => {
-  if (isMobileMenuOpen) {
-    const scrollY = window.scrollY
+    if (isMobileMenuOpen) {
+      const scrollY = window.scrollY;
 
-    document.body.style.position = 'fixed'
-    document.body.style.top = `-${scrollY}px`
-    document.body.style.left = '0'
-    document.body.style.right = '0'
-    document.body.style.width = '100%'
+      document.body.style.position = "fixed";
+      document.body.style.top = `-${scrollY}px`;
+      document.body.style.left = "0";
+      document.body.style.right = "0";
+      document.body.style.width = "100%";
 
-    return () => {
-      document.body.style.position = ''
-      document.body.style.top = ''
-      document.body.style.left = ''
-      document.body.style.right = ''
-      document.body.style.width = ''
+      return () => {
+        document.body.style.position = "";
+        document.body.style.top = "";
+        document.body.style.left = "";
+        document.body.style.right = "";
+        document.body.style.width = "";
 
-      window.scrollTo(0, scrollY)
+        window.scrollTo(0, scrollY);
+      };
     }
-  }
-}, [isMobileMenuOpen])
+  }, [isMobileMenuOpen]);
 
   useEffect(() => {
-  const handleClickOutside = (event) => {
-    if (desktopProfileRef.current && !desktopProfileRef.current.contains(event.target)) {
-      setIsProfileMenuOpen(false)
-    }
-  }
+    const handleClickOutside = (event) => {
+      if (
+        desktopProfileRef.current &&
+        !desktopProfileRef.current.contains(event.target)
+      ) {
+        setIsProfileMenuOpen(false);
+      }
+    };
 
-  document.addEventListener('mousedown', handleClickOutside)
-  return () => document.removeEventListener('mousedown', handleClickOutside)
-}, [])
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const handleNavigate = (page, link) => {
-    setActiveLink(link)
-    onNavigate(page, link)
-    setIsMobileMenuOpen(false)
-    setIsProfileMenuOpen(false)
-  }
+    setActiveLink(link);
+    onNavigate(page, link);
+    setIsMobileMenuOpen(false);
+    setIsProfileMenuOpen(false);
+  };
 
   const handleAddPost = () => {
-    onAddPostClick()
-    setIsProfileMenuOpen(false)
-    setIsMobileMenuOpen(false)
-  }
+    onAddPostClick();
+    setIsProfileMenuOpen(false);
+    setIsMobileMenuOpen(false);
+  };
 
   const handleLogin = () => {
-    onLoginClick()
-    setIsProfileMenuOpen(false)
-    setIsMobileMenuOpen(false)
-  }
+    onLoginClick();
+    setIsProfileMenuOpen(false);
+    setIsMobileMenuOpen(false);
+  };
 
   const handleRegister = () => {
-    onRegisterClick()
-    setIsProfileMenuOpen(false)
-    setIsMobileMenuOpen(false)
-  }
+    onRegisterClick();
+    setIsProfileMenuOpen(false);
+    setIsMobileMenuOpen(false);
+  };
 
   const handleLogoutClick = async () => {
-  try {
-    await onLogout()
-    setIsProfileMenuOpen(false)
-    setIsMobileMenuOpen(false)
-  } catch (error) {
-    console.error('Logout error:', error)
-  }
-}
+    try {
+      await onLogout();
+      setIsProfileMenuOpen(false);
+      setIsMobileMenuOpen(false);
+    } catch (error) {
+      console.error("Logout error:", error);
+    }
+  };
 
   // Допомога / Техпідтримка - веде на сторінку підтримки
   const handleSupport = () => {
-    onNavigate('support', 'support')
-    setIsProfileMenuOpen(false)
-    setIsMobileMenuOpen(false)
-  }
+    onNavigate("support", "support");
+    setIsProfileMenuOpen(false);
+    setIsMobileMenuOpen(false);
+  };
 
   // FAQ - веде на сторінку FAQ
   const handleFaq = () => {
-    onNavigate('faq', 'faq')
-    setIsProfileMenuOpen(false)
-    setIsMobileMenuOpen(false)
-  }
+    onNavigate("faq", "faq");
+    setIsProfileMenuOpen(false);
+    setIsMobileMenuOpen(false);
+  };
 
   const handleSaved = () => {
-    onNavigate('saved', 'saved')
-    setIsProfileMenuOpen(false)
-    setIsMobileMenuOpen(false)
-  }
+    onNavigate("saved", "saved");
+    setIsProfileMenuOpen(false);
+    setIsMobileMenuOpen(false);
+  };
 
   const handleProfile = () => {
-  setActiveLink('profile')
-  onNavigate('profile', 'profile', user?.id)
-  setIsProfileMenuOpen(false)
-  setIsMobileMenuOpen(false)
-}
+    setActiveLink("profile");
+    onNavigate("profile", "profile", user?.id);
+    setIsProfileMenuOpen(false);
+    setIsMobileMenuOpen(false);
+  };
 
- const handleMyApplications = () => {
-  setActiveLink('applications')
-  navigate('/my-applications')
-  setIsProfileMenuOpen(false)
-  setIsMobileMenuOpen(false)
-}
+  const handleMyApplications = () => {
+    setActiveLink("applications");
+    navigate("/my-applications");
+    setIsProfileMenuOpen(false);
+    setIsMobileMenuOpen(false);
+  };
 
   const handleSettings = () => {
     if (onSettingsClick) {
-      onSettingsClick()
+      onSettingsClick();
     }
-    setIsProfileMenuOpen(false)
-    setIsMobileMenuOpen(false)
-  }
+    setIsProfileMenuOpen(false);
+    setIsMobileMenuOpen(false);
+  };
 
   const handleAdmin = () => {
-  setActiveLink('admin')
-  onNavigate('admin', 'admin')
-  setIsProfileMenuOpen(false)
-  setIsMobileMenuOpen(false)
-}
+    setActiveLink("admin");
+    onNavigate("admin", "admin");
+    setIsProfileMenuOpen(false);
+    setIsMobileMenuOpen(false);
+  };
 
   const handleHome = () => {
-    console.log('🏠 Going home - navigating without reload')
-    setActiveLink('vacancies')
-    onNavigate('home', 'vacancies')
-    setIsMobileMenuOpen(false)
-    setIsProfileMenuOpen(false)
-  }
+    console.log("🏠 Going home - navigating without reload");
+    setActiveLink("vacancies");
+    onNavigate("home", "vacancies");
+    setIsMobileMenuOpen(false);
+    setIsProfileMenuOpen(false);
+  };
 
   // Функція для отримання ініціалів
   const getInitials = (name) => {
-    if (!name) return '?'
-    return name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2)
-  }
+    if (!name) return "?";
+    return name
+      .split(" ")
+      .map((w) => w[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2);
+  };
 
   return (
     <>
-      <header className={`header ${isScrolled ? 'header--scrolled' : ''}`}>
+      <header className={`header ${isScrolled ? "header--scrolled" : ""}`}>
         <div className="header-logo" onClick={handleHome}>
-  <div className="header-logo-icon">
-    <img src={logo} alt="Robota CZ logo" />
-  </div>
-  <span className="logo-text">
-    Robota<span>-CZ</span>
-  </span>
-</div>
+          <div className="header-logo-icon">
+            <img src={logo} alt="Robota CZ logo" />
+          </div>
+          <span className="logo-text">
+            Robota<span>-CZ</span>
+          </span>
+        </div>
 
         <nav className="header-nav">
           <button
-            className={`nav-link ${activeLink === 'vacancies' ? 'active' : ''}`}
+            className={`nav-link ${activeLink === "vacancies" ? "active" : ""}`}
             onClick={handleHome}
           >
             Вакансії
           </button>
           <button
-            className={`nav-link ${activeLink === 'add' ? 'active' : ''}`}
+            className={`nav-link ${activeLink === "add" ? "active" : ""}`}
             onClick={handleAddPost}
           >
             <span>Дати оголошення</span>
           </button>
           <button
-            className={`nav-link ${activeLink === 'faq' ? 'active' : ''}`}
+            className={`nav-link ${activeLink === "faq" ? "active" : ""}`}
             onClick={handleFaq}
           >
             <span>FAQ</span>
           </button>
           <button
-            className={`nav-link ${activeLink === 'terms' ? 'active' : ''}`}
-            onClick={() => onNavigate('terms', 'terms')}
+            className={`nav-link ${activeLink === "terms" ? "active" : ""}`}
+            onClick={() => onNavigate("terms", "terms")}
           >
             <span>Правила</span>
           </button>
@@ -250,287 +287,350 @@ function Header({ onNavigate, currentPage, user, onLoginClick, onRegisterClick, 
         <div className="header-actions">
           {/* Дзвіночок сповіщень */}
           <NotificationBell user={user} />
-          
+
           {/* Десктопний профіль */}
           <div className="desktop-profile" ref={desktopProfileRef}>
             <button
-              className={`desktop-profile-icon ${isProfileMenuOpen ? 'active' : ''}`}
+              className={`desktop-profile-icon ${isProfileMenuOpen ? "active" : ""}`}
               onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
               aria-label="Профіль"
             >
               {user && avatarUrl ? (
-                <img 
-                  src={avatarUrl} 
-                  alt={user.name} 
+                <img
+                  src={avatarUrl}
+                  alt={user.name}
                   className="desktop-profile-avatar-img"
-                  style={{ width: '24px', height: '24px', borderRadius: '50%', objectFit: 'cover' }}
+                  style={{
+                    width: "24px",
+                    height: "24px",
+                    borderRadius: "50%",
+                    objectFit: "cover",
+                  }}
                 />
               ) : user ? (
-                <span className="desktop-profile-initials">{getInitials(user.name)}</span>
+                <span className="desktop-profile-initials">
+                  {getInitials(user.name)}
+                </span>
               ) : (
                 <User size={20} />
               )}
             </button>
 
             {isProfileMenuOpen && (
-  <div className="desktop-profile-popup">
-    {user ? (
-      <>
-        <div className="desktop-profile-user">
-          <div className="desktop-profile-avatar">
-            {avatarUrl ? (
-              <img
-                src={avatarUrl}
-                alt={user.name}
-                style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover' }}
-              />
-            ) : (
-              <span className="desktop-profile-avatar-initials">{getInitials(user.name)}</span>
+              <div className="desktop-profile-popup">
+                {user ? (
+                  <>
+                    <div className="desktop-profile-user">
+                      <div className="desktop-profile-avatar">
+                        {avatarUrl ? (
+                          <img
+                            src={avatarUrl}
+                            alt={user.name}
+                            style={{
+                              width: "40px",
+                              height: "40px",
+                              borderRadius: "50%",
+                              objectFit: "cover",
+                            }}
+                          />
+                        ) : (
+                          <span className="desktop-profile-avatar-initials">
+                            {getInitials(user.name)}
+                          </span>
+                        )}
+                      </div>
+                      <div className="desktop-profile-info">
+                        <strong>{user.name}</strong>
+                        <span>{user.email}</span>
+                      </div>
+                    </div>
+
+                    <div className="desktop-profile-divider"></div>
+
+                    <div className="desktop-profile-section-title">Основне</div>
+
+                    <button
+                      className="desktop-profile-menu-item"
+                      onClick={handleProfile}
+                    >
+                      <UserCheck size={16} />
+                      <span>Мій профіль</span>
+                    </button>
+
+                    <button
+                      className="desktop-profile-menu-item"
+                      onClick={handleMyApplications}
+                    >
+                      <MessageSquare size={16} />
+                      <span>Мої відгуки</span>
+                    </button>
+
+                    <button
+                      className="desktop-profile-menu-item"
+                      onClick={handleSaved}
+                    >
+                      <Heart size={16} />
+                      <span>Обране</span>
+                    </button>
+
+                    <div className="desktop-profile-section-title">Дії</div>
+
+                    <button
+                      className="desktop-profile-menu-item"
+                      onClick={handleAddPost}
+                    >
+                      <PlusCircle size={16} />
+                      <span>Дати оголошення</span>
+                    </button>
+
+                    <button
+                      className="desktop-profile-menu-item primary"
+                      onClick={handleSettings}
+                    >
+                      <Edit size={16} />
+                      <span>Редагувати профіль</span>
+                    </button>
+
+                    <div className="desktop-profile-section-title">Інше</div>
+
+                    {isAdmin && (
+                      <button
+                        className="desktop-profile-menu-item"
+                        onClick={handleAdmin}
+                      >
+                        <Shield size={16} />
+                        <span>Адмін панель</span>
+                      </button>
+                    )}
+
+                    <button
+                      className="desktop-profile-menu-item"
+                      onClick={handleSupport}
+                    >
+                      <MessageSquare size={16} />
+                      <span>Техпідтримка</span>
+                    </button>
+
+                    <div className="desktop-profile-divider"></div>
+
+                    <button
+                      className="desktop-profile-menu-item logout"
+                      onClick={handleLogoutClick}
+                    >
+                      <LogOut size={16} />
+                      <span>Вихід</span>
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      className="desktop-profile-menu-item"
+                      onClick={handleLogin}
+                    >
+                      <User size={16} />
+                      <span>Увійти в аккаунт</span>
+                    </button>
+
+                    <button
+                      className="desktop-profile-menu-item primary"
+                      onClick={handleRegister}
+                    >
+                      <UserCircle size={16} />
+                      <span>Створити аккаунт</span>
+                    </button>
+                  </>
+                )}
+              </div>
             )}
-          </div>
-          <div className="desktop-profile-info">
-            <strong>{user.name}</strong>
-            <span>{user.email}</span>
-          </div>
-        </div>
-
-        <div className="desktop-profile-divider"></div>
-
-        <div className="desktop-profile-section-title">Основне</div>
-
-        <button className="desktop-profile-menu-item" onClick={handleProfile}>
-          <UserCheck size={16} />
-          <span>Мій профіль</span>
-        </button>
-
-        <button className="desktop-profile-menu-item" onClick={handleMyApplications}>
-          <MessageSquare size={16} />
-          <span>Мої відгуки</span>
-        </button>
-
-        <button className="desktop-profile-menu-item" onClick={handleSaved}>
-          <Heart size={16} />
-          <span>Обране</span>
-        </button>
-
-        <div className="desktop-profile-section-title">Дії</div>
-
-        <button className="desktop-profile-menu-item" onClick={handleAddPost}>
-          <PlusCircle size={16} />
-          <span>Дати оголошення</span>
-        </button>
-
-        <button className="desktop-profile-menu-item primary" onClick={handleSettings}>
-          <Edit size={16} />
-          <span>Редагувати профіль</span>
-        </button>
-
-        <div className="desktop-profile-section-title">Інше</div>
-
-        {isAdmin && (
-          <button className="desktop-profile-menu-item" onClick={handleAdmin}>
-            <Shield size={16} />
-            <span>Адмін панель</span>
-          </button>
-        )}
-
-        <button className="desktop-profile-menu-item" onClick={handleSupport}>
-          <MessageSquare size={16} />
-          <span>Техпідтримка</span>
-        </button>
-
-        <div className="desktop-profile-divider"></div>
-
-        <button className="desktop-profile-menu-item logout" onClick={handleLogoutClick}>
-          <LogOut size={16} />
-          <span>Вихід</span>
-        </button>
-      </>
-    ) : (
-      <>
-        <button className="desktop-profile-menu-item" onClick={handleLogin}>
-          <User size={16} />
-          <span>Вхід</span>
-        </button>
-
-        <button className="desktop-profile-menu-item primary" onClick={handleRegister}>
-          <UserCircle size={16} />
-          <span>Реєстрація</span>
-        </button>
-      </>
-    )}
-  </div>
-)}
           </div>
 
           {/* Бургер-меню */}
           {!isMobileMenuOpen && (
-  <button
-    className="burger-menu"
-    onClick={() => setIsMobileMenuOpen(true)}
-    aria-label="Меню"
-  >
-    <Menu size={20} />
-  </button>
-)}
+            <button
+              className="burger-menu"
+              onClick={() => setIsMobileMenuOpen(true)}
+              aria-label="Меню"
+            >
+              <Menu size={20} />
+            </button>
+          )}
         </div>
       </header>
 
       {/* Мобільне меню */}
       {isMobileMenuOpen && (
-  <div 
-    className="mobile-menu-overlay"
-    onClick={() => setIsMobileMenuOpen(false)}
-  />
-)}
-      <div className={`mobile-menu ${isMobileMenuOpen ? 'mobile-menu--open' : ''}`}>
-  <div className="mobile-menu-content">
-    <div className="mobile-menu-header">
-  <div className="mobile-menu-topbar">
-    <div className="mobile-menu-logo" onClick={handleHome}>
-  <div className="mobile-menu-logo-icon">
-    <img src={logo} alt="Robota CZ logo" />
-  </div>
-  <span className="mobile-menu-logo-text">Robota<span>-CZ</span></span>
-</div>
-
-    <button
-      className="mobile-menu-close"
-      onClick={() => setIsMobileMenuOpen(false)}
-      aria-label="Закрити меню"
-    >
-      <X size={20} />
-    </button>
-  </div>
-
-  {user && (
-    <div className="mobile-menu-user">
-      <div className="mobile-menu-user-name">{user.name}</div>
-      <div className="mobile-menu-user-email">{user.email}</div>
-    </div>
-  )}
-</div>
-
-    <nav className="mobile-menu-nav">
-  <div className="mobile-menu-section">
-    <div className="mobile-menu-section-title">Основне</div>
-
-    <button
-      className={`mobile-nav-link ${activeLink === 'vacancies' ? 'active' : ''}`}
-      onClick={handleHome}
-    >
-      <svg width="22" height="22" viewBox="0 0 20 20" fill="none">
-        <rect x="3" y="5" width="14" height="12" rx="2" stroke="currentColor" strokeWidth="1.5"/>
-        <path d="M7 3h6v4H7V3z" stroke="currentColor" strokeWidth="1.5"/>
-      </svg>
-      <span>Вакансії</span>
-    </button>
-
-    <button
-      className={`mobile-nav-link ${activeLink === 'add' ? 'active' : ''}`}
-      onClick={handleAddPost}
-    >
-      <PlusCircle size={20} />
-      <span>Дати оголошення</span>
-    </button>
-
-    {user && (
-      <button
-        className={`mobile-nav-link ${activeLink === 'saved' ? 'active' : ''}`}
-        onClick={handleSaved}
-      >
-        <Heart size={20} />
-        <span>Обране</span>
-      </button>
-    )}
-  </div>
-
-  {user && (
-    <div className="mobile-menu-section">
-      <div className="mobile-menu-section-title">Акаунт</div>
-
-      <button
-        className={`mobile-nav-link ${activeLink === 'profile' ? 'active' : ''}`}
-        onClick={handleProfile}
-      >
-        <UserCheck size={20} />
-        <span>Мій профіль</span>
-      </button>
-
-      <button
-        className={`mobile-nav-link ${activeLink === 'applications' ? 'active' : ''}`}
-        onClick={handleMyApplications}
-      >
-        <MessageSquare size={20} />
-        <span>Мої відгуки</span>
-      </button>
-
-      <button
-        className={`mobile-nav-link ${activeLink === 'settings' ? 'active' : ''}`}
-        onClick={handleSettings}
-      >
-        <Edit size={20} />
-        <span>Редагувати профіль</span>
-      </button>
-
-      {isAdmin && (
-        <button
-          className={`mobile-nav-link ${activeLink === 'admin' ? 'active' : ''}`}
-          onClick={handleAdmin}
-        >
-          <Shield size={20} />
-          <span>Адмін панель</span>
-        </button>
+        <div
+          className="mobile-menu-overlay"
+          onClick={() => setIsMobileMenuOpen(false)}
+        />
       )}
-    </div>
-  )}
+      <div
+        className={`mobile-menu ${isMobileMenuOpen ? "mobile-menu--open" : ""}`}
+      >
+        <div className="mobile-menu-content">
+          <div className="mobile-menu-header">
+            <div className="mobile-menu-topbar">
+              <div className="mobile-menu-logo" onClick={handleHome}>
+                <div className="mobile-menu-logo-icon">
+                  <img src={logo} alt="Robota CZ logo" />
+                </div>
+                <span className="mobile-menu-logo-text">
+                  Robota<span>-CZ</span>
+                </span>
+              </div>
 
-  <div className="mobile-menu-section">
-    <div className="mobile-menu-section-title">Допомога</div>
+              <button
+                className="mobile-menu-close"
+                onClick={() => setIsMobileMenuOpen(false)}
+                aria-label="Закрити меню"
+              >
+                <X size={20} />
+              </button>
+            </div>
 
-    <button
-      className={`mobile-nav-link ${activeLink === 'faq' ? 'active' : ''}`}
-      onClick={handleFaq}
-    >
-      <HelpCircle size={20} />
-      <span>FAQ</span>
-    </button>
+            {user && (
+              <div className="mobile-menu-user">
+                <div className="mobile-menu-user-name">{user.name}</div>
+                <div className="mobile-menu-user-email">{user.email}</div>
+              </div>
+            )}
+          </div>
 
-    <button
-      className={`mobile-nav-link ${activeLink === 'support' ? 'active' : ''}`}
-      onClick={handleSupport}
-    >
-      <MessageSquare size={20} />
-      <span>Техпідтримка</span>
-    </button>
-  </div>
-</nav>
+          <nav className="mobile-menu-nav">
+            <div className="mobile-menu-section">
+              <div className="mobile-menu-section-title">Основне</div>
 
-    <div className="mobile-menu-divider"></div>
+              <button
+                className={`mobile-nav-link ${activeLink === "vacancies" ? "active" : ""}`}
+                onClick={handleHome}
+              >
+                <svg width="22" height="22" viewBox="0 0 20 20" fill="none">
+                  <rect
+                    x="3"
+                    y="5"
+                    width="14"
+                    height="12"
+                    rx="2"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  />
+                  <path
+                    d="M7 3h6v4H7V3z"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  />
+                </svg>
+                <span>Вакансії</span>
+              </button>
 
-    <div className="mobile-menu-auth">
-      {user ? (
-        <button className="mobile-logout-btn" onClick={handleLogoutClick}>
-          <LogOut size={18} />
-          <span>Вихід</span>
-        </button>
-      ) : (
-        <>
-          <button className="mobile-login-btn" onClick={handleLogin}>
-            <User size={18} />
-            <span>Вхід</span>
-          </button>
-          <button className="mobile-register-btn" onClick={handleRegister}>
-            <UserCircle size={18} />
-            <span>Реєстрація</span>
-          </button>
-        </>
-      )}
-    </div>
-  </div>
-</div>
+              <button
+                className={`mobile-nav-link ${activeLink === "add" ? "active" : ""}`}
+                onClick={handleAddPost}
+              >
+                <PlusCircle size={20} />
+                <span>Дати оголошення</span>
+              </button>
+
+              {user && (
+                <button
+                  className={`mobile-nav-link ${activeLink === "saved" ? "active" : ""}`}
+                  onClick={handleSaved}
+                >
+                  <Heart size={20} />
+                  <span>Обране</span>
+                </button>
+              )}
+            </div>
+
+            {user && (
+              <div className="mobile-menu-section">
+                <div className="mobile-menu-section-title">Акаунт</div>
+
+                <button
+                  className={`mobile-nav-link ${activeLink === "profile" ? "active" : ""}`}
+                  onClick={handleProfile}
+                >
+                  <UserCheck size={20} />
+                  <span>Мій профіль</span>
+                </button>
+
+                <button
+                  className={`mobile-nav-link ${activeLink === "applications" ? "active" : ""}`}
+                  onClick={handleMyApplications}
+                >
+                  <MessageSquare size={20} />
+                  <span>Мої відгуки</span>
+                </button>
+
+                <button
+                  className={`mobile-nav-link ${activeLink === "settings" ? "active" : ""}`}
+                  onClick={handleSettings}
+                >
+                  <Edit size={20} />
+                  <span>Редагувати профіль</span>
+                </button>
+
+                {isAdmin && (
+                  <button
+                    className={`mobile-nav-link ${activeLink === "admin" ? "active" : ""}`}
+                    onClick={handleAdmin}
+                  >
+                    <Shield size={20} />
+                    <span>Адмін панель</span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            <div className="mobile-menu-section">
+              <div className="mobile-menu-section-title">Допомога</div>
+
+              <button
+                className={`mobile-nav-link ${activeLink === "faq" ? "active" : ""}`}
+                onClick={handleFaq}
+              >
+                <HelpCircle size={20} />
+                <span>FAQ</span>
+              </button>
+
+              <button
+                className={`mobile-nav-link ${activeLink === "support" ? "active" : ""}`}
+                onClick={handleSupport}
+              >
+                <MessageSquare size={20} />
+                <span>Техпідтримка</span>
+              </button>
+            </div>
+          </nav>
+
+          <div className="mobile-menu-divider"></div>
+
+          <div className="mobile-menu-auth">
+            {user ? (
+              <button className="mobile-logout-btn" onClick={handleLogoutClick}>
+                <LogOut size={18} />
+                <span>Вихід</span>
+              </button>
+            ) : (
+              <>
+                <button className="mobile-login-btn" onClick={handleLogin}>
+                  <User size={18} />
+                  <span>Увійти в аккаунт</span>
+                </button>
+                <button
+                  className="mobile-register-btn"
+                  onClick={handleRegister}
+                >
+                  <UserCircle size={18} />
+                  <span>Створити аккаунт</span>
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
     </>
-  )
+  );
 }
 
-export default Header
+export default Header;
