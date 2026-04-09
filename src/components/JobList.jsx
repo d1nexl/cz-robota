@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import {
   LayoutList,
   LayoutGrid,
@@ -6,6 +6,7 @@ import {
   DollarSign,
   Search,
   Plus,
+  ChevronDown,
 } from "lucide-react";
 import JobCard from "./JobCard";
 import { useJobs } from "../components/contexts/JobsContext";
@@ -14,9 +15,11 @@ import "./JobList.css";
 
 function JobList({ listingType, filters, searchQuery = "" }) {
   const { getUserRole } = useAuth();
-
   const { jobs } = useJobs();
+
   const [sort, setSort] = useState("newest");
+  const [isSortOpen, setIsSortOpen] = useState(false);
+  const sortRef = useRef(null);
 
   const [viewMode, setViewMode] = useState(() => {
     const saved = localStorage.getItem("jobsViewMode");
@@ -27,14 +30,36 @@ function JobList({ listingType, filters, searchQuery = "" }) {
     localStorage.setItem("jobsViewMode", viewMode);
   }, [viewMode]);
 
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (sortRef.current && !sortRef.current.contains(event.target)) {
+        setIsSortOpen(false);
+      }
+    };
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setIsSortOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
   // Функція для перевірки міста
   const normalizeCity = (value = "") =>
     value
       .toLowerCase()
       .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "") // прибирає діакритику
-      .replace(/[-_/]/g, " ") // Praha-4 -> Praha 4
-      .replace(/\s+/g, " ") // зайві пробіли
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[-_/]/g, " ")
+      .replace(/\s+/g, " ")
       .trim();
 
   const isCityMatch = (jobCity, selectedCities) => {
@@ -92,18 +117,15 @@ function JobList({ listingType, filters, searchQuery = "" }) {
     });
   };
 
-  // Функція для пошуку за текстом з перевіркою на undefined
-  const isSearchMatch = (job, searchQuery) => {
-    if (!searchQuery || searchQuery.trim() === "") return true;
+  const isSearchMatch = (job, searchQueryValue) => {
+    if (!searchQueryValue || searchQueryValue.trim() === "") return true;
 
-    const query = searchQuery.toLowerCase().trim();
+    const query = searchQueryValue.toLowerCase().trim();
 
-    // Перевіряємо основні поля
     const titleMatch = job.title?.toLowerCase().includes(query) || false;
     const companyMatch = job.company?.toLowerCase().includes(query) || false;
     const cityMatch = job.city?.toLowerCase().includes(query) || false;
 
-    // Перевіряємо теги з обережністю
     let tagsMatch = false;
     if (job.tags && Array.isArray(job.tags)) {
       tagsMatch = job.tags.some((tag) => {
@@ -116,45 +138,25 @@ function JobList({ listingType, filters, searchQuery = "" }) {
     return titleMatch || companyMatch || cityMatch || tagsMatch;
   };
 
-  // Фільтрація вакансій
   const filteredJobs = useMemo(() => {
     if (!jobs || !Array.isArray(jobs)) return [];
 
     let result = [...jobs];
 
-    // Фільтр за містом
     if (filters.cities && filters.cities.length > 0) {
       result = result.filter(
         (job) => job?.city && isCityMatch(job.city, filters.cities),
       );
     }
 
-    // Фільтр за галуззю
-    // Фільтр за галуззю
     if (filters.industries && filters.industries.length > 0) {
-      console.log("Selected industries:", filters.industries);
-      console.log("Jobs before industry filter:", result.length);
-
-      // 🔍 ЛОГ ВСІХ JOB TA ЇХ INDUSTRY
-      console.log("=== ALL JOBS INDUSTRY VALUES ===");
-      result.forEach((job) => {
-        console.log(
-          `Job ID: ${job.id}, Title: ${job.title}, Industry: "${job.industry}", Type: ${typeof job.industry}`,
-        );
-      });
-
       result = result.filter((job) => {
-        // Перевіряємо пряме співпадіння з industry полем
         const hasIndustryMatch =
           job.industry &&
           filters.industries.includes(job.industry.toLowerCase());
 
-        if (hasIndustryMatch) {
-          console.log(`✅ MATCH by industry: ${job.title} -> ${job.industry}`);
-          return true;
-        }
+        if (hasIndustryMatch) return true;
 
-        // Якщо industry не співпадає, перевіряємо через мапу ключових слів
         const industryMap = {
           sklad: ["склад", "логістика", "складський", "amazon", "dpd"],
           zavod: ["виробництво", "оператор", "škoda", "завод"],
@@ -167,24 +169,21 @@ function JobList({ listingType, filters, searchQuery = "" }) {
           education: ["освіта", "наука", "викладач", "вчитель"],
         };
 
-        const matchByKeywords = filters.industries.some((industryId) => {
+        return filters.industries.some((industryId) => {
           const keywords = industryMap[industryId] || [];
 
-          // Перевіряємо в title
           const titleMatch =
             job.title &&
             keywords.some((keyword) =>
               job.title.toLowerCase().includes(keyword),
             );
 
-          // Перевіряємо в company
           const companyMatch =
             job.company &&
             keywords.some((keyword) =>
               job.company.toLowerCase().includes(keyword),
             );
 
-          // Перевіряємо в tags
           let tagsMatch = false;
           if (job.tags && Array.isArray(job.tags)) {
             tagsMatch = job.tags.some((tag) => {
@@ -198,26 +197,11 @@ function JobList({ listingType, filters, searchQuery = "" }) {
             });
           }
 
-          const matched = titleMatch || companyMatch || tagsMatch;
-          if (matched) {
-            console.log(`✅ MATCH by keywords for ${industryId}: ${job.title}`);
-          }
-          return matched;
+          return titleMatch || companyMatch || tagsMatch;
         });
-
-        if (!hasIndustryMatch && !matchByKeywords) {
-          console.log(
-            `❌ NO MATCH: ${job.title} (industry: "${job.industry}")`,
-          );
-        }
-
-        return hasIndustryMatch || matchByKeywords;
       });
-
-      console.log("Jobs after industry filter:", result.length);
     }
 
-    // Фільтр за мовою
     if (filters.languages && filters.languages.length > 0) {
       result = result.filter((job) => {
         if (!job.tags || !Array.isArray(job.tags)) return false;
@@ -244,12 +228,10 @@ function JobList({ listingType, filters, searchQuery = "" }) {
       });
     }
 
-    // Фільтр за типом контракту
     if (filters.contracts && filters.contracts.length > 0) {
       result = result.filter((job) => {
         if (!job.tags || !Array.isArray(job.tags)) return false;
 
-        // Мапа для відповідності ID контракту до можливих значень
         const contractMap = {
           hpp: ["HPP", "HPP (повна офіційна)", "HPP (повна, офіційна)"],
           dpc: [
@@ -266,7 +248,6 @@ function JobList({ listingType, filters, searchQuery = "" }) {
             contractId.toUpperCase(),
           ];
 
-          // Перевіряємо в тегах
           const hasInTags = job.tags.some((tag) => {
             const tagLabel = typeof tag === "object" ? tag.label : tag;
             return (
@@ -277,7 +258,6 @@ function JobList({ listingType, filters, searchQuery = "" }) {
             );
           });
 
-          // Перевіряємо в полі contract_type
           const hasInField =
             job.contractType &&
             possibleValues.some((val) =>
@@ -289,7 +269,6 @@ function JobList({ listingType, filters, searchQuery = "" }) {
       });
     }
 
-    // Фільтр за типом роботодавця
     if (filters.workType && filters.workType.length > 0) {
       result = result.filter((job) => {
         const workTypeMap = {
@@ -323,7 +302,6 @@ function JobList({ listingType, filters, searchQuery = "" }) {
       });
     }
 
-    // Фільтр за типом зайнятості
     if (filters.employment && filters.employment.length > 0) {
       result = result.filter((job) => {
         return filters.employment.some((employmentId) => {
@@ -338,7 +316,6 @@ function JobList({ listingType, filters, searchQuery = "" }) {
       });
     }
 
-    // Фільтр за досвідом роботи
     if (filters.experience && filters.experience.length > 0) {
       result = result.filter((job) => {
         return filters.experience.some((expId) => {
@@ -350,7 +327,6 @@ function JobList({ listingType, filters, searchQuery = "" }) {
       });
     }
 
-    // Фільтр за житлом
     if (filters.housing && filters.housing.length > 0) {
       result = result.filter((job) => {
         return filters.housing.some((housingId) => {
@@ -362,18 +338,15 @@ function JobList({ listingType, filters, searchQuery = "" }) {
       });
     }
 
-    // Фільтр за віддаленою роботою
     if (filters.remote !== null && filters.remote !== undefined) {
       result = result.filter((job) => job.remote === filters.remote);
     }
 
-    // Фільтр за пошуковим запитом
     result = result.filter((job) => isSearchMatch(job, searchQuery));
 
     return result;
   }, [jobs, filters, searchQuery]);
 
-  // Сортування
   const getSortedJobs = () => {
     if (!filteredJobs || !Array.isArray(filteredJobs)) return [];
 
@@ -400,30 +373,25 @@ function JobList({ listingType, filters, searchQuery = "" }) {
 
   const displayedJobs = getSortedJobs();
 
-  const getSortIcon = () => {
-    switch (sort) {
-      case "newest":
-        return <TrendingUp size={14} />;
-      case "salary":
-        return <DollarSign size={14} />;
-      default:
-        return <LayoutList size={14} />;
-    }
-  };
+  const sortOptions = [
+    {
+      value: "newest",
+      label: "Новіші спочатку",
+      icon: <TrendingUp size={14} />,
+    },
+    {
+      value: "salary",
+      label: "За зарплатою",
+      icon: <DollarSign size={14} />,
+    },
+  ];
 
-  const getSortText = () => {
-    switch (sort) {
-      case "newest":
-        return "Новіші спочатку";
-      case "salary":
-        return "За зарплатою";
-      default:
-        return "Сортувати";
-    }
-  };
+  const currentSort =
+    sortOptions.find((option) => option.value === sort) || sortOptions[0];
 
-  const handleSortChange = (e) => {
-    setSort(e.target.value);
+  const handleSortSelect = (value) => {
+    setSort(value);
+    setIsSortOpen(false);
   };
 
   return (
@@ -455,33 +423,38 @@ function JobList({ listingType, filters, searchQuery = "" }) {
             </button>
           </div>
 
-          <div className="sort-wrapper">
-            <div className="sort-trigger">
-              <div className="sort-icon">{getSortIcon()}</div>
-              <span className="sort-text">{getSortText()}</span>
-              <svg
-                className="sort-arrow"
-                width="12"
-                height="12"
-                viewBox="0 0 12 12"
-                fill="none"
-              >
-                <path
-                  d="M3 4.5L6 7.5L9 4.5"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
-            <select
-              className="sort-select"
-              value={sort}
-              onChange={handleSortChange}
+          <div
+            className={`sort-wrapper ${isSortOpen ? "open" : ""}`}
+            ref={sortRef}
+          >
+            <button
+              type="button"
+              className="sort-trigger"
+              onClick={() => setIsSortOpen((prev) => !prev)}
+              aria-expanded={isSortOpen}
+              aria-haspopup="menu"
             >
-              <option value="newest">Новіші спочатку</option>
-              <option value="salary">За зарплатою</option>
-            </select>
+              <div className="sort-icon">{currentSort.icon}</div>
+              <span className="sort-text">{currentSort.label}</span>
+              <ChevronDown size={14} className="sort-arrow" />
+            </button>
+
+            {isSortOpen && (
+              <div className="sort-dropdown" role="menu">
+                {sortOptions.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className={`sort-option ${sort === option.value ? "active" : ""}`}
+                    onClick={() => handleSortSelect(option.value)}
+                    role="menuitem"
+                  >
+                    <span className="sort-option-icon">{option.icon}</span>
+                    <span className="sort-option-label">{option.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -503,6 +476,7 @@ function JobList({ listingType, filters, searchQuery = "" }) {
               <JobCard key={job.id} job={job} />
             ))}
           </div>
+
           <button
             className="btn-add-post"
             onClick={() => document.querySelector(".post-modal-open")?.click()}

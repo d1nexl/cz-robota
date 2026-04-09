@@ -1,12 +1,11 @@
-// src/components/ResumeList.jsx
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import {
   LayoutList,
   LayoutGrid,
   TrendingUp,
   DollarSign,
   Search,
-  Plus,
+  ChevronDown,
 } from "lucide-react";
 import ResumeCard from "./ResumeCard";
 import { useResumes } from "../components/contexts/ResumesContext";
@@ -14,7 +13,10 @@ import "./ResumeList.css";
 
 function ResumeList({ filters, searchQuery = "" }) {
   const { resumes } = useResumes();
+
   const [sort, setSort] = useState("newest");
+  const [isSortOpen, setIsSortOpen] = useState(false);
+  const sortRef = useRef(null);
 
   const [viewMode, setViewMode] = useState(() => {
     const saved = localStorage.getItem("resumesViewMode");
@@ -25,10 +27,32 @@ function ResumeList({ filters, searchQuery = "" }) {
     localStorage.setItem("resumesViewMode", viewMode);
   }, [viewMode]);
 
-  const isSearchMatch = (resume, searchQuery) => {
-    if (!searchQuery || searchQuery.trim() === "") return true;
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (sortRef.current && !sortRef.current.contains(event.target)) {
+        setIsSortOpen(false);
+      }
+    };
 
-    const query = searchQuery.toLowerCase().trim();
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setIsSortOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
+  const isSearchMatch = (resume, searchQueryValue) => {
+    if (!searchQueryValue || searchQueryValue.trim() === "") return true;
+
+    const query = searchQueryValue.toLowerCase().trim();
     return (
       resume.title.toLowerCase().includes(query) ||
       resume.name.toLowerCase().includes(query) ||
@@ -38,7 +62,6 @@ function ResumeList({ filters, searchQuery = "" }) {
     );
   };
 
-  // Функція для перевірки міста в резюме
   const isCityMatch = (resumeCity, selectedCities) => {
     if (!selectedCities || selectedCities.length === 0) return true;
 
@@ -55,7 +78,6 @@ function ResumeList({ filters, searchQuery = "" }) {
       other: [],
     };
 
-    // Всі відомі міста для перевірки "інших"
     const knownCities = [
       "Praha",
       "Prague",
@@ -75,7 +97,6 @@ function ResumeList({ filters, searchQuery = "" }) {
 
     return selectedCities.some((cityId) => {
       if (cityId === "other") {
-        // Перевіряємо, чи місто НЕ входить до відомих
         return !knownCities.some((knownCity) => resumeCity.includes(knownCity));
       }
       const cityNames = cityMap[cityId] || [];
@@ -88,28 +109,24 @@ function ResumeList({ filters, searchQuery = "" }) {
 
     let result = [...resumes];
 
-    // Фільтр за містом
     if (filters.cities && filters.cities.length > 0) {
       result = result.filter(
         (resume) => resume?.city && isCityMatch(resume.city, filters.cities),
       );
     }
 
-    // Фільтр за досвідом
     if (filters.experience && filters.experience.length > 0) {
-      result = result.filter((resume) => {
-        return filters.experience.includes(resume.experience);
-      });
+      result = result.filter((resume) =>
+        filters.experience.includes(resume.experience),
+      );
     }
 
-    // Фільтр за мовою
     if (filters.languages && filters.languages.length > 0) {
-      result = result.filter((resume) => {
-        return filters.languages.includes(resume.language);
-      });
+      result = result.filter((resume) =>
+        filters.languages.includes(resume.language),
+      );
     }
 
-    // Фільтр за типом зайнятості
     if (filters.employment && filters.employment.length > 0) {
       result = result.filter((resume) => {
         return filters.employment.some((empId) => {
@@ -122,7 +139,6 @@ function ResumeList({ filters, searchQuery = "" }) {
       });
     }
 
-    // Фільтр за пошуковим запитом
     result = result.filter((resume) => isSearchMatch(resume, searchQuery));
 
     return result;
@@ -154,26 +170,25 @@ function ResumeList({ filters, searchQuery = "" }) {
 
   const displayedResumes = getSortedResumes();
 
-  const getSortIcon = () => {
-    switch (sort) {
-      case "newest":
-        return <TrendingUp size={14} />;
-      case "salary":
-        return <DollarSign size={14} />;
-      default:
-        return <LayoutList size={14} />;
-    }
-  };
+  const sortOptions = [
+    {
+      value: "newest",
+      label: "Новіші спочатку",
+      icon: <TrendingUp size={14} />,
+    },
+    {
+      value: "salary",
+      label: "За зарплатою",
+      icon: <DollarSign size={14} />,
+    },
+  ];
 
-  const getSortText = () => {
-    switch (sort) {
-      case "newest":
-        return "Новіші спочатку";
-      case "salary":
-        return "За зарплатою";
-      default:
-        return "Сортувати";
-    }
+  const currentSort =
+    sortOptions.find((option) => option.value === sort) || sortOptions[0];
+
+  const handleSortSelect = (value) => {
+    setSort(value);
+    setIsSortOpen(false);
   };
 
   return (
@@ -205,33 +220,42 @@ function ResumeList({ filters, searchQuery = "" }) {
             </button>
           </div>
 
-          <div className="resume-sort-wrapper">
-            <div className="resume-sort-trigger">
-              <div className="resume-sort-icon">{getSortIcon()}</div>
-              <span className="resume-sort-text">{getSortText()}</span>
-              <svg
-                className="resume-sort-arrow"
-                width="12"
-                height="12"
-                viewBox="0 0 12 12"
-                fill="none"
-              >
-                <path
-                  d="M3 4.5L6 7.5L9 4.5"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
-            <select
-              className="resume-sort-select"
-              value={sort}
-              onChange={(e) => setSort(e.target.value)}
+          <div
+            className={`resume-sort-wrapper ${isSortOpen ? "open" : ""}`}
+            ref={sortRef}
+          >
+            <button
+              type="button"
+              className="resume-sort-trigger"
+              onClick={() => setIsSortOpen((prev) => !prev)}
+              aria-expanded={isSortOpen}
+              aria-haspopup="menu"
             >
-              <option value="newest">Новіші спочатку</option>
-              <option value="salary">За зарплатою</option>
-            </select>
+              <div className="resume-sort-icon">{currentSort.icon}</div>
+              <span className="resume-sort-text">{currentSort.label}</span>
+              <ChevronDown size={14} className="resume-sort-arrow" />
+            </button>
+
+            {isSortOpen && (
+              <div className="resume-sort-dropdown" role="menu">
+                {sortOptions.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className={`resume-sort-option ${sort === option.value ? "active" : ""}`}
+                    onClick={() => handleSortSelect(option.value)}
+                    role="menuitem"
+                  >
+                    <span className="resume-sort-option-icon">
+                      {option.icon}
+                    </span>
+                    <span className="resume-sort-option-label">
+                      {option.label}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
