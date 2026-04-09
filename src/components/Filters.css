@@ -322,6 +322,8 @@
   scrollbar-width: thin;
   scrollbar-color: rgba(29, 158, 117, 0.35) transparent;
   scroll-behavior: smooth;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .desktop-filters::-webkit-scrollbar {

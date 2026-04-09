@@ -230,7 +230,6 @@ function FilterSection({
   const bodyRef = useRef(null);
   const contentRef = useRef(null);
   const cardRef = useRef(null);
-  const isFirstOpenEffect = useRef(true);
 
   useEffect(() => {
     const bodyEl = bodyRef.current;
@@ -270,17 +269,13 @@ function FilterSection({
     if (isOpen) {
       bodyEl.style.height = `${contentEl.scrollHeight}px`;
 
-      if (isFirstOpenEffect.current) {
-        isFirstOpenEffect.current = false;
-        return;
-      }
-
       requestAnimationFrame(() => {
         scrollSectionIntoView();
 
         setTimeout(() => {
+          bodyEl.style.height = `${contentEl.scrollHeight}px`;
           scrollSectionIntoView();
-        }, 180);
+        }, 220);
       });
     } else {
       bodyEl.style.height = "0px";
@@ -1539,6 +1534,8 @@ function Filters({
     fetchAllCounts();
   }, [listingType]);
 
+  const isFirstRender = useRef(true);
+
   useEffect(() => {
     if (resetTrigger && resetTrigger > 0) {
       setSelectedCities([]);
@@ -1646,35 +1643,9 @@ function Filters({
     setIsMobileFilterOpen(false);
   }, [onFilterChange]);
 
-  const desktopFiltersRef = useRef(null);
-
-  const handleDesktopFiltersWheel = useCallback((e) => {
-    const el = desktopFiltersRef.current;
-    if (!el) return;
-
-    const canScroll = el.scrollHeight > el.clientHeight;
-    if (!canScroll) return;
-
-    const delta = e.deltaY;
-    const isScrollingDown = delta > 0;
-    const isScrollingUp = delta < 0;
-
-    const atTop = el.scrollTop <= 0;
-    const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
-
-    if ((isScrollingDown && !atBottom) || (isScrollingUp && !atTop)) {
-      e.preventDefault();
-      el.scrollTop += delta;
-    }
-  }, []);
-
   return (
     <>
-      <aside
-        ref={desktopFiltersRef}
-        className="filters desktop-filters"
-        onWheel={handleDesktopFiltersWheel}
-      >
+      <aside className="filters desktop-filters">
         <DesktopFilters
           listingType={listingType}
           onListingTypeChange={onListingTypeChange}
@@ -1696,7 +1667,7 @@ function Filters({
           setSelectedHousing={setSelectedHousing}
           remoteWork={remoteWork}
           setRemoteWork={setRemoteWork}
-          onFilterChange={handleApplyFilters}
+          onFilterChange={onFilterChange}
           citiesData={citiesData}
           industriesData={industriesData}
           languagesData={languagesData}
