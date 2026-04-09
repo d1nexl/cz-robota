@@ -1058,34 +1058,36 @@ function AdminPanel() {
   // Перевірка адміна
   useEffect(() => {
     const checkAdmin = async () => {
-      if (!user?.id) {
-        setIsLoading(false)
-        return
-      }
+  if (!user?.id) {
+    setIsLoading(false)
+    return
+  }
 
-      try {
-        const { data, error } = await supabase
-          .from('admins')
-          .select('user_id')
-          .eq('user_id', user.id)
-          .single()
+  try {
+    // Перевіряємо наявність user_id в таблиці admins
+    const { data, error } = await supabase
+      .from('admins')
+      .select('user_id, role')
+      .eq('user_id', user.id)
+      .maybeSingle()  // використовуємо maybeSingle замість single
 
-        setIsAdmin(!!data)
-        
-        if (data) {
-          fetchStats()
-          fetchUsers()
-          fetchJobsAndResumes()
-          fetchLogs()
-          fetchSettings()
-          fetchSupportTickets()
-        }
-      } catch (err) {
-        console.error('Admin check error:', err)
-      } finally {
-        setIsLoading(false)
-      }
+    setIsAdmin(!!data)  // якщо data існує - користувач адмін
+    
+    if (data) {
+      fetchStats()
+      fetchUsers()
+      fetchJobsAndResumes()
+      fetchLogs()
+      fetchSettings()
+      fetchSupportTickets()
     }
+  } catch (err) {
+    console.error('Admin check error:', err)
+    setIsAdmin(false)
+  } finally {
+    setIsLoading(false)
+  }
+}
 
     checkAdmin()
   }, [user?.id])
@@ -1268,23 +1270,38 @@ function AdminPanel() {
   }
 
   const updateUserRole = async (userId, newRole) => {
-    try {
-      if (newRole === 'admin') {
-        await supabase.from('admins').insert({ user_id: userId })
-        await logAdminAction(`Додано ${userId} до адміністраторів`, 'user', userId)
-        showToast('Користувача додано до адмінів', 'success')
-      } else {
-        await supabase.from('admins').delete().eq('user_id', userId)
-        await logAdminAction(`Видалено адміністратора ${userId}`, 'user', userId)
-        showToast('Права адміна видалено', 'success')
-      }
+  try {
+    if (newRole === 'admin') {
+      // Додаємо також значення для поля role
+      const { error } = await supabase
+        .from('admins')
+        .insert({ 
+          user_id: userId,
+          role: 'admin'  // Додаємо роль
+        })
       
-      fetchUsers()
-    } catch (error) {
-      console.error('Error updating role:', error)
-      showToast('Помилка оновлення ролі', 'error')
+      if (error) throw error
+      
+      await logAdminAction(`Додано ${userId} до адміністраторів`, 'user', userId)
+      showToast('Користувача додано до адмінів', 'success')
+    } else {
+      const { error } = await supabase
+        .from('admins')
+        .delete()
+        .eq('user_id', userId)
+      
+      if (error) throw error
+      
+      await logAdminAction(`Видалено адміністратора ${userId}`, 'user', userId)
+      showToast('Права адміна видалено', 'success')
     }
+    
+    fetchUsers()
+  } catch (error) {
+    console.error('Error updating role:', error)
+    showToast(`Помилка оновлення ролі: ${error.message}`, 'error')
   }
+}
 
   const deleteUser = async (userId) => {
     if (!confirm('Ви впевнені, що хочете видалити цього користувача?')) return
