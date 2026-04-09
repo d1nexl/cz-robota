@@ -841,31 +841,33 @@ function Profile({ onNavigate, onAddPostClick, onSettingsClick, profileData }) {
                   <div className="profile-name-row">
                     <h1 className="profile-name">{profile.name}</h1>
 
-                    <div
-                      className="profile-role-badge"
-                      style={{
-                        background: `${profileRoleColor}15`,
-                        color: profileRoleColor,
-                        borderColor: `${profileRoleColor}25`,
-                      }}
-                    >
-                      {profileRoleIcon}
-                      {profileRoleLabel}
-                    </div>
-
-                    {isAdmin && (
+                    <div className="profile-badges-row">
                       <div
                         className="profile-role-badge"
                         style={{
-                          background: "#6366f115",
-                          color: "#6366f1",
-                          borderColor: "#6366f125",
+                          background: `${profileRoleColor}15`,
+                          color: profileRoleColor,
+                          borderColor: `${profileRoleColor}25`,
                         }}
                       >
-                        <Crown size={14} />
-                        Команда Robota-CZ
+                        {profileRoleIcon}
+                        {profileRoleLabel}
                       </div>
-                    )}
+
+                      {isAdmin && (
+                        <div
+                          className="profile-role-badge profile-team-badge"
+                          style={{
+                            background: "#6366f115",
+                            color: "#6366f1",
+                            borderColor: "#6366f125",
+                          }}
+                        >
+                          <Crown size={14} />
+                          Команда Robota-CZ
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
