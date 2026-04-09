@@ -1,309 +1,333 @@
-import { createContext, useState, useContext, useEffect, useRef } from 'react'
-import { supabase } from '../../lib/supabase'
+import { createContext, useState, useContext, useEffect, useRef } from "react";
+import { supabase } from "../../lib/supabase";
 
-const AuthContext = createContext()
+const AuthContext = createContext();
 
 // Функція з таймаутом
 const withTimeout = (promise, ms, timeoutMessage) => {
   const timeoutPromise = new Promise((_, reject) => {
-    setTimeout(() => reject(new Error(timeoutMessage || `Timeout after ${ms}ms`)), ms)
-  })
-  return Promise.race([promise, timeoutPromise])
-}
+    setTimeout(
+      () => reject(new Error(timeoutMessage || `Timeout after ${ms}ms`)),
+      ms,
+    );
+  });
+  return Promise.race([promise, timeoutPromise]);
+};
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null)
-  const [isLoginOpen, setIsLoginOpen] = useState(false)
-  const [isRegisterOpen, setIsRegisterOpen] = useState(false)
-  const [isRoleModalOpen, setIsRoleModalOpen] = useState(false)
-  const [isLoading, setIsLoading] = useState(true) // тільки для стартової ініціалізації auth
-const [isAuthActionLoading, setIsAuthActionLoading] = useState(false) // для login/register/update role
-const [showEmailConfirmationMessage, setShowEmailConfirmationMessage] = useState(false)
-const [lastRegisteredEmail, setLastRegisteredEmail] = useState('')
-  
-  const userRef = useRef(user)
-  const initDoneRef = useRef(false)
-  
-  useEffect(() => {
-    userRef.current = user
-  }, [user])
+  const [user, setUser] = useState(null);
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [isRegisterOpen, setIsRegisterOpen] = useState(false);
+  const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true); // тільки для стартової ініціалізації auth
+  const [isAuthActionLoading, setIsAuthActionLoading] = useState(false); // для login/register/update role
+  const [showEmailConfirmationMessage, setShowEmailConfirmationMessage] =
+    useState(false);
+  const [lastRegisteredEmail, setLastRegisteredEmail] = useState("");
 
-  const fetchUserProfile = async (authUser, source = 'unknown') => {
-    console.log(`📋 [fetchUserProfile] (source: ${source}) for:`, authUser?.email)
-    
-    if (!authUser) return null
+  const userRef = useRef(user);
+  const initDoneRef = useRef(false);
+
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
+
+  const fetchUserProfile = async (authUser, source = "unknown") => {
+    console.log(
+      `📋 [fetchUserProfile] (source: ${source}) for:`,
+      authUser?.email,
+    );
+
+    if (!authUser) return null;
 
     try {
       // Таймаут 5 секунд на запит до БД
       const { data: profile, error } = await withTimeout(
-        supabase.from('profiles').select('*').eq('id', authUser.id).single(),
+        supabase.from("profiles").select("*").eq("id", authUser.id).single(),
         5000,
-        'Profile fetch timeout'
-      )
+        "Profile fetch timeout",
+      );
 
-      if (error && error.code !== 'PGRST116') {
-        console.error('Profile fetch error:', error)
+      if (error && error.code !== "PGRST116") {
+        console.error("Profile fetch error:", error);
       }
 
       const userData = {
         id: authUser.id,
         email: authUser.email,
-        name: profile?.name || authUser.user_metadata?.name || authUser.email?.split('@')[0],
+        name:
+          profile?.name ||
+          authUser.user_metadata?.name ||
+          authUser.email?.split("@")[0],
         role: profile?.role || null,
         role_selected: profile?.role_selected || false,
-        isNew: !profile?.role_selected
-      }
-      
-      setUser(userData)
-      console.log('✅ User set:', userData.email, 'role:', userData.role)
-      
+        isNew: !profile?.role_selected,
+      };
+
+      setUser(userData);
+      console.log("✅ User set:", userData.email, "role:", userData.role);
+
       if (!profile?.role_selected && profile?.id) {
-        setIsRoleModalOpen(true)
+        setIsRoleModalOpen(true);
       }
-      
-      return userData
+
+      return userData;
     } catch (err) {
-      console.warn('⚠️ Profile fetch failed, using auth data only:', err.message)
+      console.warn(
+        "⚠️ Profile fetch failed, using auth data only:",
+        err.message,
+      );
       // Якщо профіль не завантажився - використовуємо auth дані як базові
       const basicUserData = {
         id: authUser.id,
         email: authUser.email,
-        name: authUser.user_metadata?.name || authUser.email?.split('@')[0],
+        name: authUser.user_metadata?.name || authUser.email?.split("@")[0],
         role: null,
         role_selected: false,
-        isNew: true
-      }
-      setUser(basicUserData)
-      return basicUserData
+        isNew: true,
+      };
+      setUser(basicUserData);
+      return basicUserData;
     }
-  }
+  };
 
   useEffect(() => {
-    let isMounted = true
-    
-    console.log('🚀 [AuthProvider] MOUNTED')
-    
+    let isMounted = true;
+
+    console.log("🚀 [AuthProvider] MOUNTED");
+
     const finishLoading = () => {
       if (isMounted) {
-        setIsLoading(false)
+        setIsLoading(false);
       }
-    }
-    
+    };
+
     const initAuth = async () => {
-      if (initDoneRef.current) return
-      initDoneRef.current = true
-      
-      console.log('📌 Initializing auth (with timeout)...')
-      
+      if (initDoneRef.current) return;
+      initDoneRef.current = true;
+
+      console.log("📌 Initializing auth (with timeout)...");
+
       try {
         // ТАЙМАУТ НА getSession() - чекаємо максимум 5 секунд
-        const { data: { session } } = await withTimeout(
+        const {
+          data: { session },
+        } = await withTimeout(
           supabase.auth.getSession(),
           5000,
-          'getSession timeout'
-        )
-        
-        console.log('📌 getSession result:', session?.user?.email || 'no session')
-        
+          "getSession timeout",
+        );
+
+        console.log(
+          "📌 getSession result:",
+          session?.user?.email || "no session",
+        );
+
         if (session?.user && isMounted) {
-          await fetchUserProfile(session.user, 'init')
+          await fetchUserProfile(session.user, "init");
         }
       } catch (err) {
-        console.error('❌ Auth init error/timeout:', err.message)
+        console.error("❌ Auth init error/timeout:", err.message);
         // Якщо навіть getSession не спрацював - чекаємо SIGNED_IN подію
       } finally {
-        finishLoading()
+        finishLoading();
       }
-    }
-    
-    initAuth()
-    
+    };
+
+    initAuth();
+
     // Слухаємо зміни авторизації
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-  async (event, session) => {
-    console.log(`🔔 Auth event: ${event}, user: ${session?.user?.email || 'none'}`)
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
+      console.log(
+        `🔔 Auth event: ${event}, user: ${session?.user?.email || "none"}`,
+      );
+
+      try {
+        if (event === "SIGNED_IN" && session?.user) {
+          await fetchUserProfile(session.user, "SIGNED_IN");
+          setIsLoginOpen(false);
+          setIsRegisterOpen(false);
+          setShowEmailConfirmationMessage(false);
+          finishLoading();
+        } else if (event === "SIGNED_OUT") {
+          setUser(null);
+          setIsRoleModalOpen(false);
+          finishLoading();
+        } else if (event === "USER_UPDATED") {
+          console.log("User updated event");
+        }
+      } catch (err) {
+        console.error("❌ onAuthStateChange error:", err);
+        finishLoading();
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      subscription?.unsubscribe();
+    };
+  }, []);
+
+  const login = async (identifier, password) => {
+    console.log("🔐 LOGIN ATTEMPT");
+    setIsAuthActionLoading(true);
 
     try {
-      if (event === 'SIGNED_IN' && session?.user) {
-        await fetchUserProfile(session.user, 'SIGNED_IN')
-        setIsLoginOpen(false)
-        setIsRegisterOpen(false)
-        setShowEmailConfirmationMessage(false)
-        finishLoading()
-      } 
-      else if (event === 'SIGNED_OUT') {
-        setUser(null)
-        setIsRoleModalOpen(false)
-        finishLoading()
+      let email = identifier;
+
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (error) throw error;
+
+      console.log("✅ Login successful");
+      return data.user;
+    } catch (error) {
+      console.error("Login error:", error.message);
+      throw new Error(error.message);
+    } finally {
+      setIsAuthActionLoading(false);
+    }
+  };
+
+  const register = async (
+    name,
+    identifier,
+    countryCode,
+    password,
+    identifierType = "email",
+  ) => {
+    console.log("📝 REGISTER ATTEMPT");
+    setIsAuthActionLoading(true);
+
+    try {
+      let email = identifier;
+      if (identifierType === "phone") {
+        const cleanPhone = identifier.replace(/\D/g, "");
+        email = `${countryCode?.replace("+", "")}${cleanPhone}@phone.local`;
       }
-      else if (event === 'USER_UPDATED') {
-        console.log('User updated event')
-      }
-    } catch (err) {
-      console.error('❌ onAuthStateChange error:', err)
-      finishLoading()
+
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { name },
+          emailRedirectTo: window.location.origin,
+        },
+      });
+
+      if (error) throw error;
+
+      console.log("✅ Registration successful");
+      setLastRegisteredEmail(email);
+      setShowEmailConfirmationMessage(true);
+      setIsRegisterOpen(false);
+
+      return data.user;
+    } catch (error) {
+      console.error("Registration error:", error.message);
+      throw new Error(error.message);
+    } finally {
+      setIsAuthActionLoading(false);
     }
-  }
-)
-    
-    return () => {
-      isMounted = false
-      subscription?.unsubscribe()
-    }
-  }, [])
-
- const login = async (identifier, password) => {
-  console.log('🔐 LOGIN ATTEMPT')
-  setIsAuthActionLoading(true)
-
-  try {
-    let email = identifier
-    if (!identifier.includes('@')) {
-      email = `${identifier}@phone.local`
-    }
-
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password
-    })
-
-    if (error) throw error
-
-    console.log('✅ Login successful')
-    return data.user
-  } catch (error) {
-    console.error('Login error:', error.message)
-    throw new Error(error.message)
-  } finally {
-    setIsAuthActionLoading(false)
-  }
-}
-
-  const register = async (name, identifier, countryCode, password, identifierType = 'email') => {
-  console.log('📝 REGISTER ATTEMPT')
-  setIsAuthActionLoading(true)
-
-  try {
-    let email = identifier
-    if (identifierType === 'phone') {
-      const cleanPhone = identifier.replace(/\D/g, '')
-      email = `${countryCode?.replace('+', '')}${cleanPhone}@phone.local`
-    }
-
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { name },
-        emailRedirectTo: window.location.origin
-      }
-    })
-
-    if (error) throw error
-
-    console.log('✅ Registration successful')
-    setLastRegisteredEmail(email)
-    setShowEmailConfirmationMessage(true)
-    setIsRegisterOpen(false)
-
-    return data.user
-  } catch (error) {
-    console.error('Registration error:', error.message)
-    throw new Error(error.message)
-  } finally {
-    setIsAuthActionLoading(false)
-  }
-}
+  };
 
   const updateUserRole = async (role) => {
-  console.log('🎭 UPDATE USER ROLE:', role)
-  setIsAuthActionLoading(true)
+    console.log("🎭 UPDATE USER ROLE:", role);
+    setIsAuthActionLoading(true);
 
-  try {
-    const { data: { session } } = await supabase.auth.getSession()
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
 
-    if (!session?.user) {
-      throw new Error('Користувач не авторизований')
-    }
+      if (!session?.user) {
+        throw new Error("Користувач не авторизований");
+      }
 
-    const { error } = await supabase
-      .from('profiles')
-      .upsert({
+      const { error } = await supabase.from("profiles").upsert({
         id: session.user.id,
         email: session.user.email,
         role: role,
         role_selected: true,
-        name: session.user.user_metadata?.name || session.user.email?.split('@')[0],
-        updated_at: new Date().toISOString()
-      })
+        name:
+          session.user.user_metadata?.name || session.user.email?.split("@")[0],
+        updated_at: new Date().toISOString(),
+      });
 
-    if (error) throw error
+      if (error) throw error;
 
-    setUser(prev => ({
-      ...prev,
-      role: role,
-      role_selected: true,
-      isNew: false
-    }))
+      setUser((prev) => ({
+        ...prev,
+        role: role,
+        role_selected: true,
+        isNew: false,
+      }));
 
-    setIsRoleModalOpen(false)
-    return true
-  } catch (error) {
-    console.error('Error updating role:', error)
-    throw error
-  } finally {
-    setIsAuthActionLoading(false)
-  }
-}
+      setIsRoleModalOpen(false);
+      return true;
+    } catch (error) {
+      console.error("Error updating role:", error);
+      throw error;
+    } finally {
+      setIsAuthActionLoading(false);
+    }
+  };
 
   const logout = async () => {
-    console.log('🚪 LOGOUT')
-    await supabase.auth.signOut()
-  }
+    console.log("🚪 LOGOUT");
+    await supabase.auth.signOut();
+  };
 
   const resendConfirmation = async () => {
-    if (!lastRegisteredEmail) throw new Error('Email не знайдено')
+    if (!lastRegisteredEmail) throw new Error("Email не знайдено");
     const { error } = await supabase.auth.resend({
-      type: 'signup',
-      email: lastRegisteredEmail
-    })
-    if (error) throw error
-    return true
-  }
+      type: "signup",
+      email: lastRegisteredEmail,
+    });
+    if (error) throw error;
+    return true;
+  };
 
-  const getUserRole = () => user?.role || null
+  const getUserRole = () => user?.role || null;
 
   return (
-    <AuthContext.Provider value={{
-  user,
-  currentUser: user,
-  isLoginOpen,
-  isRegisterOpen,
-  isRoleModalOpen,
-  isLoading,
-  isAuthActionLoading,
-  showEmailConfirmationMessage,
-  lastRegisteredEmail,
-  setIsLoginOpen,
-  setIsRegisterOpen,
-  setIsRoleModalOpen,
-  setShowEmailConfirmationMessage,
-  login,
-  register,
-  logout,
-  updateUserRole,
-  getUserRole,
-  resendConfirmation
-}}>
+    <AuthContext.Provider
+      value={{
+        user,
+        currentUser: user,
+        isLoginOpen,
+        isRegisterOpen,
+        isRoleModalOpen,
+        isLoading,
+        isAuthActionLoading,
+        showEmailConfirmationMessage,
+        lastRegisteredEmail,
+        setIsLoginOpen,
+        setIsRegisterOpen,
+        setIsRoleModalOpen,
+        setShowEmailConfirmationMessage,
+        login,
+        register,
+        logout,
+        updateUserRole,
+        getUserRole,
+        resendConfirmation,
+      }}
+    >
       {children}
     </AuthContext.Provider>
-  )
+  );
 }
 
 export const useAuth = () => {
-  const context = useContext(AuthContext)
+  const context = useContext(AuthContext);
   if (!context) {
-    throw new Error('useAuth must be used within AuthProvider')
+    throw new Error("useAuth must be used within AuthProvider");
   }
-  return context
-}
+  return context;
+};
