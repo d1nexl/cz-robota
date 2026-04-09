@@ -234,6 +234,7 @@
   justify-content: center;
   gap: 14px;
   text-align: center;
+  flex-wrap: wrap;
 }
 
 .profile-badges-row {
@@ -241,6 +242,10 @@
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+.profile-team-badge {
+  white-space: nowrap;
 }
 
 .profile-team-badge {
@@ -1605,6 +1610,14 @@ input:checked + .profile-toggle-slider:before {
     margin-left: -15px;
     margin-top: 40px;
   }
+
+  .profile-hero-left {
+  min-width: 0;
+}
+
+.profile-badges-row .profile-role-badge {
+  white-space: nowrap;
+}
 }
 
 @media (min-width: 769px) {
