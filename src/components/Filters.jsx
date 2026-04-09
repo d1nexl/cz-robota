@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
-import { supabase } from '../lib/supabase'
-import './Filters.css'
+import { useState, useEffect, useCallback, useRef } from "react";
+import { supabase } from "../lib/supabase";
+import "./Filters.css";
 import {
   MapPin,
   Briefcase,
@@ -11,78 +11,125 @@ import {
   Clock,
   BarChart3,
   Languages,
-  Factory
-} from 'lucide-react'
+  Factory,
+} from "lucide-react";
 
 // Початкові масиви без count
 const CITIES_BASE = [
-  { id: 'praha', label: 'Praha', searchTerms: ['Praha', 'Prague'] },
-  { id: 'brno', label: 'Brno', searchTerms: ['Brno'] },
-  { id: 'plzen', label: 'Plzeň', searchTerms: ['Plzeň', 'Pilsen'] },
-  { id: 'ostrava', label: 'Ostrava', searchTerms: ['Ostrava'] },
-  { id: 'mlada', label: 'Mladá Boleslav', searchTerms: ['Mladá Boleslav', 'Mlada Boleslav'] },
-  { id: 'liberec', label: 'Liberec', searchTerms: ['Liberec'] },
-  { id: 'olomouc', label: 'Olomouc', searchTerms: ['Olomouc'] },
-  { id: 'ceske', label: 'České Budějovice', searchTerms: ['České Budějovice', 'Ceske Budejovice'] },
-  { id: 'hradec', label: 'Hradec Králové', searchTerms: ['Hradec Králové', 'Hradec Kralove'] },
-  { id: 'other', label: 'Інші міста', searchTerms: [] },
-]
+  { id: "praha", label: "Praha", searchTerms: ["Praha", "Prague"] },
+  { id: "brno", label: "Brno", searchTerms: ["Brno"] },
+  { id: "plzen", label: "Plzeň", searchTerms: ["Plzeň", "Pilsen"] },
+  { id: "ostrava", label: "Ostrava", searchTerms: ["Ostrava"] },
+  {
+    id: "mlada",
+    label: "Mladá Boleslav",
+    searchTerms: ["Mladá Boleslav", "Mlada Boleslav"],
+  },
+  { id: "liberec", label: "Liberec", searchTerms: ["Liberec"] },
+  { id: "olomouc", label: "Olomouc", searchTerms: ["Olomouc"] },
+  {
+    id: "ceske",
+    label: "České Budějovice",
+    searchTerms: ["České Budějovice", "Ceske Budejovice"],
+  },
+  {
+    id: "hradec",
+    label: "Hradec Králové",
+    searchTerms: ["Hradec Králové", "Hradec Kralove"],
+  },
+  { id: "other", label: "Інші міста", searchTerms: [] },
+];
 
 const INDUSTRIES_BASE = [
-  { id: 'sklad', label: 'Склад / логістика', keywords: ['Склад', 'логістика', 'Складський', 'Amazon', 'DPD'] },
-  { id: 'zavod', label: 'Завод / виробництво', keywords: ['Виробництво', 'Оператор', 'Škoda'] },
-  { id: 'budivn', label: 'Будівництво', keywords: ['Будівництво'] },
-  { id: 'kuhnia', label: 'Кухня / ресторан', keywords: ['Ресторан', 'Кухня', 'Кухар', 'Kozlovna'] },
-  { id: 'pryb', label: 'Прибирання', keywords: ['Прибирання', 'Прибиральниця', 'Hilton'] },
-  { id: 'it', label: 'IT / Технології', keywords: ['IT', 'Технології', 'Програміст', 'Розробник'] },
-  { id: 'office', label: 'Офіс / Адміністрування', keywords: ['Офіс', 'Адміністрування', 'Менеджер', 'Секретар'] },
-  { id: 'med', label: 'Медицина / Фармацевтика', keywords: ['Медицина', 'Фармацевтика', 'Лікар', 'Медсестра'] },
-  { id: 'education', label: 'Освіта / Наука', keywords: ['Освіта', 'Наука', 'Викладач', 'Вчитель'] },
-]
+  {
+    id: "sklad",
+    label: "Склад / логістика",
+    keywords: ["Склад", "логістика", "Складський", "Amazon", "DPD"],
+  },
+  {
+    id: "zavod",
+    label: "Завод / виробництво",
+    keywords: ["Виробництво", "Оператор", "Škoda"],
+  },
+  { id: "budivn", label: "Будівництво", keywords: ["Будівництво"] },
+  {
+    id: "kuhnia",
+    label: "Кухня / ресторан",
+    keywords: ["Ресторан", "Кухня", "Кухар", "Kozlovna"],
+  },
+  {
+    id: "pryb",
+    label: "Прибирання",
+    keywords: ["Прибирання", "Прибиральниця", "Hilton"],
+  },
+  {
+    id: "it",
+    label: "IT / Технології",
+    keywords: ["IT", "Технології", "Програміст", "Розробник"],
+  },
+  {
+    id: "office",
+    label: "Офіс / Адміністрування",
+    keywords: ["Офіс", "Адміністрування", "Менеджер", "Секретар"],
+  },
+  {
+    id: "med",
+    label: "Медицина / Фармацевтика",
+    keywords: ["Медицина", "Фармацевтика", "Лікар", "Медсестра"],
+  },
+  {
+    id: "education",
+    label: "Освіта / Наука",
+    keywords: ["Освіта", "Наука", "Викладач", "Вчитель"],
+  },
+];
 
 const LANGUAGES_BASE = [
-  { id: 'bez', label: 'Без чеської', tag: 'Без чеської' },
-  { id: 'bazova', label: 'Базова чеська', tag: 'Базова чеська' },
-  { id: 'vilna', label: 'Вільна чеська', tag: 'Вільна чеська' },
-]
+  { id: "bez", label: "Без чеської", tag: "Без чеської" },
+  { id: "bazova", label: "Базова чеська", tag: "Базова чеська" },
+  { id: "vilna", label: "Вільна чеська", tag: "Вільна чеська" },
+];
 
 const WORK_TYPE_BASE = [
-  { id: 'direct', label: 'Прямий роботодавець', tag: 'Прямий роботодавець' },
-  { id: 'agency', label: 'Через агентство', tag: 'Через агентство' },
-]
+  { id: "direct", label: "Прямий роботодавець", tag: "Прямий роботодавець" },
+  { id: "agency", label: "Через агентство", tag: "Через агентство" },
+];
 
 const CONTRACTS_BASE = [
-  { id: 'hpp', label: 'HPP (повна, офіційна)', tag: 'HPP' },
-  { id: 'dpc', label: 'DPČ (основна робота через агентуру)', tag: 'DPČ' },
-  { id: 'dpp', label: 'DPP (підробіток)', tag: 'DPP' },
-]
+  { id: "hpp", label: "HPP (повна, офіційна)", tag: "HPP" },
+  { id: "dpc", label: "DPČ (основна робота через агентуру)", tag: "DPČ" },
+  { id: "dpp", label: "DPP (підробіток)", tag: "DPP" },
+];
 
 const EMPLOYMENT_TYPES_BASE = [
-  { id: 'full', label: 'Повна зайнятість', schedule: 'Повна зайнятість' },
-  { id: 'part', label: 'Часткова зайнятість', schedule: 'Часткова зайнятість' },
-  { id: 'shift', label: 'Змінний графік', schedule: 'Змінний графік' },
-]
+  { id: "full", label: "Повна зайнятість", schedule: "Повна зайнятість" },
+  { id: "part", label: "Часткова зайнятість", schedule: "Часткова зайнятість" },
+  { id: "shift", label: "Змінний графік", schedule: "Змінний графік" },
+];
 
 const EXPERIENCE_LEVELS_BASE = [
-  { id: 'no', label: 'Без досвіду', value: 'no' },
-  { id: 'junior', label: '1-3 роки', value: 'junior' },
-  { id: 'senior', label: '3+ роки', value: 'senior' },
-]
+  { id: "no", label: "Без досвіду", value: "no" },
+  { id: "junior", label: "1-3 роки", value: "junior" },
+  { id: "senior", label: "3+ роки", value: "senior" },
+];
 
 const HOUSING_OPTIONS_BASE = [
-  { id: 'provide', label: 'Надається житло', value: 'provide' },
-  { id: 'help', label: 'Допомога з пошуком', value: 'help' },
-  { id: 'not', label: 'Не надається', value: 'not' },
-]
+  { id: "provide", label: "Надається житло", value: "provide" },
+  { id: "help", label: "Допомога з пошуком", value: "help" },
+  { id: "not", label: "Не надається", value: "not" },
+];
 
 // Компоненти
 function CheckboxGroup({ items, onChange, selected, isLoading }) {
-  const toggle = useCallback((id) => {
-    const newSelected = selected.includes(id)
-      ? selected.filter(s => s !== id)
-      : [...selected, id]
-    onChange(newSelected)
-  }, [selected, onChange])
+  const toggle = useCallback(
+    (id) => {
+      const newSelected = selected.includes(id)
+        ? selected.filter((s) => s !== id)
+        : [...selected, id];
+      onChange(newSelected);
+    },
+    [selected, onChange],
+  );
 
   return (
     <div className="checkbox-group">
@@ -98,12 +145,14 @@ function CheckboxGroup({ items, onChange, selected, isLoading }) {
           {isLoading ? (
             <span className="checkbox-count-skeleton"></span>
           ) : (
-            item.count !== undefined && <span className="checkbox-count">{item.count}</span>
+            item.count !== undefined && (
+              <span className="checkbox-count">{item.count}</span>
+            )
           )}
         </label>
       ))}
     </div>
-  )
+  );
 }
 
 function ToggleSwitch({ label, value, onChange, onReset }) {
@@ -113,14 +162,14 @@ function ToggleSwitch({ label, value, onChange, onReset }) {
       <div className="toggle-switch-wrapper">
         <button
           type="button"
-          className={`toggle-switch-option ${value === true ? 'active' : ''}`}
+          className={`toggle-switch-option ${value === true ? "active" : ""}`}
           onClick={() => onChange(true)}
         >
           Так
         </button>
         <button
           type="button"
-          className={`toggle-switch-option ${value === false ? 'active' : ''}`}
+          className={`toggle-switch-option ${value === false ? "active" : ""}`}
           onClick={() => onChange(false)}
         >
           Ні
@@ -137,20 +186,30 @@ function ToggleSwitch({ label, value, onChange, onReset }) {
         )}
       </div>
     </div>
-  )
+  );
 }
 
-function DesktopFilters({ 
-  listingType, onListingTypeChange, 
-  selectedCities, setSelectedCities, 
-  selectedIndustries, setSelectedIndustries, 
-  selectedLanguages, setSelectedLanguages, 
-  selectedWorkType, setSelectedWorkType,
-  selectedContracts, setSelectedContracts,
-  selectedEmployment, setSelectedEmployment,
-  selectedExperience, setSelectedExperience,
-  selectedHousing, setSelectedHousing,
-  remoteWork, setRemoteWork,
+function DesktopFilters({
+  listingType,
+  onListingTypeChange,
+  selectedCities,
+  setSelectedCities,
+  selectedIndustries,
+  setSelectedIndustries,
+  selectedLanguages,
+  setSelectedLanguages,
+  selectedWorkType,
+  setSelectedWorkType,
+  selectedContracts,
+  setSelectedContracts,
+  selectedEmployment,
+  setSelectedEmployment,
+  selectedExperience,
+  setSelectedExperience,
+  selectedHousing,
+  setSelectedHousing,
+  remoteWork,
+  setRemoteWork,
   onFilterChange,
   citiesData,
   industriesData,
@@ -160,146 +219,271 @@ function DesktopFilters({
   employmentData,
   experienceData,
   housingData,
-  isLoadingCounts
+  isLoadingCounts,
 }) {
-  
-  const handleCitiesChange = useCallback((newCities) => {
-    setSelectedCities(newCities)
-    onFilterChange({
-      cities: newCities,
-      industries: selectedIndustries,
-      languages: selectedLanguages,
-      workType: selectedWorkType,
-      contracts: selectedContracts,
-      employment: selectedEmployment,
-      experience: selectedExperience,
-      housing: selectedHousing,
-      remote: remoteWork
-    })
-  }, [selectedIndustries, selectedLanguages, selectedWorkType, selectedContracts, selectedEmployment, selectedExperience, selectedHousing, remoteWork, setSelectedCities, onFilterChange])
+  const handleCitiesChange = useCallback(
+    (newCities) => {
+      setSelectedCities(newCities);
+      onFilterChange({
+        cities: newCities,
+        industries: selectedIndustries,
+        languages: selectedLanguages,
+        workType: selectedWorkType,
+        contracts: selectedContracts,
+        employment: selectedEmployment,
+        experience: selectedExperience,
+        housing: selectedHousing,
+        remote: remoteWork,
+      });
+    },
+    [
+      selectedIndustries,
+      selectedLanguages,
+      selectedWorkType,
+      selectedContracts,
+      selectedEmployment,
+      selectedExperience,
+      selectedHousing,
+      remoteWork,
+      setSelectedCities,
+      onFilterChange,
+    ],
+  );
 
-  const handleIndustriesChange = useCallback((newIndustries) => {
-    setSelectedIndustries(newIndustries)
-    onFilterChange({
-      cities: selectedCities,
-      industries: newIndustries,
-      languages: selectedLanguages,
-      workType: selectedWorkType,
-      contracts: selectedContracts,
-      employment: selectedEmployment,
-      experience: selectedExperience,
-      housing: selectedHousing,
-      remote: remoteWork
-    })
-  }, [selectedCities, selectedLanguages, selectedWorkType, selectedContracts, selectedEmployment, selectedExperience, selectedHousing, remoteWork, setSelectedIndustries, onFilterChange])
+  const handleIndustriesChange = useCallback(
+    (newIndustries) => {
+      setSelectedIndustries(newIndustries);
+      onFilterChange({
+        cities: selectedCities,
+        industries: newIndustries,
+        languages: selectedLanguages,
+        workType: selectedWorkType,
+        contracts: selectedContracts,
+        employment: selectedEmployment,
+        experience: selectedExperience,
+        housing: selectedHousing,
+        remote: remoteWork,
+      });
+    },
+    [
+      selectedCities,
+      selectedLanguages,
+      selectedWorkType,
+      selectedContracts,
+      selectedEmployment,
+      selectedExperience,
+      selectedHousing,
+      remoteWork,
+      setSelectedIndustries,
+      onFilterChange,
+    ],
+  );
 
-  const handleLanguagesChange = useCallback((newLanguages) => {
-    setSelectedLanguages(newLanguages)
-    onFilterChange({
-      cities: selectedCities,
-      industries: selectedIndustries,
-      languages: newLanguages,
-      workType: selectedWorkType,
-      contracts: selectedContracts,
-      employment: selectedEmployment,
-      experience: selectedExperience,
-      housing: selectedHousing,
-      remote: remoteWork
-    })
-  }, [selectedCities, selectedIndustries, selectedWorkType, selectedContracts, selectedEmployment, selectedExperience, selectedHousing, remoteWork, setSelectedLanguages, onFilterChange])
+  const handleLanguagesChange = useCallback(
+    (newLanguages) => {
+      setSelectedLanguages(newLanguages);
+      onFilterChange({
+        cities: selectedCities,
+        industries: selectedIndustries,
+        languages: newLanguages,
+        workType: selectedWorkType,
+        contracts: selectedContracts,
+        employment: selectedEmployment,
+        experience: selectedExperience,
+        housing: selectedHousing,
+        remote: remoteWork,
+      });
+    },
+    [
+      selectedCities,
+      selectedIndustries,
+      selectedWorkType,
+      selectedContracts,
+      selectedEmployment,
+      selectedExperience,
+      selectedHousing,
+      remoteWork,
+      setSelectedLanguages,
+      onFilterChange,
+    ],
+  );
 
-  const handleWorkTypeChange = useCallback((newWorkType) => {
-    setSelectedWorkType(newWorkType)
-    onFilterChange({
-      cities: selectedCities,
-      industries: selectedIndustries,
-      languages: selectedLanguages,
-      workType: newWorkType,
-      contracts: selectedContracts,
-      employment: selectedEmployment,
-      experience: selectedExperience,
-      housing: selectedHousing,
-      remote: remoteWork
-    })
-  }, [selectedCities, selectedIndustries, selectedLanguages, selectedContracts, selectedEmployment, selectedExperience, selectedHousing, remoteWork, setSelectedWorkType, onFilterChange])
+  const handleWorkTypeChange = useCallback(
+    (newWorkType) => {
+      setSelectedWorkType(newWorkType);
+      onFilterChange({
+        cities: selectedCities,
+        industries: selectedIndustries,
+        languages: selectedLanguages,
+        workType: newWorkType,
+        contracts: selectedContracts,
+        employment: selectedEmployment,
+        experience: selectedExperience,
+        housing: selectedHousing,
+        remote: remoteWork,
+      });
+    },
+    [
+      selectedCities,
+      selectedIndustries,
+      selectedLanguages,
+      selectedContracts,
+      selectedEmployment,
+      selectedExperience,
+      selectedHousing,
+      remoteWork,
+      setSelectedWorkType,
+      onFilterChange,
+    ],
+  );
 
-  const handleContractsChange = useCallback((newContracts) => {
-    setSelectedContracts(newContracts)
-    onFilterChange({
-      cities: selectedCities,
-      industries: selectedIndustries,
-      languages: selectedLanguages,
-      workType: selectedWorkType,
-      contracts: newContracts,
-      employment: selectedEmployment,
-      experience: selectedExperience,
-      housing: selectedHousing,
-      remote: remoteWork
-    })
-  }, [selectedCities, selectedIndustries, selectedLanguages, selectedWorkType, selectedEmployment, selectedExperience, selectedHousing, remoteWork, setSelectedContracts, onFilterChange])
+  const handleContractsChange = useCallback(
+    (newContracts) => {
+      setSelectedContracts(newContracts);
+      onFilterChange({
+        cities: selectedCities,
+        industries: selectedIndustries,
+        languages: selectedLanguages,
+        workType: selectedWorkType,
+        contracts: newContracts,
+        employment: selectedEmployment,
+        experience: selectedExperience,
+        housing: selectedHousing,
+        remote: remoteWork,
+      });
+    },
+    [
+      selectedCities,
+      selectedIndustries,
+      selectedLanguages,
+      selectedWorkType,
+      selectedEmployment,
+      selectedExperience,
+      selectedHousing,
+      remoteWork,
+      setSelectedContracts,
+      onFilterChange,
+    ],
+  );
 
-  const handleEmploymentChange = useCallback((newEmployment) => {
-    setSelectedEmployment(newEmployment)
-    onFilterChange({
-      cities: selectedCities,
-      industries: selectedIndustries,
-      languages: selectedLanguages,
-      workType: selectedWorkType,
-      contracts: selectedContracts,
-      employment: newEmployment,
-      experience: selectedExperience,
-      housing: selectedHousing,
-      remote: remoteWork
-    })
-  }, [selectedCities, selectedIndustries, selectedLanguages, selectedWorkType, selectedContracts, selectedExperience, selectedHousing, remoteWork, setSelectedEmployment, onFilterChange])
+  const handleEmploymentChange = useCallback(
+    (newEmployment) => {
+      setSelectedEmployment(newEmployment);
+      onFilterChange({
+        cities: selectedCities,
+        industries: selectedIndustries,
+        languages: selectedLanguages,
+        workType: selectedWorkType,
+        contracts: selectedContracts,
+        employment: newEmployment,
+        experience: selectedExperience,
+        housing: selectedHousing,
+        remote: remoteWork,
+      });
+    },
+    [
+      selectedCities,
+      selectedIndustries,
+      selectedLanguages,
+      selectedWorkType,
+      selectedContracts,
+      selectedExperience,
+      selectedHousing,
+      remoteWork,
+      setSelectedEmployment,
+      onFilterChange,
+    ],
+  );
 
-  const handleExperienceChange = useCallback((newExperience) => {
-    setSelectedExperience(newExperience)
-    onFilterChange({
-      cities: selectedCities,
-      industries: selectedIndustries,
-      languages: selectedLanguages,
-      workType: selectedWorkType,
-      contracts: selectedContracts,
-      employment: selectedEmployment,
-      experience: newExperience,
-      housing: selectedHousing,
-      remote: remoteWork
-    })
-  }, [selectedCities, selectedIndustries, selectedLanguages, selectedWorkType, selectedContracts, selectedEmployment, selectedHousing, remoteWork, setSelectedExperience, onFilterChange])
+  const handleExperienceChange = useCallback(
+    (newExperience) => {
+      setSelectedExperience(newExperience);
+      onFilterChange({
+        cities: selectedCities,
+        industries: selectedIndustries,
+        languages: selectedLanguages,
+        workType: selectedWorkType,
+        contracts: selectedContracts,
+        employment: selectedEmployment,
+        experience: newExperience,
+        housing: selectedHousing,
+        remote: remoteWork,
+      });
+    },
+    [
+      selectedCities,
+      selectedIndustries,
+      selectedLanguages,
+      selectedWorkType,
+      selectedContracts,
+      selectedEmployment,
+      selectedHousing,
+      remoteWork,
+      setSelectedExperience,
+      onFilterChange,
+    ],
+  );
 
-  const handleHousingChange = useCallback((newHousing) => {
-    setSelectedHousing(newHousing)
-    onFilterChange({
-      cities: selectedCities,
-      industries: selectedIndustries,
-      languages: selectedLanguages,
-      workType: selectedWorkType,
-      contracts: selectedContracts,
-      employment: selectedEmployment,
-      experience: selectedExperience,
-      housing: newHousing,
-      remote: remoteWork
-    })
-  }, [selectedCities, selectedIndustries, selectedLanguages, selectedWorkType, selectedContracts, selectedEmployment, selectedExperience, remoteWork, setSelectedHousing, onFilterChange])
+  const handleHousingChange = useCallback(
+    (newHousing) => {
+      setSelectedHousing(newHousing);
+      onFilterChange({
+        cities: selectedCities,
+        industries: selectedIndustries,
+        languages: selectedLanguages,
+        workType: selectedWorkType,
+        contracts: selectedContracts,
+        employment: selectedEmployment,
+        experience: selectedExperience,
+        housing: newHousing,
+        remote: remoteWork,
+      });
+    },
+    [
+      selectedCities,
+      selectedIndustries,
+      selectedLanguages,
+      selectedWorkType,
+      selectedContracts,
+      selectedEmployment,
+      selectedExperience,
+      remoteWork,
+      setSelectedHousing,
+      onFilterChange,
+    ],
+  );
 
-  const handleRemoteChange = useCallback((newRemote) => {
-    setRemoteWork(newRemote)
-    onFilterChange({
-      cities: selectedCities,
-      industries: selectedIndustries,
-      languages: selectedLanguages,
-      workType: selectedWorkType,
-      contracts: selectedContracts,
-      employment: selectedEmployment,
-      experience: selectedExperience,
-      housing: selectedHousing,
-      remote: newRemote
-    })
-  }, [selectedCities, selectedIndustries, selectedLanguages, selectedWorkType, selectedContracts, selectedEmployment, selectedExperience, selectedHousing, setRemoteWork, onFilterChange])
+  const handleRemoteChange = useCallback(
+    (newRemote) => {
+      setRemoteWork(newRemote);
+      onFilterChange({
+        cities: selectedCities,
+        industries: selectedIndustries,
+        languages: selectedLanguages,
+        workType: selectedWorkType,
+        contracts: selectedContracts,
+        employment: selectedEmployment,
+        experience: selectedExperience,
+        housing: selectedHousing,
+        remote: newRemote,
+      });
+    },
+    [
+      selectedCities,
+      selectedIndustries,
+      selectedLanguages,
+      selectedWorkType,
+      selectedContracts,
+      selectedEmployment,
+      selectedExperience,
+      selectedHousing,
+      setRemoteWork,
+      onFilterChange,
+    ],
+  );
 
   const handleRemoteReset = useCallback(() => {
-    setRemoteWork(null)
+    setRemoteWork(null);
     onFilterChange({
       cities: selectedCities,
       industries: selectedIndustries,
@@ -309,9 +493,20 @@ function DesktopFilters({
       employment: selectedEmployment,
       experience: selectedExperience,
       housing: selectedHousing,
-      remote: null
-    })
-  }, [selectedCities, selectedIndustries, selectedLanguages, selectedWorkType, selectedContracts, selectedEmployment, selectedExperience, selectedHousing, setRemoteWork, onFilterChange])
+      remote: null,
+    });
+  }, [
+    selectedCities,
+    selectedIndustries,
+    selectedLanguages,
+    selectedWorkType,
+    selectedContracts,
+    selectedEmployment,
+    selectedExperience,
+    selectedHousing,
+    setRemoteWork,
+    onFilterChange,
+  ]);
 
   return (
     <>
@@ -319,14 +514,14 @@ function DesktopFilters({
         <p className="filter-title">Тип оголошення</p>
         <div className="toggle-group">
           <button
-            className={`toggle-btn ${listingType === 'vacancy' ? 'active' : ''}`}
-            onClick={() => onListingTypeChange('vacancy')}
+            className={`toggle-btn ${listingType === "vacancy" ? "active" : ""}`}
+            onClick={() => onListingTypeChange("vacancy")}
           >
             Вакансії
           </button>
           <button
-            className={`toggle-btn ${listingType === 'resume' ? 'active' : ''}`}
-            onClick={() => onListingTypeChange('resume')}
+            className={`toggle-btn ${listingType === "resume" ? "active" : ""}`}
+            onClick={() => onListingTypeChange("resume")}
           >
             Резюме
           </button>
@@ -335,20 +530,20 @@ function DesktopFilters({
 
       <div className="filter-card">
         <p className="filter-title">Місто</p>
-        <CheckboxGroup 
-          items={citiesData} 
+        <CheckboxGroup
+          items={citiesData}
           selected={selectedCities}
           onChange={handleCitiesChange}
           isLoading={isLoadingCounts}
         />
       </div>
 
-      {listingType === 'vacancy' && (
+      {listingType === "vacancy" && (
         <>
           <div className="filter-card">
             <p className="filter-title">Галузь</p>
-            <CheckboxGroup 
-              items={industriesData} 
+            <CheckboxGroup
+              items={industriesData}
               selected={selectedIndustries}
               onChange={handleIndustriesChange}
               isLoading={isLoadingCounts}
@@ -357,8 +552,8 @@ function DesktopFilters({
 
           <div className="filter-card">
             <p className="filter-title">Тип роботодавця</p>
-            <CheckboxGroup 
-              items={workTypeData} 
+            <CheckboxGroup
+              items={workTypeData}
               selected={selectedWorkType}
               onChange={handleWorkTypeChange}
               isLoading={isLoadingCounts}
@@ -367,8 +562,8 @@ function DesktopFilters({
 
           <div className="filter-card">
             <p className="filter-title">Тип контракту</p>
-            <CheckboxGroup 
-              items={contractsData} 
+            <CheckboxGroup
+              items={contractsData}
               selected={selectedContracts}
               onChange={handleContractsChange}
               isLoading={isLoadingCounts}
@@ -377,8 +572,8 @@ function DesktopFilters({
 
           <div className="filter-card">
             <p className="filter-title">Житло</p>
-            <CheckboxGroup 
-              items={housingData} 
+            <CheckboxGroup
+              items={housingData}
               selected={selectedHousing}
               onChange={handleHousingChange}
               isLoading={isLoadingCounts}
@@ -387,7 +582,7 @@ function DesktopFilters({
 
           <div className="filter-card">
             <p className="filter-title">Віддалена робота</p>
-            <ToggleSwitch 
+            <ToggleSwitch
               label="Можливість працювати віддалено"
               value={remoteWork}
               onChange={handleRemoteChange}
@@ -399,8 +594,8 @@ function DesktopFilters({
 
       <div className="filter-card">
         <p className="filter-title">Тип зайнятості</p>
-        <CheckboxGroup 
-          items={employmentData} 
+        <CheckboxGroup
+          items={employmentData}
           selected={selectedEmployment}
           onChange={handleEmploymentChange}
           isLoading={isLoadingCounts}
@@ -409,8 +604,8 @@ function DesktopFilters({
 
       <div className="filter-card">
         <p className="filter-title">Досвід роботи</p>
-        <CheckboxGroup 
-          items={experienceData} 
+        <CheckboxGroup
+          items={experienceData}
           selected={selectedExperience}
           onChange={handleExperienceChange}
           isLoading={isLoadingCounts}
@@ -419,15 +614,15 @@ function DesktopFilters({
 
       <div className="filter-card">
         <p className="filter-title">Мова</p>
-        <CheckboxGroup 
-          items={languagesData} 
+        <CheckboxGroup
+          items={languagesData}
           selected={selectedLanguages}
           onChange={handleLanguagesChange}
           isLoading={isLoadingCounts}
         />
       </div>
     </>
-  )
+  );
 }
 
 // Сучасна мобільна кнопка
@@ -435,34 +630,73 @@ function MobileFilterButton({ onClick, activeFiltersCount }) {
   return (
     <button className="mobile-filter-btn" onClick={onClick}>
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-        <path d="M2 5h16M5 10h10M8 15h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-        <circle cx="5" cy="5" r="1.5" fill="currentColor"/>
-        <circle cx="15" cy="5" r="1.5" fill="currentColor"/>
-        <circle cx="10" cy="10" r="1.5" fill="currentColor"/>
-        <circle cx="12" cy="15" r="1.5" fill="currentColor"/>
+        <path
+          d="M2 5h16M5 10h10M8 15h4"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <circle cx="5" cy="5" r="1.5" fill="currentColor" />
+        <circle cx="15" cy="5" r="1.5" fill="currentColor" />
+        <circle cx="10" cy="10" r="1.5" fill="currentColor" />
+        <circle cx="12" cy="15" r="1.5" fill="currentColor" />
       </svg>
       <span>Фільтри</span>
       {activeFiltersCount > 0 && (
         <span className="filter-badge">{activeFiltersCount}</span>
       )}
     </button>
-  )
+  );
+}
+
+function MobileListingTypeSwitch({ listingType, onListingTypeChange }) {
+  return (
+    <div className="mobile-listing-switch">
+      <button
+        type="button"
+        className={`mobile-listing-btn ${listingType === "vacancy" ? "active" : ""}`}
+        onClick={() => onListingTypeChange("vacancy")}
+      >
+        Вакансії
+      </button>
+
+      <button
+        type="button"
+        className={`mobile-listing-btn ${listingType === "resume" ? "active" : ""}`}
+        onClick={() => onListingTypeChange("resume")}
+      >
+        Резюме
+      </button>
+    </div>
+  );
 }
 
 // Сучасне мобільне модальне вікно (без свайпу)
-function MobileFilterModal({ 
-  isOpen, onClose, 
-  listingType, onListingTypeChange, 
-  selectedCities, setSelectedCities, 
-  selectedIndustries, setSelectedIndustries, 
-  selectedLanguages, setSelectedLanguages, 
-  selectedWorkType, setSelectedWorkType,
-  selectedContracts, setSelectedContracts,
-  selectedEmployment, setSelectedEmployment,
-  selectedExperience, setSelectedExperience,
-  selectedHousing, setSelectedHousing,
-  remoteWork, setRemoteWork,
-  onReset, onApply,
+function MobileFilterModal({
+  isOpen,
+  onClose,
+  listingType,
+  onListingTypeChange,
+  selectedCities,
+  setSelectedCities,
+  selectedIndustries,
+  setSelectedIndustries,
+  selectedLanguages,
+  setSelectedLanguages,
+  selectedWorkType,
+  setSelectedWorkType,
+  selectedContracts,
+  setSelectedContracts,
+  selectedEmployment,
+  setSelectedEmployment,
+  selectedExperience,
+  setSelectedExperience,
+  selectedHousing,
+  setSelectedHousing,
+  remoteWork,
+  setRemoteWork,
+  onReset,
+  onApply,
   citiesData,
   industriesData,
   languagesData,
@@ -471,89 +705,100 @@ function MobileFilterModal({
   employmentData,
   experienceData,
   housingData,
-  isLoadingCounts
+  isLoadingCounts,
 }) {
-  
   // Локальний стан для тимчасових змін у модалці
-  const [localListingType, setLocalListingType] = useState(listingType)
-  const [localCities, setLocalCities] = useState(selectedCities)
-  const [localIndustries, setLocalIndustries] = useState(selectedIndustries)
-  const [localLanguages, setLocalLanguages] = useState(selectedLanguages)
-  const [localWorkType, setLocalWorkType] = useState(selectedWorkType)
-  const [localContracts, setLocalContracts] = useState(selectedContracts)
-  const [localEmployment, setLocalEmployment] = useState(selectedEmployment)
-  const [localExperience, setLocalExperience] = useState(selectedExperience)
-  const [localHousing, setLocalHousing] = useState(selectedHousing)
-  const [localRemote, setLocalRemote] = useState(remoteWork)
-  
+  const [localListingType, setLocalListingType] = useState(listingType);
+  const [localCities, setLocalCities] = useState(selectedCities);
+  const [localIndustries, setLocalIndustries] = useState(selectedIndustries);
+  const [localLanguages, setLocalLanguages] = useState(selectedLanguages);
+  const [localWorkType, setLocalWorkType] = useState(selectedWorkType);
+  const [localContracts, setLocalContracts] = useState(selectedContracts);
+  const [localEmployment, setLocalEmployment] = useState(selectedEmployment);
+  const [localExperience, setLocalExperience] = useState(selectedExperience);
+  const [localHousing, setLocalHousing] = useState(selectedHousing);
+  const [localRemote, setLocalRemote] = useState(remoteWork);
+
   // Синхронізація локального стану з пропсами при відкритті модалки
   useEffect(() => {
     if (isOpen) {
-      setLocalListingType(listingType)
-      setLocalCities([...selectedCities])
-      setLocalIndustries([...selectedIndustries])
-      setLocalLanguages([...selectedLanguages])
-      setLocalWorkType([...selectedWorkType])
-      setLocalContracts([...selectedContracts])
-      setLocalEmployment([...selectedEmployment])
-      setLocalExperience([...selectedExperience])
-      setLocalHousing([...selectedHousing])
-      setLocalRemote(remoteWork)
+      setLocalListingType(listingType);
+      setLocalCities([...selectedCities]);
+      setLocalIndustries([...selectedIndustries]);
+      setLocalLanguages([...selectedLanguages]);
+      setLocalWorkType([...selectedWorkType]);
+      setLocalContracts([...selectedContracts]);
+      setLocalEmployment([...selectedEmployment]);
+      setLocalExperience([...selectedExperience]);
+      setLocalHousing([...selectedHousing]);
+      setLocalRemote(remoteWork);
     }
-  }, [isOpen, listingType, selectedCities, selectedIndustries, selectedLanguages, selectedWorkType, selectedContracts, selectedEmployment, selectedExperience, selectedHousing, remoteWork])
-  
+  }, [
+    isOpen,
+    listingType,
+    selectedCities,
+    selectedIndustries,
+    selectedLanguages,
+    selectedWorkType,
+    selectedContracts,
+    selectedEmployment,
+    selectedExperience,
+    selectedHousing,
+    remoteWork,
+  ]);
+
   // Блокуємо скрол при відкритті
   useEffect(() => {
-  if (!isOpen) return
+    if (!isOpen) return;
 
-  const html = document.documentElement
-  const body = document.body
+    const html = document.documentElement;
+    const body = document.body;
 
-  html.classList.add('modal-open')
-  body.classList.add('modal-open')
+    html.classList.add("modal-open");
+    body.classList.add("modal-open");
 
-  const preventScroll = (e) => {
-    if (!e.target.closest('.mobile-filter-body')) {
-      e.preventDefault()
-    }
-  }
+    const preventScroll = (e) => {
+      if (!e.target.closest(".mobile-filter-body")) {
+        e.preventDefault();
+      }
+    };
 
-  document.addEventListener('touchmove', preventScroll, { passive: false })
+    document.addEventListener("touchmove", preventScroll, { passive: false });
 
-  return () => {
-    html.classList.remove('modal-open')
-    body.classList.remove('modal-open')
-    document.removeEventListener('touchmove', preventScroll)
-  }
-}, [isOpen])
+    return () => {
+      html.classList.remove("modal-open");
+      body.classList.remove("modal-open");
+      document.removeEventListener("touchmove", preventScroll);
+    };
+  }, [isOpen]);
 
   // Функція для скидання локальних фільтрів
   const handleLocalReset = () => {
-    setLocalCities([])
-    setLocalIndustries([])
-    setLocalLanguages([])
-    setLocalWorkType([])
-    setLocalContracts([])
-    setLocalEmployment([])
-    setLocalExperience([])
-    setLocalHousing([])
-    setLocalRemote(null)
-  }
+    setLocalCities([]);
+    setLocalIndustries([]);
+    setLocalLanguages([]);
+    setLocalWorkType([]);
+    setLocalContracts([]);
+    setLocalEmployment([]);
+    setLocalExperience([]);
+    setLocalHousing([]);
+    setLocalRemote(null);
+  };
 
   // Функція для застосування локальних фільтрів
   const handleLocalApply = () => {
     if (localListingType !== listingType) {
-      onListingTypeChange(localListingType)
+      onListingTypeChange(localListingType);
     }
-    setSelectedCities(localCities)
-    setSelectedIndustries(localIndustries)
-    setSelectedLanguages(localLanguages)
-    setSelectedWorkType(localWorkType)
-    setSelectedContracts(localContracts)
-    setSelectedEmployment(localEmployment)
-    setSelectedExperience(localExperience)
-    setSelectedHousing(localHousing)
-    setRemoteWork(localRemote)
+    setSelectedCities(localCities);
+    setSelectedIndustries(localIndustries);
+    setSelectedLanguages(localLanguages);
+    setSelectedWorkType(localWorkType);
+    setSelectedContracts(localContracts);
+    setSelectedEmployment(localEmployment);
+    setSelectedExperience(localExperience);
+    setSelectedHousing(localHousing);
+    setRemoteWork(localRemote);
     onApply({
       cities: localCities,
       industries: localIndustries,
@@ -564,38 +809,44 @@ function MobileFilterModal({
       experience: localExperience,
       housing: localHousing,
       remote: localRemote,
-      listingType: localListingType
-    })
-  }
+      listingType: localListingType,
+    });
+  };
 
   // Підрахунок активних фільтрів для статистики
-  const activeCount = localCities.length + localIndustries.length + 
-    localLanguages.length + localWorkType.length + localContracts.length + 
-    localEmployment.length + localExperience.length + localHousing.length + 
-    (localRemote !== null ? 1 : 0)
+  const activeCount =
+    localCities.length +
+    localIndustries.length +
+    localLanguages.length +
+    localWorkType.length +
+    localContracts.length +
+    localEmployment.length +
+    localExperience.length +
+    localHousing.length +
+    (localRemote !== null ? 1 : 0);
 
-  if (!isOpen) return null
+  if (!isOpen) return null;
 
   return (
     <div className="mobile-filter-overlay open" onClick={onClose}>
-      <div 
-        className="mobile-filter-modal"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="mobile-filter-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-swipe-indicator">
           <div className="swipe-bar"></div>
         </div>
-        
+
         <div className="mobile-filter-header">
           <h3>Фільтри</h3>
           {activeCount > 0 && (
-            <div className="filter-stats">
-              Активно: {activeCount}
-            </div>
+            <div className="filter-stats">Активно: {activeCount}</div>
           )}
           <button className="mobile-filter-close" onClick={onClose}>
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-              <path d="M15 5L5 15M5 5l10 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+              <path
+                d="M15 5L5 15M5 5l10 10"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              />
             </svg>
           </button>
         </div>
@@ -603,47 +854,26 @@ function MobileFilterModal({
         <div className="mobile-filter-body">
           <div className="mobile-filter-section">
             <div className="filter-title">
-              <FileText size={16} className="section-icon" />
-              Тип оголошення
-            </div>
-            <div className="toggle-group">
-              <button
-                className={`toggle-btn ${localListingType === 'vacancy' ? 'active' : ''}`}
-                onClick={() => setLocalListingType('vacancy')}
-              >
-                Вакансії
-              </button>
-              <button
-                className={`toggle-btn ${localListingType === 'resume' ? 'active' : ''}`}
-                onClick={() => setLocalListingType('resume')}
-              >
-                Резюме
-              </button>
-            </div>
-          </div>
-
-          <div className="mobile-filter-section">
-            <div className="filter-title">
               <MapPin size={16} className="section-icon" />
               Місто
             </div>
-            <CheckboxGroup 
-              items={citiesData} 
+            <CheckboxGroup
+              items={citiesData}
               selected={localCities}
               onChange={setLocalCities}
               isLoading={isLoadingCounts}
             />
           </div>
 
-          {localListingType === 'vacancy' && (
+          {localListingType === "vacancy" && (
             <>
               <div className="mobile-filter-section">
                 <div className="filter-title">
                   <Briefcase size={16} className="section-icon" />
                   Галузь
                 </div>
-                <CheckboxGroup 
-                  items={industriesData} 
+                <CheckboxGroup
+                  items={industriesData}
                   selected={localIndustries}
                   onChange={setLocalIndustries}
                   isLoading={isLoadingCounts}
@@ -655,8 +885,8 @@ function MobileFilterModal({
                   <Building2 size={16} className="section-icon" />
                   Тип роботодавця
                 </div>
-                <CheckboxGroup 
-                  items={workTypeData} 
+                <CheckboxGroup
+                  items={workTypeData}
                   selected={localWorkType}
                   onChange={setLocalWorkType}
                   isLoading={isLoadingCounts}
@@ -668,8 +898,8 @@ function MobileFilterModal({
                   <FileText size={16} className="section-icon" />
                   Тип контракту
                 </div>
-                <CheckboxGroup 
-                  items={contractsData} 
+                <CheckboxGroup
+                  items={contractsData}
                   selected={localContracts}
                   onChange={setLocalContracts}
                   isLoading={isLoadingCounts}
@@ -681,8 +911,8 @@ function MobileFilterModal({
                   <Home size={16} className="section-icon" />
                   Житло
                 </div>
-                <CheckboxGroup 
-                  items={housingData} 
+                <CheckboxGroup
+                  items={housingData}
                   selected={localHousing}
                   onChange={setLocalHousing}
                   isLoading={isLoadingCounts}
@@ -694,7 +924,7 @@ function MobileFilterModal({
                   <Laptop size={16} className="section-icon" />
                   Віддалена робота
                 </div>
-                <ToggleSwitch 
+                <ToggleSwitch
                   label="Можливість працювати віддалено"
                   value={localRemote}
                   onChange={setLocalRemote}
@@ -709,8 +939,8 @@ function MobileFilterModal({
               <Clock size={16} className="section-icon" />
               Тип зайнятості
             </div>
-            <CheckboxGroup 
-              items={employmentData} 
+            <CheckboxGroup
+              items={employmentData}
               selected={localEmployment}
               onChange={setLocalEmployment}
               isLoading={isLoadingCounts}
@@ -722,8 +952,8 @@ function MobileFilterModal({
               <BarChart3 size={16} className="section-icon" />
               Досвід роботи
             </div>
-            <CheckboxGroup 
-              items={experienceData} 
+            <CheckboxGroup
+              items={experienceData}
               selected={localExperience}
               onChange={setLocalExperience}
               isLoading={isLoadingCounts}
@@ -735,8 +965,8 @@ function MobileFilterModal({
               <Languages size={16} className="section-icon" />
               Мова
             </div>
-            <CheckboxGroup 
-              items={languagesData} 
+            <CheckboxGroup
+              items={languagesData}
               selected={localLanguages}
               onChange={setLocalLanguages}
               isLoading={isLoadingCounts}
@@ -754,213 +984,317 @@ function MobileFilterModal({
         </div>
       </div>
     </div>
-  )
+  );
 }
 
-function Filters({ listingType, onListingTypeChange, onFilterChange, resetTrigger }) {
-  const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false)
-  const [selectedCities, setSelectedCities] = useState([])
-  const [selectedIndustries, setSelectedIndustries] = useState([])
-  const [selectedLanguages, setSelectedLanguages] = useState([])
-  const [selectedWorkType, setSelectedWorkType] = useState([])
-  const [selectedContracts, setSelectedContracts] = useState([])
-  const [selectedEmployment, setSelectedEmployment] = useState([])
-  const [selectedExperience, setSelectedExperience] = useState([])
-  const [selectedHousing, setSelectedHousing] = useState([])
-  const [remoteWork, setRemoteWork] = useState(null)
-  
-  const [citiesData, setCitiesData] = useState(CITIES_BASE.map(c => ({ ...c, count: 0 })))
-  const [industriesData, setIndustriesData] = useState(INDUSTRIES_BASE.map(i => ({ ...i, count: 0 })))
-  const [languagesData, setLanguagesData] = useState(LANGUAGES_BASE.map(l => ({ ...l, count: 0 })))
-  const [workTypeData, setWorkTypeData] = useState(WORK_TYPE_BASE.map(w => ({ ...w, count: 0 })))
-  const [contractsData, setContractsData] = useState(CONTRACTS_BASE.map(c => ({ ...c, count: 0 })))
-  const [employmentData, setEmploymentData] = useState(EMPLOYMENT_TYPES_BASE.map(e => ({ ...e, count: 0 })))
-  const [experienceData, setExperienceData] = useState(EXPERIENCE_LEVELS_BASE.map(e => ({ ...e, count: 0 })))
-  const [housingData, setHousingData] = useState(HOUSING_OPTIONS_BASE.map(h => ({ ...h, count: 0 })))
-  const [isLoadingCounts, setIsLoadingCounts] = useState(true)
+function Filters({
+  listingType,
+  onListingTypeChange,
+  onFilterChange,
+  resetTrigger,
+}) {
+  const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
+  const [selectedCities, setSelectedCities] = useState([]);
+  const [selectedIndustries, setSelectedIndustries] = useState([]);
+  const [selectedLanguages, setSelectedLanguages] = useState([]);
+  const [selectedWorkType, setSelectedWorkType] = useState([]);
+  const [selectedContracts, setSelectedContracts] = useState([]);
+  const [selectedEmployment, setSelectedEmployment] = useState([]);
+  const [selectedExperience, setSelectedExperience] = useState([]);
+  const [selectedHousing, setSelectedHousing] = useState([]);
+  const [remoteWork, setRemoteWork] = useState(null);
+
+  const [citiesData, setCitiesData] = useState(
+    CITIES_BASE.map((c) => ({ ...c, count: 0 })),
+  );
+  const [industriesData, setIndustriesData] = useState(
+    INDUSTRIES_BASE.map((i) => ({ ...i, count: 0 })),
+  );
+  const [languagesData, setLanguagesData] = useState(
+    LANGUAGES_BASE.map((l) => ({ ...l, count: 0 })),
+  );
+  const [workTypeData, setWorkTypeData] = useState(
+    WORK_TYPE_BASE.map((w) => ({ ...w, count: 0 })),
+  );
+  const [contractsData, setContractsData] = useState(
+    CONTRACTS_BASE.map((c) => ({ ...c, count: 0 })),
+  );
+  const [employmentData, setEmploymentData] = useState(
+    EMPLOYMENT_TYPES_BASE.map((e) => ({ ...e, count: 0 })),
+  );
+  const [experienceData, setExperienceData] = useState(
+    EXPERIENCE_LEVELS_BASE.map((e) => ({ ...e, count: 0 })),
+  );
+  const [housingData, setHousingData] = useState(
+    HOUSING_OPTIONS_BASE.map((h) => ({ ...h, count: 0 })),
+  );
+  const [isLoadingCounts, setIsLoadingCounts] = useState(true);
 
   // Завантаження реальних count з БД (залишаємо без змін)
   useEffect(() => {
     const fetchAllCounts = async () => {
-      setIsLoadingCounts(true)
-      
+      setIsLoadingCounts(true);
+
       try {
-        let data = []
-        
-        if (listingType === 'vacancy') {
+        let data = [];
+
+        if (listingType === "vacancy") {
           const { data: jobs, error } = await supabase
-            .from('jobs')
-            .select('city, tags, schedule, experience, housing, remote, work_type, contract_type, language, industry')
-          
-          if (error) throw error
-          data = jobs || []
+            .from("jobs")
+            .select(
+              "city, tags, schedule, experience, housing, remote, work_type, contract_type, language, industry",
+            );
+
+          if (error) throw error;
+          data = jobs || [];
         } else {
           const { data: resumes, error } = await supabase
-            .from('resumes')
-            .select('city, schedule, experience, language')
-          
-          if (error) throw error
-          data = resumes || []
+            .from("resumes")
+            .select("city, schedule, experience, language");
+
+          if (error) throw error;
+          data = resumes || [];
         }
 
         // Підрахунок для міст
-        const cityCounts = {}
-        CITIES_BASE.forEach(city => {
-          if (city.id === 'other') {
-            const knownCities = ['Praha', 'Brno', 'Plzeň', 'Ostrava', 'Mladá Boleslav', 
-              'Liberec', 'Olomouc', 'České Budějovice', 'Hradec Králové']
-            cityCounts.other = data.filter(item => {
-              return !knownCities.some(knownCity => item.city?.includes(knownCity))
-            }).length
+        const cityCounts = {};
+        CITIES_BASE.forEach((city) => {
+          if (city.id === "other") {
+            const knownCities = [
+              "Praha",
+              "Brno",
+              "Plzeň",
+              "Ostrava",
+              "Mladá Boleslav",
+              "Liberec",
+              "Olomouc",
+              "České Budějovice",
+              "Hradec Králové",
+            ];
+            cityCounts.other = data.filter((item) => {
+              return !knownCities.some((knownCity) =>
+                item.city?.includes(knownCity),
+              );
+            }).length;
           } else {
-            cityCounts[city.id] = data.filter(item => {
-              return city.searchTerms.some(term => item.city?.includes(term))
-            }).length
+            cityCounts[city.id] = data.filter((item) => {
+              return city.searchTerms.some((term) => item.city?.includes(term));
+            }).length;
           }
-        })
+        });
 
-      // Підрахунок для галузей
-const industryCounts = {}
-if (listingType === 'vacancy') {
-  // 🔍 ЛОГ ВСІХ INDUSTRY З БД
-  console.log('=== RAW INDUSTRY VALUES FROM DB ===')
-  data.forEach(item => {
-    console.log(`Job: ${item.title}, Industry field: "${item.industry}", Type: ${typeof item.industry}`)
-  })
-  
-  INDUSTRIES_BASE.forEach(industry => {
-    industryCounts[industry.id] = data.filter(item => {
-      // Пряме співпадіння з industry полем
-      if (item.industry === industry.id) return true
-      
-      // Якщо industry зберігається як рядок з ID
-      if (item.industry && item.industry.toLowerCase() === industry.id.toLowerCase()) return true
-      
-      // Пошук за ключовими словами в title (для випадків, коли industry не заповнено)
-      if (item.title && industry.keywords) {
-        const titleLower = item.title.toLowerCase()
-        return industry.keywords.some(keyword => 
-          titleLower.includes(keyword.toLowerCase())
-        )
-      }
-      
-      return false
-    }).length
-  })
-  
-  console.log('Industry counts:', industryCounts)
-}
+        // Підрахунок для галузей
+        const industryCounts = {};
+        if (listingType === "vacancy") {
+          // 🔍 ЛОГ ВСІХ INDUSTRY З БД
+          console.log("=== RAW INDUSTRY VALUES FROM DB ===");
+          data.forEach((item) => {
+            console.log(
+              `Job: ${item.title}, Industry field: "${item.industry}", Type: ${typeof item.industry}`,
+            );
+          });
+
+          INDUSTRIES_BASE.forEach((industry) => {
+            industryCounts[industry.id] = data.filter((item) => {
+              // Пряме співпадіння з industry полем
+              if (item.industry === industry.id) return true;
+
+              // Якщо industry зберігається як рядок з ID
+              if (
+                item.industry &&
+                item.industry.toLowerCase() === industry.id.toLowerCase()
+              )
+                return true;
+
+              // Пошук за ключовими словами в title (для випадків, коли industry не заповнено)
+              if (item.title && industry.keywords) {
+                const titleLower = item.title.toLowerCase();
+                return industry.keywords.some((keyword) =>
+                  titleLower.includes(keyword.toLowerCase()),
+                );
+              }
+
+              return false;
+            }).length;
+          });
+
+          console.log("Industry counts:", industryCounts);
+        }
 
         // Підрахунок для мов
-        const languageCounts = {}
-        LANGUAGES_BASE.forEach(lang => {
-          if (listingType === 'vacancy') {
-            languageCounts[lang.id] = data.filter(item => {
-              return item.tags && item.tags.some(tag => {
-                const tagLabel = typeof tag === 'object' ? tag.label : tag
-                return tagLabel === lang.tag
-              })
-            }).length
+        const languageCounts = {};
+        LANGUAGES_BASE.forEach((lang) => {
+          if (listingType === "vacancy") {
+            languageCounts[lang.id] = data.filter((item) => {
+              return (
+                item.tags &&
+                item.tags.some((tag) => {
+                  const tagLabel = typeof tag === "object" ? tag.label : tag;
+                  return tagLabel === lang.tag;
+                })
+              );
+            }).length;
           } else {
-            languageCounts[lang.id] = data.filter(item => {
-              const languageValue = item.language
-              if (!languageValue) return false
-              if (languageValue === lang.id) return true
+            languageCounts[lang.id] = data.filter((item) => {
+              const languageValue = item.language;
+              if (!languageValue) return false;
+              if (languageValue === lang.id) return true;
               if (Array.isArray(languageValue)) {
-                return languageValue.some(v => v === lang.id)
+                return languageValue.some((v) => v === lang.id);
               }
-              return false
-            }).length
+              return false;
+            }).length;
           }
-        })
+        });
 
         // Підрахунок для типу роботодавця
-        const workTypeCounts = {}
-        if (listingType === 'vacancy') {
-          WORK_TYPE_BASE.forEach(type => {
-            workTypeCounts[type.id] = data.filter(item => {
-              return item.work_type === type.id || (item.tags && item.tags.some(tag => {
-                const tagLabel = typeof tag === 'object' ? tag.label : tag
-                return tagLabel === type.tag
-              }))
-            }).length
-          })
+        const workTypeCounts = {};
+        if (listingType === "vacancy") {
+          WORK_TYPE_BASE.forEach((type) => {
+            workTypeCounts[type.id] = data.filter((item) => {
+              return (
+                item.work_type === type.id ||
+                (item.tags &&
+                  item.tags.some((tag) => {
+                    const tagLabel = typeof tag === "object" ? tag.label : tag;
+                    return tagLabel === type.tag;
+                  }))
+              );
+            }).length;
+          });
         }
 
         // Підрахунок для типів контракту
-        const contractCounts = {}
-        if (listingType === 'vacancy') {
-          CONTRACTS_BASE.forEach(contract => {
-            contractCounts[contract.id] = data.filter(item => {
-              return item.contract_type === contract.id || (item.tags && item.tags.some(tag => {
-                const tagLabel = typeof tag === 'object' ? tag.label : tag
-                return tagLabel === contract.tag
-              }))
-            }).length
-          })
+        const contractCounts = {};
+        if (listingType === "vacancy") {
+          CONTRACTS_BASE.forEach((contract) => {
+            contractCounts[contract.id] = data.filter((item) => {
+              return (
+                item.contract_type === contract.id ||
+                (item.tags &&
+                  item.tags.some((tag) => {
+                    const tagLabel = typeof tag === "object" ? tag.label : tag;
+                    return tagLabel === contract.tag;
+                  }))
+              );
+            }).length;
+          });
         }
 
         // Підрахунок для типів зайнятості
-        const employmentCounts = {}
-        EMPLOYMENT_TYPES_BASE.forEach(emp => {
-          employmentCounts[emp.id] = data.filter(item => item.schedule === emp.schedule).length
-        })
+        const employmentCounts = {};
+        EMPLOYMENT_TYPES_BASE.forEach((emp) => {
+          employmentCounts[emp.id] = data.filter(
+            (item) => item.schedule === emp.schedule,
+          ).length;
+        });
 
         // Підрахунок для досвіду
-        const experienceCounts = {}
-        EXPERIENCE_LEVELS_BASE.forEach(exp => {
-          experienceCounts[exp.id] = data.filter(item => item.experience === exp.value).length
-        })
+        const experienceCounts = {};
+        EXPERIENCE_LEVELS_BASE.forEach((exp) => {
+          experienceCounts[exp.id] = data.filter(
+            (item) => item.experience === exp.value,
+          ).length;
+        });
 
         // Підрахунок для житла
-        const housingCounts = {}
-        if (listingType === 'vacancy') {
-          HOUSING_OPTIONS_BASE.forEach(housing => {
-            housingCounts[housing.id] = data.filter(item => item.housing === housing.value).length
-          })
+        const housingCounts = {};
+        if (listingType === "vacancy") {
+          HOUSING_OPTIONS_BASE.forEach((housing) => {
+            housingCounts[housing.id] = data.filter(
+              (item) => item.housing === housing.value,
+            ).length;
+          });
         }
 
-        setCitiesData(CITIES_BASE.map(city => ({ ...city, count: cityCounts[city.id] || 0 })))
-        
-        if (listingType === 'vacancy') {
-          setIndustriesData(INDUSTRIES_BASE.map(industry => ({ ...industry, count: industryCounts[industry.id] || 0 })))
-          setWorkTypeData(WORK_TYPE_BASE.map(type => ({ ...type, count: workTypeCounts[type.id] || 0 })))
-          setContractsData(CONTRACTS_BASE.map(contract => ({ ...contract, count: contractCounts[contract.id] || 0 })))
-          setHousingData(HOUSING_OPTIONS_BASE.map(housing => ({ ...housing, count: housingCounts[housing.id] || 0 })))
+        setCitiesData(
+          CITIES_BASE.map((city) => ({
+            ...city,
+            count: cityCounts[city.id] || 0,
+          })),
+        );
+
+        if (listingType === "vacancy") {
+          setIndustriesData(
+            INDUSTRIES_BASE.map((industry) => ({
+              ...industry,
+              count: industryCounts[industry.id] || 0,
+            })),
+          );
+          setWorkTypeData(
+            WORK_TYPE_BASE.map((type) => ({
+              ...type,
+              count: workTypeCounts[type.id] || 0,
+            })),
+          );
+          setContractsData(
+            CONTRACTS_BASE.map((contract) => ({
+              ...contract,
+              count: contractCounts[contract.id] || 0,
+            })),
+          );
+          setHousingData(
+            HOUSING_OPTIONS_BASE.map((housing) => ({
+              ...housing,
+              count: housingCounts[housing.id] || 0,
+            })),
+          );
         } else {
-          setIndustriesData(INDUSTRIES_BASE.map(industry => ({ ...industry, count: 0 })))
-          setWorkTypeData(WORK_TYPE_BASE.map(type => ({ ...type, count: 0 })))
-          setContractsData(CONTRACTS_BASE.map(contract => ({ ...contract, count: 0 })))
-          setHousingData(HOUSING_OPTIONS_BASE.map(housing => ({ ...housing, count: 0 })))
+          setIndustriesData(
+            INDUSTRIES_BASE.map((industry) => ({ ...industry, count: 0 })),
+          );
+          setWorkTypeData(
+            WORK_TYPE_BASE.map((type) => ({ ...type, count: 0 })),
+          );
+          setContractsData(
+            CONTRACTS_BASE.map((contract) => ({ ...contract, count: 0 })),
+          );
+          setHousingData(
+            HOUSING_OPTIONS_BASE.map((housing) => ({ ...housing, count: 0 })),
+          );
         }
-        
-        setLanguagesData(LANGUAGES_BASE.map(lang => ({ ...lang, count: languageCounts[lang.id] || 0 })))
-        setEmploymentData(EMPLOYMENT_TYPES_BASE.map(emp => ({ ...emp, count: employmentCounts[emp.id] || 0 })))
-        setExperienceData(EXPERIENCE_LEVELS_BASE.map(exp => ({ ...exp, count: experienceCounts[exp.id] || 0 })))
 
+        setLanguagesData(
+          LANGUAGES_BASE.map((lang) => ({
+            ...lang,
+            count: languageCounts[lang.id] || 0,
+          })),
+        );
+        setEmploymentData(
+          EMPLOYMENT_TYPES_BASE.map((emp) => ({
+            ...emp,
+            count: employmentCounts[emp.id] || 0,
+          })),
+        );
+        setExperienceData(
+          EXPERIENCE_LEVELS_BASE.map((exp) => ({
+            ...exp,
+            count: experienceCounts[exp.id] || 0,
+          })),
+        );
       } catch (error) {
-        console.error('Error fetching filter counts:', error)
+        console.error("Error fetching filter counts:", error);
       } finally {
-        setIsLoadingCounts(false)
+        setIsLoadingCounts(false);
       }
-    }
+    };
 
-    fetchAllCounts()
-  }, [listingType])
+    fetchAllCounts();
+  }, [listingType]);
 
-  const isFirstRender = useRef(true)
+  const isFirstRender = useRef(true);
 
   useEffect(() => {
     if (resetTrigger && resetTrigger > 0) {
-      setSelectedCities([])
-      setSelectedIndustries([])
-      setSelectedLanguages([])
-      setSelectedWorkType([])
-      setSelectedContracts([])
-      setSelectedEmployment([])
-      setSelectedExperience([])
-      setSelectedHousing([])
-      setRemoteWork(null)
+      setSelectedCities([]);
+      setSelectedIndustries([]);
+      setSelectedLanguages([]);
+      setSelectedWorkType([]);
+      setSelectedContracts([]);
+      setSelectedEmployment([]);
+      setSelectedExperience([]);
+      setSelectedHousing([]);
+      setRemoteWork(null);
       onFilterChange({
         cities: [],
         industries: [],
@@ -970,59 +1304,79 @@ if (listingType === 'vacancy') {
         employment: [],
         experience: [],
         housing: [],
-        remote: null
-      })
+        remote: null,
+      });
     }
-  }, [resetTrigger, onFilterChange])
+  }, [resetTrigger, onFilterChange]);
 
-  const activeFiltersCount = selectedCities.length + selectedIndustries.length + 
-    selectedLanguages.length + selectedWorkType.length + selectedContracts.length + 
-    selectedEmployment.length + selectedExperience.length + selectedHousing.length + 
-    (remoteWork !== null ? 1 : 0)
+  const activeFiltersCount =
+    selectedCities.length +
+    selectedIndustries.length +
+    selectedLanguages.length +
+    selectedWorkType.length +
+    selectedContracts.length +
+    selectedEmployment.length +
+    selectedExperience.length +
+    selectedHousing.length +
+    (remoteWork !== null ? 1 : 0);
 
-  const handleApplyFilters = useCallback((appliedFilters) => {
-    // Якщо фільтри передані з модалки, використовуємо їх
-    if (appliedFilters) {
-      // Оновлюємо стан, якщо потрібно (стан вже оновлений через setSelected... в модалці)
-      // Але викликаємо onFilterChange з отриманими фільтрами
-      onFilterChange({
-        cities: appliedFilters.cities,
-        industries: appliedFilters.industries,
-        languages: appliedFilters.languages,
-        workType: appliedFilters.workType,
-        contracts: appliedFilters.contracts,
-        employment: appliedFilters.employment,
-        experience: appliedFilters.experience,
-        housing: appliedFilters.housing,
-        remote: appliedFilters.remote
-      })
-    } else {
-      // Для десктопної версії або якщо фільтри не передані
-      onFilterChange({
-        cities: selectedCities,
-        industries: selectedIndustries,
-        languages: selectedLanguages,
-        workType: selectedWorkType,
-        contracts: selectedContracts,
-        employment: selectedEmployment,
-        experience: selectedExperience,
-        housing: selectedHousing,
-        remote: remoteWork
-      })
-    }
-    setIsMobileFilterOpen(false)
-  }, [selectedCities, selectedIndustries, selectedLanguages, selectedWorkType, selectedContracts, selectedEmployment, selectedExperience, selectedHousing, remoteWork, onFilterChange])
+  const handleApplyFilters = useCallback(
+    (appliedFilters) => {
+      // Якщо фільтри передані з модалки, використовуємо їх
+      if (appliedFilters) {
+        // Оновлюємо стан, якщо потрібно (стан вже оновлений через setSelected... в модалці)
+        // Але викликаємо onFilterChange з отриманими фільтрами
+        onFilterChange({
+          cities: appliedFilters.cities,
+          industries: appliedFilters.industries,
+          languages: appliedFilters.languages,
+          workType: appliedFilters.workType,
+          contracts: appliedFilters.contracts,
+          employment: appliedFilters.employment,
+          experience: appliedFilters.experience,
+          housing: appliedFilters.housing,
+          remote: appliedFilters.remote,
+        });
+      } else {
+        // Для десктопної версії або якщо фільтри не передані
+        onFilterChange({
+          cities: selectedCities,
+          industries: selectedIndustries,
+          languages: selectedLanguages,
+          workType: selectedWorkType,
+          contracts: selectedContracts,
+          employment: selectedEmployment,
+          experience: selectedExperience,
+          housing: selectedHousing,
+          remote: remoteWork,
+        });
+      }
+      setIsMobileFilterOpen(false);
+    },
+    [
+      selectedCities,
+      selectedIndustries,
+      selectedLanguages,
+      selectedWorkType,
+      selectedContracts,
+      selectedEmployment,
+      selectedExperience,
+      selectedHousing,
+      remoteWork,
+      onFilterChange,
+    ],
+  );
 
   const handleResetFilters = useCallback(() => {
-    setSelectedCities([])
-    setSelectedIndustries([])
-    setSelectedLanguages([])
-    setSelectedWorkType([])
-    setSelectedContracts([])
-    setSelectedEmployment([])
-    setSelectedExperience([])
-    setSelectedHousing([])
-    setRemoteWork(null)
+    setSelectedCities([]);
+    setSelectedIndustries([]);
+    setSelectedLanguages([]);
+    setSelectedWorkType([]);
+    setSelectedContracts([]);
+    setSelectedEmployment([]);
+    setSelectedExperience([]);
+    setSelectedHousing([]);
+    setRemoteWork(null);
     onFilterChange({
       cities: [],
       industries: [],
@@ -1032,15 +1386,15 @@ if (listingType === 'vacancy') {
       employment: [],
       experience: [],
       housing: [],
-      remote: null
-    })
-    setIsMobileFilterOpen(false)
-  }, [onFilterChange])
+      remote: null,
+    });
+    setIsMobileFilterOpen(false);
+  }, [onFilterChange]);
 
   return (
     <>
       <aside className="filters desktop-filters">
-        <DesktopFilters 
+        <DesktopFilters
           listingType={listingType}
           onListingTypeChange={onListingTypeChange}
           selectedCities={selectedCities}
@@ -1075,11 +1429,17 @@ if (listingType === 'vacancy') {
       </aside>
 
       <div className="mobile-filters">
-        <MobileFilterButton 
+        <MobileListingTypeSwitch
+          listingType={listingType}
+          onListingTypeChange={onListingTypeChange}
+        />
+
+        <MobileFilterButton
           onClick={() => setIsMobileFilterOpen(true)}
           activeFiltersCount={activeFiltersCount}
         />
-        <MobileFilterModal 
+
+        <MobileFilterModal
           isOpen={isMobileFilterOpen}
           onClose={() => setIsMobileFilterOpen(false)}
           listingType={listingType}
@@ -1116,7 +1476,7 @@ if (listingType === 'vacancy') {
         />
       </div>
     </>
-  )
+  );
 }
 
-export default Filters
+export default Filters;

@@ -597,6 +597,17 @@
   height: 200px;
 }
 
+.mobile-listing-switch {
+  display: none;
+}
+
+.mobile-listing-btn {
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
 /* ===== АДАПТИВ ===== */
 @media (max-width: 900px) {
   .filters {
@@ -621,7 +632,37 @@
   }
 
   .mobile-filters {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 1rem;
+  }
+
+  .mobile-listing-switch {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+  }
+
+  .mobile-listing-btn {
+    flex: 1;
+    min-height: 46px;
+    padding: 0 14px;
+    border-radius: 16px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    transition: all 0.2s ease;
+  }
+
+  .mobile-listing-btn.active {
+    background: var(--bg-card);
+    color: var(--green);
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
   }
 }
 
@@ -644,6 +685,11 @@
   
   .mobile-filter-footer {
     padding: 16px 20px;
+  }
+
+  .mobile-listing-btn {
+    min-height: 44px;
+    font-size: 14px;
   }
 }
 
