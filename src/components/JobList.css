@@ -30,6 +30,56 @@
   font-size: 16px;
 }
 
+.job-list-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.04);
+}
+
+.view-toggle-btn {
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.22s ease;
+}
+
+.view-toggle-btn:hover {
+  color: var(--green);
+  background: var(--bg-card);
+}
+
+.view-toggle-btn.active {
+  background: linear-gradient(135deg, var(--green) 0%, #2ecc71 100%);
+  color: white;
+  box-shadow: 0 8px 20px rgba(46, 204, 113, 0.25);
+}
+
+.jobs-list.list-view {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
 /* Кастомний селект сортування */
 .sort-wrapper {
   position: relative;
@@ -152,18 +202,15 @@
   color: var(--text-secondary);
 }
 
-/* ===== ПЛАНШЕТ — 2 колонки (600px–900px) ===== */
-@media (min-width: 600px) and (max-width: 900px) {
-  .jobs-list {
+/* ===== GRID тільки від 600px ===== */
+@media (min-width: 600px) {
+  .jobs-list.grid-view {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
   }
-}
 
-/* ===== ДЕСКТОП (більше 900px) ===== */
-@media (min-width: 901px) {
-  .jobs-list {
+  .jobs-list.list-view {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
@@ -172,7 +219,9 @@
 
 /* ===== МОБІЛЬНІ (до 600px) ===== */
 @media (max-width: 599px) {
-  .jobs-list {
+  .jobs-list,
+  .jobs-list.grid-view,
+  .jobs-list.list-view {
     display: flex;
     flex-direction: column;
     gap: 0.625rem;
@@ -195,7 +244,15 @@
     font-size: 14px;
   }
 
-  /* сортування справа — компактне */
+  .job-list-controls {
+    margin-left: auto;
+    gap: 8px;
+  }
+
+  .view-toggle {
+    display: none;
+  }
+
   .sort-trigger {
     min-width: auto;
     padding: 7px 12px;
@@ -211,7 +268,6 @@
     display: none;
   }
 
-  /* показуємо тільки іконку на телефоні */
   .sort-icon {
     color: var(--text-secondary);
   }

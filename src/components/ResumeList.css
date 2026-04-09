@@ -31,6 +31,56 @@
   font-size: 16px;
 }
 
+.resume-list-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.resume-view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.04);
+}
+
+.resume-view-toggle-btn {
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.22s ease;
+}
+
+.resume-view-toggle-btn:hover {
+  color: var(--green);
+  background: var(--bg-card);
+}
+
+.resume-view-toggle-btn.active {
+  background: linear-gradient(135deg, var(--green) 0%, #2ecc71 100%);
+  color: white;
+  box-shadow: 0 8px 20px rgba(46, 204, 113, 0.25);
+}
+
+.resumes-list.list-view {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
 .resume-sort-wrapper {
   position: relative;
   display: inline-block;
@@ -68,6 +118,10 @@
 }
 
 .resumes-list {
+  width: 100%;
+}
+
+.resumes-list.list-view {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -116,5 +170,32 @@
   
   .resume-sort-arrow {
     display: none;
+  }
+}
+
+@media (max-width: 599px) {
+  .resumes-list,
+  .resumes-list.grid-view,
+  .resumes-list.list-view {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .resume-list-controls {
+    margin-left: auto;
+    gap: 8px;
+  }
+
+  .resume-view-toggle {
+    display: none;
+  }
+}
+
+@media (min-width: 600px) {
+  .resumes-list.grid-view {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
   }
 }
