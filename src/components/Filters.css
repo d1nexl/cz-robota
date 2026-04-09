@@ -14,10 +14,10 @@
 
 .filter-title {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   margin-bottom: 0.75rem;
 }
 
@@ -64,7 +64,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 5px 0;
+  padding: 6px 0;
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -265,6 +265,115 @@
 }
 
 .filter-card:has(.checkbox-option input:checked) .filter-title {
+  color: var(--green);
+}
+
+.desktop-filters {
+  position: sticky;
+  top: 96px;
+  align-self: flex-start;
+  max-height: calc(100vh - 112px);
+  overflow-y: auto;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(29, 158, 117, 0.35) transparent;
+}
+
+.desktop-filters::-webkit-scrollbar {
+  width: 6px;
+}
+
+.desktop-filters::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.desktop-filters::-webkit-scrollbar-thumb {
+  background: rgba(29, 158, 117, 0.28);
+  border-radius: 999px;
+}
+
+.desktop-filters-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.filter-accordion {
+  padding: 0;
+  overflow: hidden;
+}
+
+.filter-accordion-header {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 0.95rem 1.125rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+}
+
+.filter-accordion-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.filter-title-desktop {
+  margin: 0;
+}
+
+.filter-section-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(29, 158, 117, 0.1);
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.filter-accordion-arrow {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: transform 0.22s ease, color 0.22s ease;
+}
+
+.filter-accordion.open .filter-accordion-arrow {
+  transform: rotate(180deg);
+  color: var(--green);
+}
+
+.filter-accordion-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.24s ease;
+}
+
+.filter-accordion.open .filter-accordion-body {
+  grid-template-rows: 1fr;
+}
+
+.filter-accordion-content {
+  overflow: hidden;
+  padding: 0 1.125rem 1rem;
+}
+
+.filter-accordion:hover {
+  border-color: rgba(29, 158, 117, 0.18);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.04);
+}
+
+.filter-accordion:hover .filter-accordion-arrow {
   color: var(--green);
 }
 

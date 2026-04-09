@@ -189,6 +189,54 @@ function ToggleSwitch({ label, value, onChange, onReset }) {
   );
 }
 
+function FilterSection({
+  sectionKey,
+  title,
+  count = 0,
+  defaultOpen = false,
+  children,
+  openSections,
+  toggleSection,
+}) {
+  const isOpen = openSections[sectionKey] ?? defaultOpen;
+
+  return (
+    <div className={`filter-card filter-accordion ${isOpen ? "open" : ""}`}>
+      <button
+        type="button"
+        className="filter-accordion-header"
+        onClick={() => toggleSection(sectionKey)}
+        aria-expanded={isOpen}
+      >
+        <div className="filter-accordion-title-wrap">
+          <span className="filter-title filter-title-desktop">{title}</span>
+          {count > 0 && <span className="filter-section-count">{count}</span>}
+        </div>
+
+        <svg
+          className="filter-accordion-arrow"
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          fill="none"
+        >
+          <path
+            d="M4 6L8 10L12 6"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
+
+      <div className="filter-accordion-body">
+        <div className="filter-accordion-content">{children}</div>
+      </div>
+    </div>
+  );
+}
+
 function DesktopFilters({
   listingType,
   onListingTypeChange,
@@ -221,6 +269,26 @@ function DesktopFilters({
   housingData,
   isLoadingCounts,
 }) {
+  const [openSections, setOpenSections] = useState({
+    listingType: true,
+    cities: true,
+    industries: true,
+    workType: false,
+    contracts: false,
+    housing: false,
+    remote: false,
+    employment: false,
+    experience: false,
+    languages: false,
+  });
+
+  const toggleSection = useCallback((key) => {
+    setOpenSections((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
+  }, []);
+
   const handleCitiesChange = useCallback(
     (newCities) => {
       setSelectedCities(newCities);
@@ -509,9 +577,14 @@ function DesktopFilters({
   ]);
 
   return (
-    <>
-      <div className="filter-card">
-        <p className="filter-title">Тип оголошення</p>
+    <div className="desktop-filters-panel">
+      <FilterSection
+        sectionKey="listingType"
+        title="Тип оголошення"
+        defaultOpen={true}
+        openSections={openSections}
+        toggleSection={toggleSection}
+      >
         <div className="toggle-group">
           <button
             className={`toggle-btn ${listingType === "vacancy" ? "active" : ""}`}
@@ -526,102 +599,149 @@ function DesktopFilters({
             Резюме
           </button>
         </div>
-      </div>
+      </FilterSection>
 
-      <div className="filter-card">
-        <p className="filter-title">Місто</p>
+      <FilterSection
+        sectionKey="cities"
+        title="Місто"
+        count={selectedCities.length}
+        defaultOpen={true}
+        openSections={openSections}
+        toggleSection={toggleSection}
+      >
         <CheckboxGroup
           items={citiesData}
           selected={selectedCities}
           onChange={handleCitiesChange}
           isLoading={isLoadingCounts}
         />
-      </div>
+      </FilterSection>
 
       {listingType === "vacancy" && (
         <>
-          <div className="filter-card">
-            <p className="filter-title">Галузь</p>
+          <FilterSection
+            sectionKey="industries"
+            title="Галузь"
+            count={selectedIndustries.length}
+            defaultOpen={true}
+            openSections={openSections}
+            toggleSection={toggleSection}
+          >
             <CheckboxGroup
               items={industriesData}
               selected={selectedIndustries}
               onChange={handleIndustriesChange}
               isLoading={isLoadingCounts}
             />
-          </div>
+          </FilterSection>
 
-          <div className="filter-card">
-            <p className="filter-title">Тип роботодавця</p>
+          <FilterSection
+            sectionKey="workType"
+            title="Тип роботодавця"
+            count={selectedWorkType.length}
+            openSections={openSections}
+            toggleSection={toggleSection}
+          >
             <CheckboxGroup
               items={workTypeData}
               selected={selectedWorkType}
               onChange={handleWorkTypeChange}
               isLoading={isLoadingCounts}
             />
-          </div>
+          </FilterSection>
 
-          <div className="filter-card">
-            <p className="filter-title">Тип контракту</p>
+          <FilterSection
+            sectionKey="contracts"
+            title="Тип контракту"
+            count={selectedContracts.length}
+            openSections={openSections}
+            toggleSection={toggleSection}
+          >
             <CheckboxGroup
               items={contractsData}
               selected={selectedContracts}
               onChange={handleContractsChange}
               isLoading={isLoadingCounts}
             />
-          </div>
+          </FilterSection>
 
-          <div className="filter-card">
-            <p className="filter-title">Житло</p>
+          <FilterSection
+            sectionKey="housing"
+            title="Житло"
+            count={selectedHousing.length}
+            openSections={openSections}
+            toggleSection={toggleSection}
+          >
             <CheckboxGroup
               items={housingData}
               selected={selectedHousing}
               onChange={handleHousingChange}
               isLoading={isLoadingCounts}
             />
-          </div>
+          </FilterSection>
 
-          <div className="filter-card">
-            <p className="filter-title">Віддалена робота</p>
+          <FilterSection
+            sectionKey="remote"
+            title="Віддалена робота"
+            count={remoteWork !== null ? 1 : 0}
+            openSections={openSections}
+            toggleSection={toggleSection}
+          >
             <ToggleSwitch
               label="Можливість працювати віддалено"
               value={remoteWork}
               onChange={handleRemoteChange}
               onReset={handleRemoteReset}
             />
-          </div>
+          </FilterSection>
         </>
       )}
 
-      <div className="filter-card">
-        <p className="filter-title">Тип зайнятості</p>
+      <FilterSection
+        sectionKey="employment"
+        title="Тип зайнятості"
+        count={selectedEmployment.length}
+        openSections={openSections}
+        toggleSection={toggleSection}
+      >
         <CheckboxGroup
           items={employmentData}
           selected={selectedEmployment}
           onChange={handleEmploymentChange}
           isLoading={isLoadingCounts}
         />
-      </div>
+      </FilterSection>
 
-      <div className="filter-card">
-        <p className="filter-title">Досвід роботи</p>
+      <FilterSection
+        sectionKey="experience"
+        title="Досвід роботи"
+        count={selectedExperience.length}
+        openSections={openSections}
+        toggleSection={toggleSection}
+      >
         <CheckboxGroup
           items={experienceData}
           selected={selectedExperience}
           onChange={handleExperienceChange}
           isLoading={isLoadingCounts}
         />
-      </div>
+      </FilterSection>
 
-      <div className="filter-card">
-        <p className="filter-title">Мова</p>
+      <FilterSection
+        sectionKey="languages"
+        title="Мова"
+        count={selectedLanguages.length}
+        openSections={openSections}
+        toggleSection={toggleSection}
+      >
         <CheckboxGroup
           items={languagesData}
           selected={selectedLanguages}
           onChange={handleLanguagesChange}
           isLoading={isLoadingCounts}
         />
-      </div>
-    </>
+      </FilterSection>
+    </div>
   );
 }
 
