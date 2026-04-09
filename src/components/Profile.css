@@ -1611,6 +1611,24 @@ input:checked + .profile-toggle-slider:before {
     margin-top: 40px;
   }
 
+  .profile-name-row {
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+}
+
+.profile-badges-row {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.profile-info-section-left {
+  min-width: 0;
+}
+
+.profile-name {
+  white-space: nowrap;
+}
+
   .profile-hero-left {
   min-width: 0;
 }
