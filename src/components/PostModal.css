@@ -5,8 +5,8 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(6px);
   z-index: 1100;
   display: flex;
   align-items: center;
@@ -169,11 +169,16 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 24px;
+  padding: 18px 22px;
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
-  background: var(--bg-card);
-  z-index: 5;
+
+  position: sticky;
+  top: 0;
+  z-index: 10;
+
+  backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.75);
 }
 
 .post-modal-form-header h2 {
@@ -187,8 +192,8 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  background: none;
-  border: none;
+  background: rgba(29, 158, 117, 0.08);
+  border: 1px solid rgba(29, 158, 117, 0.18);
   font-size: 14px;
   color: var(--green);
   cursor: pointer;
@@ -200,7 +205,7 @@
 }
 
 .post-modal-back:hover {
-  background: var(--green-light);
+  background: rgba(29, 158, 117, 0.14);
 }
 
 .post-modal-close-form {
@@ -258,6 +263,16 @@
   flex: 1;
 }
 
+.post-form-section {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 /* Прибираємо скрол для тіла форми */
 .post-modal-form-body::-webkit-scrollbar {
   width: 0;
@@ -289,19 +304,14 @@
 .post-form-group input,
 .post-form-group textarea,
 .post-form-group select {
-  padding: 12px 14px;
+  padding: 13px 15px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 16px;
   font-size: 14px;
   font-family: inherit;
-  background: var(--bg);
+  background: linear-gradient(180deg, #ffffff, #fafafa);
   color: var(--text-primary);
   transition: all 0.2s ease;
-}
-
-/* Забороняємо зміну розміру textarea */
-.post-form-group textarea {
-  resize: none;
 }
 
 .post-form-group input:focus,
@@ -309,7 +319,14 @@
 .post-form-group select:focus {
   outline: none;
   border-color: var(--green);
-  box-shadow: 0 0 0 3px rgba(29, 158, 117, 0.1);
+  box-shadow:
+    0 0 0 4px rgba(29, 158, 117, 0.12),
+    0 6px 16px rgba(29, 158, 117, 0.08);
+}
+
+/* Забороняємо зміну розміру textarea */
+.post-form-group textarea {
+  resize: none;
 }
 
 .post-input-icon {
@@ -547,25 +564,27 @@
 
 .post-submit-btn {
   width: 100%;
-  padding: 12px;
-  border-radius: 40px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  font-family: inherit;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+  padding: 13px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 700;
+
   background: linear-gradient(135deg, var(--green), var(--green-dark));
-  border: none;
+  border: 1px solid rgba(29, 158, 117, 0.2);
   color: white;
+
+  box-shadow:
+    0 10px 24px rgba(29, 158, 117, 0.25),
+    inset 0 1px 0 rgba(255,255,255,0.2);
+
+  transition: all 0.2s ease;
 }
 
 .post-submit-btn:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(29, 158, 117, 0.3);
+  transform: translateY(-1px);
+  box-shadow:
+    0 14px 28px rgba(29, 158, 117, 0.3),
+    inset 0 1px 0 rgba(255,255,255,0.2);
 }
 
 .post-submit-btn:disabled {
