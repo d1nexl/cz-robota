@@ -250,6 +250,14 @@ function PostModal({ isOpen, onClose, onSuccess }) {
       }
     }
 
+    const salaryValue = formData.salary.trim();
+    const salaryPattern = /^\d+([\-–—]\d+)?$/;
+
+    if (!salaryPattern.test(salaryValue)) {
+      newErrors.salary =
+        "Вкажіть зарплату як число або діапазон, наприклад 150 або 150-170";
+    }
+
     if (formData.contacts.length === 0) {
       newErrors.contacts = "Додайте хоча б один спосіб зв'язку";
     }
@@ -400,11 +408,18 @@ function PostModal({ isOpen, onClose, onSuccess }) {
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
-    console.log(`Input changed: ${name} = ${value}`);
+
+    let nextValue = type === "checkbox" ? checked : value;
+
+    if (name === "salary") {
+      nextValue = value.replace(/[^\d\s\-–—]/g, "").replace(/\s+/g, "");
+    }
+
     setFormData((prev) => ({
       ...prev,
-      [name]: type === "checkbox" ? checked : value,
+      [name]: nextValue,
     }));
+
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: "" }));
     }
@@ -676,6 +691,11 @@ function PostModal({ isOpen, onClose, onSuccess }) {
             <div className="post-modal-form-body">
               {/* 1. ОСНОВНЕ */}
               <div className="post-form-section">
+                <div className="post-section-title">
+                  <Briefcase size={14} />
+                  Основне
+                </div>
+
                 <div className="post-form-group">
                   <label>
                     {postType === "job" ? "Назва вакансії" : "Бажана посада"}
@@ -707,6 +727,11 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                     <input
                       type="text"
                       name="company"
+                      placeholder={
+                        postType === "job"
+                          ? "Введіть назву компанії"
+                          : "Введіть ваше ім'я"
+                      }
                       value={formData.company}
                       onChange={handleInputChange}
                       required
@@ -721,6 +746,7 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                     <input
                       type="text"
                       name="city"
+                      placeholder="Наприклад: Praha, Brno, Ostrava..."
                       value={formData.city}
                       onChange={handleInputChange}
                       required
@@ -729,15 +755,25 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                 </div>
               </div>
 
-              {/* 2. ЗАРПЛАТА */}
+              {/* 2. ЗАРПЛАТА І ГРАФІК */}
               <div className="post-form-section">
+                <div className="post-section-title">
+                  <DollarSign size={14} />
+                  Зарплата і графік
+                </div>
+
                 <div className="post-form-row">
                   <div className="post-form-group">
                     <label>Зарплата</label>
                     <div className="post-salary-wrapper">
                       <input
-                        type="number"
+                        type="text"
                         name="salary"
+                        placeholder={
+                          formData.salaryPeriod === "hour"
+                            ? "Наприклад: 150 або 150-170"
+                            : "Наприклад: 35000 або 35000-42000"
+                        }
                         value={formData.salary}
                         onChange={handleInputChange}
                         required
@@ -751,6 +787,11 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                         <option value="month">Kč/міс</option>
                       </select>
                     </div>
+                    {errors.salary && (
+                      <div className="post-form-error-small">
+                        {errors.salary}
+                      </div>
+                    )}
                   </div>
 
                   <div className="post-form-group">
@@ -775,19 +816,34 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                 </div>
               </div>
 
-              {/* 3. ФІЛЬТРИ */}
+              {/* 3. ДЕТАЛІ */}
               <div className="post-form-section">
+                <div className="post-section-title">
+                  <Shield size={14} />
+                  Деталі
+                </div>
+
                 {postType === "job" && renderJobFilters()}
                 {postType === "resume" && renderResumeFilters()}
               </div>
 
               {/* 4. ОПИС */}
               <div className="post-form-section">
+                <div className="post-section-title">
+                  <HelpCircle size={14} />
+                  Опис
+                </div>
+
                 <div className="post-form-group">
                   <label>Опис</label>
                   <textarea
                     name="description"
                     rows="4"
+                    placeholder={
+                      postType === "job"
+                        ? "Опишіть обов'язки, вимоги до кандидата, умови роботи..."
+                        : "Розкажіть про себе, свій досвід, навички..."
+                    }
                     value={formData.description}
                     onChange={handleInputChange}
                     required
@@ -797,15 +853,29 @@ function PostModal({ isOpen, onClose, onSuccess }) {
 
               {/* 5. ТЕГИ */}
               <div className="post-form-section">
+                <div className="post-section-title">
+                  <Check size={14} />
+                  Теги і навички
+                </div>
+
                 <div className="post-form-group">
                   <label>Теги</label>
                   <div className="post-tags-input">
                     <input
                       type="text"
+                      placeholder="Наприклад: водійські права, англійська мова..."
                       value={customTag}
                       onChange={(e) => setCustomTag(e.target.value)}
+                      onKeyDown={(e) =>
+                        e.key === "Enter" &&
+                        (e.preventDefault(), handleAddTag())
+                      }
                     />
-                    <button type="button" onClick={handleAddTag}>
+                    <button
+                      type="button"
+                      onClick={handleAddTag}
+                      className="post-tags-add-btn"
+                    >
                       + Додати
                     </button>
                   </div>
@@ -814,16 +884,26 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                     {formData.tags.map((tag) => (
                       <span key={tag} className="post-tag">
                         {tag}
-                        <button onClick={() => handleRemoveTag(tag)}>×</button>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveTag(tag)}
+                        >
+                          ×
+                        </button>
                       </span>
                     ))}
                   </div>
                 </div>
               </div>
 
-              {/* 6. REMOTE */}
+              {/* 6. ВІДДАЛЕНА РОБОТА */}
               {postType === "job" && (
                 <div className="post-form-section">
+                  <div className="post-section-title">
+                    <Globe size={14} />
+                    Формат роботи
+                  </div>
+
                   <div className="post-form-row-checkbox">
                     <label className="post-checkbox-label">
                       <input
@@ -841,47 +921,102 @@ function PostModal({ isOpen, onClose, onSuccess }) {
 
               {/* 7. КОНТАКТИ */}
               <div className="post-form-section">
+                <div className="post-section-title">
+                  <Phone size={14} />
+                  Контакти
+                </div>
+
                 <div className="post-form-group">
-                  <label>Контакти *</label>
+                  <label>Контакти для зв'язку *</label>
 
-                  <div className="post-contacts-row">
-                    <select
-                      value={newContact.type}
-                      onChange={(e) =>
-                        setNewContact({ ...newContact, type: e.target.value })
-                      }
-                    >
-                      {CONTACT_TYPES.map((type) => (
-                        <option key={type.id} value={type.id}>
-                          {type.label}
-                        </option>
-                      ))}
-                    </select>
+                  <div className="post-contacts-input">
+                    <div className="post-contacts-row">
+                      <div className="post-select-wrapper post-contact-select-wrap">
+                        <select
+                          value={newContact.type}
+                          onChange={(e) =>
+                            setNewContact({
+                              ...newContact,
+                              type: e.target.value,
+                            })
+                          }
+                          className="post-contact-type-select"
+                        >
+                          {CONTACT_TYPES.map((type) => (
+                            <option key={type.id} value={type.id}>
+                              {type.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
 
-                    <input
-                      value={newContact.value}
-                      onChange={(e) =>
-                        setNewContact({ ...newContact, value: e.target.value })
-                      }
-                    />
+                      <input
+                        type="text"
+                        placeholder={
+                          newContact.type === "email"
+                            ? "example@email.com"
+                            : "+420 XXX XXX XXX"
+                        }
+                        value={newContact.value}
+                        onChange={(e) =>
+                          setNewContact({
+                            ...newContact,
+                            value: e.target.value,
+                          })
+                        }
+                        onKeyDown={(e) =>
+                          e.key === "Enter" &&
+                          (e.preventDefault(), handleAddContact())
+                        }
+                        className="post-contact-value-input"
+                      />
 
-                    <button type="button" onClick={handleAddContact}>
-                      Додати
-                    </button>
+                      <button
+                        type="button"
+                        onClick={handleAddContact}
+                        className="post-add-contact-btn"
+                      >
+                        + Додати
+                      </button>
+                    </div>
                   </div>
 
                   {formData.contacts.length > 0 && (
                     <div className="post-contacts-list">
-                      {formData.contacts.map((c, i) => (
-                        <span key={i} className="post-contact-item">
-                          {c.value}
-                          <button onClick={() => handleRemoveContact(i)}>
-                            ×
-                          </button>
-                        </span>
-                      ))}
+                      {formData.contacts.map((contact, index) => {
+                        const ContactIcon =
+                          CONTACT_TYPES.find((t) => t.id === contact.type)
+                            ?.icon || Phone;
+                        const contactLabel =
+                          CONTACT_TYPES.find((t) => t.id === contact.type)
+                            ?.label || contact.type;
+
+                        return (
+                          <span key={index} className="post-contact-item">
+                            <ContactIcon size={14} />
+                            <span>{contact.value}</span>
+                            <span className="post-contact-label">
+                              ({contactLabel})
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveContact(index)}
+                            >
+                              ×
+                            </button>
+                          </span>
+                        );
+                      })}
                     </div>
                   )}
+
+                  {errors.contacts && (
+                    <div className="post-form-error">{errors.contacts}</div>
+                  )}
+
+                  <div className="post-contacts-hint">
+                    * Додайте хоча б один спосіб зв&apos;язку
+                  </div>
                 </div>
               </div>
             </div>

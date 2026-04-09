@@ -273,6 +273,25 @@
   gap: 14px;
 }
 
+.post-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.post-section-title svg {
+  width: 14px;
+  height: 14px;
+  color: var(--green);
+  flex-shrink: 0;
+}
+
 /* Прибираємо скрол для тіла форми */
 .post-modal-form-body::-webkit-scrollbar {
   width: 0;
@@ -604,6 +623,74 @@ select.error {
   background-color: #fee2e2;
 }
 
+.post-select-wrapper::after,
+.post-contact-select-wrap::after {
+  content: "";
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-right: 1.8px solid var(--text-muted);
+  border-bottom: 1.8px solid var(--text-muted);
+  transform: translateY(-60%) rotate(45deg);
+  pointer-events: none;
+  z-index: 3;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.post-select-wrapper:focus-within::after,
+.post-contact-select-wrap:focus-within::after {
+  border-color: var(--green);
+  transform: translateY(-40%) rotate(45deg);
+}
+
+.post-tags-add-btn,
+.post-add-contact-btn {
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(29, 158, 117, 0.18);
+  background: linear-gradient(135deg, var(--green), var(--green-dark));
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.22s ease,
+    opacity 0.22s ease;
+  box-shadow: 0 8px 18px rgba(29, 158, 117, 0.22);
+  white-space: nowrap;
+}
+
+.post-tags-add-btn:hover,
+.post-add-contact-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px rgba(29, 158, 117, 0.28);
+}
+
+.post-tags-add-btn:active,
+.post-add-contact-btn:active {
+  transform: translateY(0);
+}
+
+.post-contact-type-select {
+  min-height: 48px;
+  padding-left: 14px;
+  padding-right: 42px;
+  border-radius: 16px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: linear-gradient(180deg, #ffffff, #fafafa);
+}
+
+.post-contact-value-input {
+  min-height: 48px;
+  border-radius: 16px;
+}
+
 /* Адаптив */
 @media (max-width: 600px) {
   .post-modal {
@@ -851,58 +938,6 @@ select.error {
   font-size: 13px;
   color: #dc2626;
   text-align: center;
-}
-
-.post-contacts-input {
-  margin-bottom: 12px;
-}
-
-.post-contacts-row {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.post-contact-type-select {
-  flex: 1;
-  min-width: 120px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  font-size: 14px;
-  font-family: inherit;
-  background: var(--bg);
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.post-contact-value-input {
-  flex: 2;
-  min-width: 180px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  font-size: 14px;
-  font-family: inherit;
-  background: var(--bg);
-  color: var(--text-primary);
-}
-
-.post-add-contact-btn {
-  padding: 10px 16px;
-  border-radius: 14px;
-  border: none;
-  background: linear-gradient(135deg, var(--green), var(--green-dark));
-  color: white;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.post-add-contact-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(29, 158, 117, 0.25);
 }
 
 .post-contacts-list {
