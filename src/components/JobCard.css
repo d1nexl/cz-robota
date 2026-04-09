@@ -1,8 +1,10 @@
 .job-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  padding: 1.05rem 1.15rem;
+  background:
+    radial-gradient(circle at top right, rgba(29, 158, 117, 0.05), transparent 28%),
+    var(--bg-card);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 22px;
+  padding: 1.1rem 1.2rem;
   margin-bottom: 1rem;
   transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
@@ -11,7 +13,9 @@
   transform: translateY(20px);
   animation: cardFadeIn 0.5s cubic-bezier(0.2, 0.9, 0.4, 1.1) forwards;
   border-left: 3px solid var(--green);
-  box-shadow: inset 4px 0 0 rgba(29, 158, 117, 0.08);
+  box-shadow:
+    0 8px 24px rgba(15, 23, 42, 0.04),
+    inset 4px 0 0 rgba(29, 158, 117, 0.08);
 }
 
 @keyframes cardFadeIn {
@@ -22,9 +26,13 @@
 }
 
 .job-card--vip {
-  background: linear-gradient(135deg, var(--bg-card) 0%, #fffaf5 100%);
-  border: 1px solid rgba(239, 159, 39, 0.3);
-  box-shadow: 0 4px 15px rgba(239, 159, 39, 0.08);
+  background:
+    radial-gradient(circle at top right, rgba(239, 159, 39, 0.10), transparent 34%),
+    linear-gradient(135deg, var(--bg-card) 0%, #fffaf5 100%);
+  border: 1px solid rgba(239, 159, 39, 0.30);
+  box-shadow:
+    0 10px 28px rgba(239, 159, 39, 0.10),
+    inset 0 1px 0 rgba(255,255,255,0.4);
 }
 
 .job-card--vip::before {
@@ -54,10 +62,11 @@
 }
 
 .job-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 
-    0 20px 35px -12px rgba(0, 0, 0, 0.15),
-    inset 4px 0 0 rgba(29, 158, 117, 0.12);
+  transform: translateY(-5px);
+  box-shadow:
+    0 18px 40px rgba(15, 23, 42, 0.10),
+    inset 4px 0 0 rgba(29, 158, 117, 0.14);
+  border-color: rgba(29, 158, 117, 0.14);
 }
 
 .job-card:hover .job-title {
@@ -65,7 +74,9 @@
 }
 
 .job-card--vip:hover {
-  box-shadow: 0 20px 35px -12px rgba(239, 159, 39, 0.2);
+  box-shadow:
+    0 18px 38px rgba(239, 159, 39, 0.18),
+    inset 0 1px 0 rgba(255,255,255,0.45);
 }
 
 .job-card-top {
@@ -88,12 +99,12 @@
 }
 
 .job-title {
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 19px;
+  font-weight: 800;
   color: var(--text-primary);
   margin: 0;
-  line-height: 1.32;
-  letter-spacing: -0.2px;
+  line-height: 1.28;
+  letter-spacing: -0.25px;
   min-width: 0;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -118,6 +129,7 @@
   margin-bottom: 12px;
   font-size: 13px;
   color: var(--text-secondary);
+  opacity: 0.95;
 }
 
 .job-company {
@@ -138,16 +150,16 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
 .tag {
   font-size: 11px;
-  font-weight: 500;
-  padding: 4px 12px;
-  border-radius: 30px;
-  background: var(--bg);
-  border: 1px solid var(--border);
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  border: 1px solid rgba(15, 23, 42, 0.07);
   color: var(--text-secondary);
   white-space: nowrap;
   transition: all 0.2s ease;
@@ -162,9 +174,9 @@
 }
 
 .tag--green {
-  background: linear-gradient(135deg, var(--green-light), #d4f5e8);
+  background: linear-gradient(135deg, rgba(29, 158, 117, 0.14), rgba(29, 158, 117, 0.08));
   color: var(--green-dark);
-  border-color: var(--green-border);
+  border-color: rgba(29, 158, 117, 0.18);
 }
 
 .tag--amber {
@@ -192,12 +204,12 @@
 .salary-wrapper {
   display: flex;
   align-items: center;
-  gap: 6px;
-  background: linear-gradient(135deg, var(--green-light), #eef8f3);
-  padding: 7px 14px;
-  border-radius: 40px;
-  border: 1px solid rgba(29, 158, 117, 0.08);
-  box-shadow: 0 3px 10px rgba(29, 158, 117, 0.10);
+  gap: 7px;
+  background: linear-gradient(135deg, rgba(29, 158, 117, 0.14), rgba(29, 158, 117, 0.06));
+  padding: 8px 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(29, 158, 117, 0.12);
+  box-shadow: 0 6px 18px rgba(29, 158, 117, 0.10);
   margin-right: 52px;
 }
 
@@ -206,10 +218,11 @@
 }
 
 .job-salary {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 800;
   color: var(--green);
   white-space: nowrap;
+  letter-spacing: -0.2px;
 }
 
 .date-badge {
@@ -217,23 +230,22 @@
   align-items: center;
   gap: 6px;
   font-size: 11px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 20px;
-
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
   background: rgba(29, 158, 117, 0.08);
   color: var(--green);
-
   border: 1px solid rgba(29, 158, 117, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.35);
 }
 
 .job-card-bottom {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
 }
 
 .job-meta {
@@ -246,12 +258,14 @@
 .meta-item {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   font-size: 12px;
+  font-weight: 600;
   color: var(--text-muted);
-  background: var(--bg);
-  padding: 4px 10px;
-  border-radius: 30px;
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.06);
   transition: all 0.2s ease;
 }
 
@@ -264,13 +278,13 @@
 .job-details-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   font-size: 13px;
-  font-weight: 500;
-  padding: 8px 16px;
-  border-radius: 40px;
-  border: 1px solid var(--border);
-  background: var(--bg);
+  font-weight: 700;
+  padding: 9px 17px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
   color: var(--text-primary);
   font-family: inherit;
   cursor: pointer;
@@ -337,15 +351,16 @@
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  font-weight: 600;
-  padding: 8px 16px;
-  border-radius: 40px;
+  font-weight: 700;
+  padding: 9px 17px;
+  border-radius: 999px;
   border: none;
   background: linear-gradient(135deg, var(--green), var(--green-dark));
   color: white;
   font-family: inherit;
   cursor: pointer;
   transition: all 0.3s ease;
+  box-shadow: 0 10px 24px rgba(29, 158, 117, 0.20);
 }
 
 .btn-contacts:hover {
@@ -365,8 +380,8 @@
 
 .contacts-section {
   margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--border);
+  padding: 1rem 0 0;
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
   animation: slideDown 0.3s ease;
 }
 
@@ -398,18 +413,19 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+  margin-top: 2px;
 }
 
 .contact-item {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px;
-  border-radius: 40px;
-  border: 1px solid var(--border);
-  background: var(--bg);
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
   font-family: inherit;
