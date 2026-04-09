@@ -1,80 +1,95 @@
-import { useState, useEffect, useCallback } from 'react'
-import { BrowserRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom'
-import Header from './components/Header'
-import AdminPanel from './components/Admin/AdminPanel'
-import Hero from './components/Hero'
-import Filters from './components/Filters'
-import JobList from './components/JobList'
-import JobDetail from './components/JobDetail'
-import ResumeList from './components/ResumeList'
-import ResumeDetail from '../src/components/ResumeDetail'
-import SavedJobs from './components/SavedJobs'
-import LoginModal from './components/Auth/LoginModal'
-import RegisterModal from './components/Auth/RegisterModal'
-import FAQ from './components/FAQ'
-import PostModal from './components/PostModal'
-import Profile from './components/Profile'
-import { DebugPanel } from './components/DebugPanel'
-import SupportPage from './components/SupportPage'  // ✅ ДОДАНО
-import EmployerApplications from '../src/components/EmployerApplications'
-import LegalPages from './components/LegalPages'
-import SettingsModal from './components/SettingsModal'
-import { supabase } from './lib/supabase'
-import RoleSelectionModal from './components/Auth/RoleSelectionModal'
-import { SavedJobsProvider } from '../src/components/contexts/SavedJobsContext'
-import { AuthProvider, useAuth } from '../src/components/contexts/AuthContext'
-import { JobsProvider } from '../src/components/contexts/JobsContext'
-import { ResumesProvider } from '../src/components/contexts/ResumesContext'
-import { ToastProvider, useToast } from './components/ToastContainer'
-import './App.css'
+import { useState, useEffect, useCallback } from "react";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
+import Header from "./components/Header";
+import AdminPanel from "./components/Admin/AdminPanel";
+import Hero from "./components/Hero";
+import Filters from "./components/Filters";
+import JobList from "./components/JobList";
+import JobDetail from "./components/JobDetail";
+import ResumeList from "./components/ResumeList";
+import ResumeDetail from "../src/components/ResumeDetail";
+import SavedJobs from "./components/SavedJobs";
+import LoginModal from "./components/Auth/LoginModal";
+import RegisterModal from "./components/Auth/RegisterModal";
+import FAQ from "./components/FAQ";
+import PostModal from "./components/PostModal";
+import Profile from "./components/Profile";
+import { DebugPanel } from "./components/DebugPanel";
+import SupportPage from "./components/SupportPage"; // ✅ ДОДАНО
+import EmployerApplications from "../src/components/EmployerApplications";
+import LegalPages from "./components/LegalPages";
+import SettingsModal from "./components/SettingsModal";
+import { supabase } from "./lib/supabase";
+import RoleSelectionModal from "./components/Auth/RoleSelectionModal";
+import { SavedJobsProvider } from "../src/components/contexts/SavedJobsContext";
+import { AuthProvider, useAuth } from "../src/components/contexts/AuthContext";
+import { JobsProvider } from "../src/components/contexts/JobsContext";
+import { ResumesProvider } from "../src/components/contexts/ResumesContext";
+import { ToastProvider, useToast } from "./components/ToastContainer";
+import "./App.css";
 
 // Компонент завантаження
 function LoadingScreen() {
   return (
-    <div style={{
-      display: 'flex',
-      flexDirection: 'column',
-      justifyContent: 'center',
-      alignItems: 'center',
-      height: '100vh',
-      background: '#ffffff',
-      position: 'fixed',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      zIndex: 9999
-    }}>
-      <div style={{
-        width: '56px',
-        height: '56px',
-        borderRadius: '50%',
-        background: 'conic-gradient(from 0deg, #4f46e5, #7c3aed, #c026d3, #4f46e5)',
-        animation: 'rotate 1s linear infinite',
-        marginBottom: '24px',
-        position: 'relative'
-      }}>
-        <div style={{
-          position: 'absolute',
-          top: '4px',
-          left: '4px',
-          right: '4px',
-          bottom: '4px',
-          background: '#fff',
-          borderRadius: '50%'
-        }} />
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+        alignItems: "center",
+        height: "100vh",
+        background: "#ffffff",
+        position: "fixed",
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        zIndex: 9999,
+      }}
+    >
+      <div
+        style={{
+          width: "56px",
+          height: "56px",
+          borderRadius: "50%",
+          background:
+            "conic-gradient(from 0deg, #4f46e5, #7c3aed, #c026d3, #4f46e5)",
+          animation: "rotate 1s linear infinite",
+          marginBottom: "24px",
+          position: "relative",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            top: "4px",
+            left: "4px",
+            right: "4px",
+            bottom: "4px",
+            background: "#fff",
+            borderRadius: "50%",
+          }}
+        />
       </div>
-      
-      <div style={{
-        color: '#4f46e5',
-        fontSize: '16px',
-        fontWeight: '500',
-        fontFamily: 'system-ui, -apple-system, sans-serif',
-        animation: 'pulse 1.5s ease-in-out infinite'
-      }}>
+
+      <div
+        style={{
+          color: "#4f46e5",
+          fontSize: "16px",
+          fontWeight: "500",
+          fontFamily: "system-ui, -apple-system, sans-serif",
+          animation: "pulse 1.5s ease-in-out infinite",
+        }}
+      >
         Завантаження
       </div>
-      
+
       <style>{`
         @keyframes rotate {
           0% { transform: rotate(0deg); }
@@ -87,13 +102,13 @@ function LoadingScreen() {
         }
       `}</style>
     </div>
-  )
+  );
 }
 
 // Основний компонент з контентом (рендериться тільки коли isLoading = false)
 function AppContent() {
-  const navigate = useNavigate()
-  const location = useLocation()
+  const navigate = useNavigate();
+  const location = useLocation();
   const {
     user,
     setIsLoginOpen,
@@ -104,12 +119,12 @@ function AppContent() {
     getUserRole,
     setShowEmailConfirmationMessage,
     currentUser,
-  } = useAuth()
+  } = useAuth();
 
-  const { showToast } = useToast()
-  const [listingType, setListingType] = useState('vacancy')
-  const [searchQuery, setSearchQuery] = useState('')
-  const [resetTrigger, setResetTrigger] = useState(0)
+  const { showToast } = useToast();
+  const [listingType, setListingType] = useState("vacancy");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [resetTrigger, setResetTrigger] = useState(0);
   const [filters, setFilters] = useState({
     cities: [],
     industries: [],
@@ -119,152 +134,169 @@ function AppContent() {
     employment: [],
     experience: [],
     housing: [],
-    remote: null
-  })
-  const [isAdmin, setIsAdmin] = useState(false)
-  const [isPostModalOpen, setIsPostModalOpen] = useState(false)
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
-const [profileData, setProfileData] = useState(null)
+    remote: null,
+  });
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [isPostModalOpen, setIsPostModalOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [profileData, setProfileData] = useState(null);
 
- useEffect(() => {
+  useEffect(() => {
     if (isSettingsOpen && (currentUser?.id || user?.id)) {
       const fetchProfile = async () => {
-        const targetUserId = currentUser?.id || user?.id
+        const targetUserId = currentUser?.id || user?.id;
         try {
           const { data, error } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', targetUserId)
-            .single()
-          
+            .from("profiles")
+            .select("*")
+            .eq("id", targetUserId)
+            .single();
+
           if (!error && data) {
-            console.log('🔄 Loaded fresh profile for settings:', data)
-            setProfileData(data)
+            console.log("🔄 Loaded fresh profile for settings:", data);
+            setProfileData(data);
           }
         } catch (err) {
-          console.error('Failed to load profile:', err)
+          console.error("Failed to load profile:", err);
         }
-      }
-      fetchProfile()
+      };
+      fetchProfile();
     }
-  }, [isSettingsOpen, currentUser?.id, user?.id])
-
-
+  }, [isSettingsOpen, currentUser?.id, user?.id]);
 
   // Завантажуємо профіль при завантаженні сторінки
   useEffect(() => {
     const fetchProfile = async () => {
-      const targetUserId = currentUser?.id || user?.id
+      const targetUserId = currentUser?.id || user?.id;
       if (targetUserId) {
         try {
           const { data, error } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', targetUserId)
-            .single()
-          
+            .from("profiles")
+            .select("*")
+            .eq("id", targetUserId)
+            .single();
+
           if (!error && data) {
-            setProfileData(data)
+            setProfileData(data);
           }
         } catch (err) {
-          console.error('Error fetching profile:', err)
+          console.error("Error fetching profile:", err);
         }
       }
-    }
-    fetchProfile()
-  }, [currentUser?.id, user?.id])
+    };
+    fetchProfile();
+  }, [currentUser?.id, user?.id]);
 
   useEffect(() => {
-  const checkAdmin = async () => {
-    console.log('🔍 Checking admin for user:', user?.id)
-    if (user?.id) {
-      try {
-        const { data, error } = await supabase
-          .from('admins')
-          .select('user_id')
-          .eq('user_id', user.id)
-          .single()
-        console.log('🔍 Admin check result:', data, error)
-        setIsAdmin(!!data)
-      } catch (err) {
-        console.error('Admin check error:', err)
-        setIsAdmin(false)
+    const checkAdmin = async () => {
+      console.log("🔍 Checking admin for user:", user?.id);
+      if (user?.id) {
+        try {
+          const { data, error } = await supabase
+            .from("admins")
+            .select("user_id")
+            .eq("user_id", user.id)
+            .single();
+          console.log("🔍 Admin check result:", data, error);
+          setIsAdmin(!!data);
+        } catch (err) {
+          console.error("Admin check error:", err);
+          setIsAdmin(false);
+        }
+      } else {
+        console.log("🔍 No user, setting isAdmin false");
+        setIsAdmin(false);
       }
-    } else {
-      console.log('🔍 No user, setting isAdmin false')
-      setIsAdmin(false)
-    }
-  }
-  checkAdmin()
-}, [user?.id])
-
+    };
+    checkAdmin();
+  }, [user?.id]);
 
   // Обробка підтвердження email
   useEffect(() => {
     const handleEmailConfirmation = async () => {
-      const hashParams = new URLSearchParams(window.location.hash.substring(1))
-      const accessToken = hashParams.get('access_token')
-      const refreshToken = hashParams.get('refresh_token')
-      const type = hashParams.get('type')
+      const hashParams = new URLSearchParams(window.location.hash.substring(1));
+      const accessToken = hashParams.get("access_token");
+      const refreshToken = hashParams.get("refresh_token");
+      const type = hashParams.get("type");
 
-      const searchParams = new URLSearchParams(window.location.search)
-      const code = searchParams.get('code')
+      const searchParams = new URLSearchParams(window.location.search);
+      const code = searchParams.get("code");
 
-      if (accessToken && type === 'email_confirmation') {
+      if (accessToken && type === "email_confirmation") {
         try {
           const { data, error } = await supabase.auth.setSession({
             access_token: accessToken,
-            refresh_token: refreshToken || ''
-          })
-          if (error) throw error
-          window.history.replaceState({}, document.title, window.location.pathname)
-          showToast('✅ Email успішно підтверджено! Тепер ви можете увійти.', 'success', 6000)
-          setShowEmailConfirmationMessage(false)
-          setTimeout(() => setIsLoginOpen(true), 500)
+            refresh_token: refreshToken || "",
+          });
+          if (error) throw error;
+          window.history.replaceState(
+            {},
+            document.title,
+            window.location.pathname,
+          );
+          showToast(
+            "✅ Email успішно підтверджено! Тепер ви можете увійти.",
+            "success",
+            6000,
+          );
+          setShowEmailConfirmationMessage(false);
+          setTimeout(() => setIsLoginOpen(true), 500);
         } catch (error) {
-          showToast('Помилка підтвердження email. Спробуйте знову.', 'error', 5000)
+          showToast(
+            "Помилка підтвердження email. Спробуйте знову.",
+            "error",
+            5000,
+          );
         }
-        return
+        return;
       }
 
       if (code && !accessToken) {
         setTimeout(() => {
-          showToast('✅ Email успішно підтверджено! Тепер ви можете увійти.', 'success', 6000)
-          setShowEmailConfirmationMessage(false)
-          window.history.replaceState({}, document.title, window.location.pathname)
-          setTimeout(() => setIsLoginOpen(true), 300)
-        }, 1000)
+          showToast(
+            "✅ Email успішно підтверджено! Тепер ви можете увійти.",
+            "success",
+            6000,
+          );
+          setShowEmailConfirmationMessage(false);
+          window.history.replaceState(
+            {},
+            document.title,
+            window.location.pathname,
+          );
+          setTimeout(() => setIsLoginOpen(true), 300);
+        }, 1000);
       }
-    }
-    handleEmailConfirmation()
-  }, [setShowEmailConfirmationMessage, setIsLoginOpen, showToast])
+    };
+    handleEmailConfirmation();
+  }, [setShowEmailConfirmationMessage, setIsLoginOpen, showToast]);
 
   // Автоматичне перемикання типу
   useEffect(() => {
-    const userRole = getUserRole()
-    if (userRole === 'employer') {
-      setListingType('resume')
-    } else if (userRole === 'jobseeker') {
-      setListingType('vacancy')
+    const userRole = getUserRole();
+    if (userRole === "employer") {
+      setListingType("resume");
+    } else if (userRole === "jobseeker") {
+      setListingType("vacancy");
     }
-  }, [user, getUserRole])
+  }, [user, getUserRole]);
 
   // Скрол вверх
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'auto' })
-  }, [location.pathname])
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [location.pathname]);
 
   function handleSearch(query) {
-    setSearchQuery(query)
-    navigate('/')
+    setSearchQuery(query);
+    navigate("/");
     if (query.trim()) {
-      showToast(`Пошук: "${query}"`, 'info', 2000)
+      showToast(`Пошук: "${query}"`, "info", 2000);
     }
   }
 
   function handleReset() {
-    setSearchQuery('')
-    setResetTrigger(prev => prev + 1)
+    setSearchQuery("");
+    setResetTrigger((prev) => prev + 1);
     setFilters({
       cities: [],
       industries: [],
@@ -274,88 +306,89 @@ const [profileData, setProfileData] = useState(null)
       employment: [],
       experience: [],
       housing: [],
-      remote: null
-    })
-    showToast('Всі фільтри та пошук скинуто', 'info', 2000)
+      remote: null,
+    });
+    showToast("Всі фільтри та пошук скинуто", "info", 2000);
   }
 
   const handleProfileUpdate = async (updatedData) => {
-  console.log('🔄 handleProfileUpdate called with:', updatedData)
-  
-  // Оновлюємо локальний стан
-  setProfileData(prev => ({ ...prev, ...updatedData }))
-  
-  // Оновлюємо профіль з БД
-  const targetUserId = currentUser?.id || user?.id
-  if (targetUserId) {
-    try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', targetUserId)
-        .single()
-      
-      if (error) {
-        console.error('Error fetching profile:', error)
-      } else if (data) {
-        console.log('✅ Profile refreshed from DB:', data)
-        setProfileData(data)
+    console.log("🔄 handleProfileUpdate called with:", updatedData);
+
+    // Оновлюємо локальний стан
+    setProfileData((prev) => ({ ...prev, ...updatedData }));
+
+    // Оновлюємо профіль з БД
+    const targetUserId = currentUser?.id || user?.id;
+    if (targetUserId) {
+      try {
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("*")
+          .eq("id", targetUserId)
+          .single();
+
+        if (error) {
+          console.error("Error fetching profile:", error);
+        } else if (data) {
+          console.log("✅ Profile refreshed from DB:", data);
+          setProfileData(data);
+        }
+      } catch (err) {
+        console.error("Failed to refresh profile:", err);
       }
-    } catch (err) {
-      console.error('Failed to refresh profile:', err)
     }
-  }
-}
+  };
 
   const handleFilterChange = useCallback((newFilters) => {
-    setFilters(newFilters)
-  }, [])
+    setFilters(newFilters);
+  }, []);
 
-  const hasActiveFilters = Object.values(filters).some(arr =>
-    Array.isArray(arr) ? arr.length > 0 : arr !== null
-  )
+  const hasActiveFilters = Object.values(filters).some((arr) =>
+    Array.isArray(arr) ? arr.length > 0 : arr !== null,
+  );
 
   const handleLogout = () => {
-    logout()
-    showToast('Ви вийшли з акаунту', 'info', 2000)
-    navigate('/')
-  }
+    logout();
+    showToast("Ви вийшли з акаунту", "info", 2000);
+    navigate("/");
+  };
 
   const handlePostSuccess = () => {
-    showToast('Оголошення успішно опубліковано!', 'success', 3000)
-  }
+    showToast("Оголошення успішно опубліковано!", "success", 3000);
+  };
 
   const handleNavigate = (page, link, userId = null) => {
-    if (page === 'profile') {
-    navigate(userId ? `/profile/${userId}` : `/profile/${user?.id}`)
-  } else if (page === 'saved') {
-    navigate('/saved')
-  } else if (page === 'faq') {
-    navigate('/faq')
-  } else if (page === 'home') {
-    navigate('/')
-  } else if (page === 'admin') {
-    navigate('/admin')
-  } else if (page === 'terms') {
-    navigate('/terms')
-  } else if (page === 'privacy') {
-    navigate('/privacy')
-  } else if (page === 'cookies') {
-    navigate('/cookies')
-  } else if (page === 'rules') {
-    navigate('/rules')
-  } else if (page === 'support') {  // ✅ ДОДАНО
-    navigate('/support')
-  }
-}
+    if (page === "profile") {
+      navigate(userId ? `/profile/${userId}` : `/profile/${user?.id}`);
+    } else if (page === "saved") {
+      navigate("/saved");
+    } else if (page === "faq") {
+      navigate("/faq");
+    } else if (page === "home") {
+      navigate("/");
+    } else if (page === "admin") {
+      navigate("/admin");
+    } else if (page === "terms") {
+      navigate("/terms");
+    } else if (page === "privacy") {
+      navigate("/privacy");
+    } else if (page === "cookies") {
+      navigate("/cookies");
+    } else if (page === "rules") {
+      navigate("/rules");
+    } else if (page === "support") {
+      // ✅ ДОДАНО
+      navigate("/support");
+    }
+  };
 
-  const isHomePage = location.pathname === '/'
+  const isHomePage = location.pathname === "/";
 
   return (
     <div className="app">
       <Header
         onNavigate={handleNavigate}
-        currentPage={isHomePage ? 'home' : location.pathname.slice(1)}
+        currentPage={isHomePage ? "home" : location.pathname.slice(1)}
         user={user}
         onLoginClick={() => setIsLoginOpen(true)}
         onRegisterClick={() => setIsRegisterOpen(true)}
@@ -366,53 +399,56 @@ const [profileData, setProfileData] = useState(null)
       />
 
       <Routes>
-        <Route path="/" element={
-          <>
-            <Hero
-              onSearch={handleSearch}
-              onReset={handleReset}
-              hasActiveFilters={hasActiveFilters}
-              onAddListing={() => setIsPostModalOpen(true)}
-            />
-            <main className="main">
-              <Filters
-                listingType={listingType}
-                onListingTypeChange={setListingType}
-                onFilterChange={handleFilterChange}
-                resetTrigger={resetTrigger}
+        <Route
+          path="/"
+          element={
+            <>
+              <Hero
+                onSearch={handleSearch}
+                onReset={handleReset}
+                hasActiveFilters={hasActiveFilters}
+                onAddListing={() => setIsPostModalOpen(true)}
               />
-              {listingType === 'vacancy' ? (
-                <JobList
-                  filters={filters}
-                  searchQuery={searchQuery}
+              <main className="main">
+                <Filters
+                  listingType={listingType}
+                  onListingTypeChange={setListingType}
+                  onFilterChange={handleFilterChange}
+                  resetTrigger={resetTrigger}
                 />
-              ) : (
-                <ResumeList
-                  filters={filters}
-                  searchQuery={searchQuery}
-                />
-              )}
-            </main>
-          </>
-        } />
-
+                {listingType === "vacancy" ? (
+                  <JobList
+                    filters={filters}
+                    searchQuery={searchQuery}
+                    onAddPostClick={() => setIsPostModalOpen(true)}
+                  />
+                ) : (
+                  <ResumeList filters={filters} searchQuery={searchQuery} />
+                )}
+              </main>
+            </>
+          }
+        />
         <Route path="/job/:id" element={<JobDetail />} />
         <Route path="/resume/:id" element={<ResumeDetail />} />
         <Route path="/saved" element={<SavedJobs />} />
         <Route path="/faq" element={<FAQ onNavigate={handleNavigate} />} />
-        <Route path="/support" element={<SupportPage />} />  {/* ✅ ДОДАНО */}
+        <Route path="/support" element={<SupportPage />} /> {/* ✅ ДОДАНО */}
         <Route path="/terms" element={<LegalPages page="terms" />} />
         <Route path="/privacy" element={<LegalPages page="privacy" />} />
         <Route path="/cookies" element={<LegalPages page="cookies" />} />
         <Route path="/rules" element={<LegalPages page="rules" />} />
-        <Route path="/profile/:userId?" element={
-  <Profile 
-    onNavigate={handleNavigate} 
-    onAddPostClick={() => setIsPostModalOpen(true)} 
-    onSettingsClick={() => setIsSettingsOpen(true)}
-    profileData={profileData}
-  /> 
-} />
+        <Route
+          path="/profile/:userId?"
+          element={
+            <Profile
+              onNavigate={handleNavigate}
+              onAddPostClick={() => setIsPostModalOpen(true)}
+              onSettingsClick={() => setIsSettingsOpen(true)}
+              profileData={profileData}
+            />
+          }
+        />
         <Route path="/my-applications" element={<EmployerApplications />} />
         <Route path="/admin" element={<AdminPanel />} />
       </Routes>
@@ -428,10 +464,10 @@ const [profileData, setProfileData] = useState(null)
         isOpen={isRoleModalOpen}
         onClose={() => setIsRoleModalOpen(false)}
         onRoleSelected={(role) => {
-          if (role === 'employer') {
-            setListingType('resume')
+          if (role === "employer") {
+            setListingType("resume");
           } else {
-            setListingType('vacancy')
+            setListingType("vacancy");
           }
         }}
       />
@@ -442,22 +478,22 @@ const [profileData, setProfileData] = useState(null)
         onProfileUpdate={handleProfileUpdate}
       />
     </div>
-  )
+  );
 }
 
 function AppRoutes() {
-  const { isLoading } = useAuth()
+  const { isLoading } = useAuth();
 
   useEffect(() => {
-    console.log('🔄 AppRoutes - isLoading:', isLoading)
-  }, [isLoading])
+    console.log("🔄 AppRoutes - isLoading:", isLoading);
+  }, [isLoading]);
 
   if (isLoading) {
-    console.log('⏳ Showing loading screen...')
-    return <LoadingScreen />
+    console.log("⏳ Showing loading screen...");
+    return <LoadingScreen />;
   }
 
-  return <AppContent />
+  return <AppContent />;
 }
 
 function App() {
@@ -475,7 +511,7 @@ function App() {
         </SavedJobsProvider>
       </AuthProvider>
     </BrowserRouter>
-  )
+  );
 }
 
-export default App
+export default App;

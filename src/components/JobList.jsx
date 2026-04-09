@@ -13,7 +13,7 @@ import { useJobs } from "../components/contexts/JobsContext";
 import { useAuth } from "../components/contexts/AuthContext";
 import "./JobList.css";
 
-function JobList({ listingType, filters, searchQuery = "" }) {
+function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
   const { getUserRole } = useAuth();
   const { jobs } = useJobs();
 
@@ -477,10 +477,7 @@ function JobList({ listingType, filters, searchQuery = "" }) {
             ))}
           </div>
 
-          <button
-            className="btn-add-post"
-            onClick={() => document.querySelector(".post-modal-open")?.click()}
-          >
+          <button className="btn-add-post" onClick={onAddPostClick}>
             <Plus size={16} />
             Додати своє оголошення
           </button>
