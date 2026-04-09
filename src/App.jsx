@@ -509,9 +509,18 @@ function AppGate() {
     return <LoadingScreen />;
   }
 
-  return <ProvidersAfterAuth />;
+  return (
+    <SavedJobsProvider>
+      <JobsProvider>
+        <ResumesProvider>
+          <ToastProvider>
+            <AppContent />
+          </ToastProvider>
+        </ResumesProvider>
+      </JobsProvider>
+    </SavedJobsProvider>
+  );
 }
-
 function App() {
   return (
     <BrowserRouter>
