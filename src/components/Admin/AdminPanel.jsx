@@ -1153,32 +1153,41 @@ function AdminPanel() {
   }
 
   const fetchUsers = async () => {
-    setIsLoadingUsers(true)
-    try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .order('joined_date', { ascending: false })
+  setIsLoadingUsers(true)
+  try {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .order('joined_date', { ascending: false })
 
-      if (error) throw error
+    if (error) throw error
 
-      const { data: admins } = await supabase.from('admins').select('user_id')
-      const adminIds = new Set(admins?.map(a => a.user_id) || [])
+    // Отримуємо всіх адмінів з таблиці admins (включаючи поле role)
+    const { data: admins } = await supabase
+      .from('admins')
+      .select('user_id, role')  // Додаємо поле role
 
-      const usersWithRole = data.map(u => ({
-        ...u,
-        role: adminIds.has(u.id) ? 'admin' : 'user',
-        formattedDate: u.joined_date ? new Date(u.joined_date).toLocaleDateString('uk-UA') : '—'
-      }))
+    // Створюємо Map для швидкого пошуку ролі адміна
+    const adminRoles = new Map()
+    admins?.forEach(admin => {
+      adminRoles.set(admin.user_id, admin.role || 'admin')
+    })
 
-      setUsers(usersWithRole)
-    } catch (error) {
-      console.error('Error fetching users:', error)
-      showToast('Помилка завантаження користувачів', 'error')
-    } finally {
-      setIsLoadingUsers(false)
-    }
+    const usersWithRole = data.map(u => ({
+      ...u,
+      // Якщо user_id є в admins - він адмін, інакше користувач
+      role: adminRoles.has(u.id) ? 'admin' : 'user',
+      formattedDate: u.joined_date ? new Date(u.joined_date).toLocaleDateString('uk-UA') : '—'
+    }))
+
+    setUsers(usersWithRole)
+  } catch (error) {
+    console.error('Error fetching users:', error)
+    showToast('Помилка завантаження користувачів', 'error')
+  } finally {
+    setIsLoadingUsers(false)
   }
+}
 
   const fetchJobsAndResumes = async () => {
     setIsLoadingPosts(true)
