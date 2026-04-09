@@ -638,15 +638,19 @@
     margin-bottom: 1rem;
   }
 
-  .mobile-listing-switch {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-  }
+ .mobile-listing-switch {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  
+  width: 100%;
+  max-width: 320px;
+  margin: 0 auto; /* оце головне */
+}
 
   .mobile-listing-btn {
     flex: 1;
