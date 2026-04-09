@@ -970,24 +970,43 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                 </div>
 
                 {postType === "job" ? (
-                  <div className="post-form-row post-form-row-company-image">
-                    <div className="post-form-group">
-                      <label>Назва компанії</label>
-                      <div className="post-input-icon">
-                        <Building size={16} />
-                        <input
-                          type="text"
-                          name="company"
-                          placeholder="Введіть назву компанії"
-                          value={formData.company}
-                          onChange={handleInputChange}
-                          required
-                        />
+                  <div className="post-main-info-grid">
+                    <div className="post-main-info-fields">
+                      <div className="post-form-group">
+                        <label>Назва компанії</label>
+                        <div className="post-input-icon">
+                          <Building size={16} />
+                          <input
+                            type="text"
+                            name="company"
+                            placeholder="Введіть назву компанії"
+                            value={formData.company}
+                            onChange={handleInputChange}
+                            required
+                          />
+                        </div>
+                      </div>
+
+                      <div className="post-form-group">
+                        <label>Місто</label>
+                        <div className="post-input-icon">
+                          <MapPin size={16} />
+                          <input
+                            type="text"
+                            name="city"
+                            placeholder="Наприклад: Praha, Brno, Ostrava..."
+                            value={formData.city}
+                            onChange={handleInputChange}
+                            required
+                          />
+                        </div>
                       </div>
                     </div>
 
                     <div className="post-form-group post-form-group-image">
-                      <label>Фото вакансії (необов’язково)</label>
+                      <label>
+                        Фото вакансії <span>(необов’язково)</span>
+                      </label>
 
                       {!formData.imagePreview ? (
                         <label className="post-image-upload">
@@ -1036,36 +1055,38 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                     </div>
                   </div>
                 ) : (
-                  <div className="post-form-group">
-                    <label>Ваше ім'я</label>
-                    <div className="post-input-icon">
-                      <User size={16} />
-                      <input
-                        type="text"
-                        name="company"
-                        placeholder="Введіть ваше ім'я"
-                        value={formData.company}
-                        onChange={handleInputChange}
-                        required
-                      />
+                  <>
+                    <div className="post-form-group">
+                      <label>Ваше ім'я</label>
+                      <div className="post-input-icon">
+                        <User size={16} />
+                        <input
+                          type="text"
+                          name="company"
+                          placeholder="Введіть ваше ім'я"
+                          value={formData.company}
+                          onChange={handleInputChange}
+                          required
+                        />
+                      </div>
                     </div>
-                  </div>
-                )}
 
-                <div className="post-form-group">
-                  <label>Місто</label>
-                  <div className="post-input-icon">
-                    <MapPin size={16} />
-                    <input
-                      type="text"
-                      name="city"
-                      placeholder="Наприклад: Praha, Brno, Ostrava..."
-                      value={formData.city}
-                      onChange={handleInputChange}
-                      required
-                    />
-                  </div>
-                </div>
+                    <div className="post-form-group">
+                      <label>Місто</label>
+                      <div className="post-input-icon">
+                        <MapPin size={16} />
+                        <input
+                          type="text"
+                          name="city"
+                          placeholder="Наприклад: Praha, Brno, Ostrava..."
+                          value={formData.city}
+                          onChange={handleInputChange}
+                          required
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* 2. ЗАРПЛАТА І ГРАФІК */}
