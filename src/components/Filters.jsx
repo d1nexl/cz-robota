@@ -133,24 +133,51 @@ function CheckboxGroup({ items, onChange, selected, isLoading }) {
 
   return (
     <div className="checkbox-group">
-      {items.map((item) => (
-        <label key={item.id} className="checkbox-option">
-          <input
-            type="checkbox"
-            checked={selected.includes(item.id)}
-            onChange={() => toggle(item.id)}
-            disabled={isLoading}
-          />
-          <span className="checkbox-label">{item.label}</span>
-          {isLoading ? (
-            <span className="checkbox-count-skeleton"></span>
-          ) : (
-            item.count !== undefined && (
-              <span className="checkbox-count">{item.count}</span>
-            )
-          )}
-        </label>
-      ))}
+      {items.map((item) => {
+        const isChecked = selected.includes(item.id);
+
+        return (
+          <label
+            key={item.id}
+            className={`checkbox-option ${isChecked ? "checked" : ""}`}
+          >
+            <input
+              type="checkbox"
+              checked={isChecked}
+              onChange={() => toggle(item.id)}
+              disabled={isLoading}
+            />
+
+            <span className="checkbox-custom" aria-hidden="true">
+              <svg
+                className="checkbox-check-icon"
+                width="12"
+                height="12"
+                viewBox="0 0 12 12"
+                fill="none"
+              >
+                <path
+                  d="M2.5 6.2L4.8 8.5L9.5 3.8"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+
+            <span className="checkbox-label">{item.label}</span>
+
+            {isLoading ? (
+              <span className="checkbox-count-skeleton"></span>
+            ) : (
+              item.count !== undefined && (
+                <span className="checkbox-count">{item.count}</span>
+              )
+            )}
+          </label>
+        );
+      })}
     </div>
   );
 }
@@ -341,6 +368,8 @@ function DesktopFilters({
   experienceData,
   housingData,
   isLoadingCounts,
+  onResetFilters,
+  activeFiltersCount,
 }) {
   const [openSections, setOpenSections] = useState({
     listingType: true,
@@ -651,6 +680,25 @@ function DesktopFilters({
 
   return (
     <div className="desktop-filters-panel">
+      <div className="desktop-filters-toolbar">
+        <div className="desktop-filters-toolbar-top">
+          <div className="desktop-filters-heading">Фільтри</div>
+
+          {activeFiltersCount > 0 && (
+            <span className="desktop-filters-badge">{activeFiltersCount}</span>
+          )}
+        </div>
+
+        <button
+          type="button"
+          className={`desktop-filters-reset ${activeFiltersCount === 0 ? "disabled" : ""}`}
+          onClick={onResetFilters}
+          disabled={activeFiltersCount === 0}
+        >
+          Скинути все
+        </button>
+      </div>
+
       <FilterSection
         sectionKey="listingType"
         title="Тип оголошення"
@@ -1628,6 +1676,8 @@ function Filters({
           experienceData={experienceData}
           housingData={housingData}
           isLoadingCounts={isLoadingCounts}
+          onResetFilters={handleResetFilters}
+          activeFiltersCount={activeFiltersCount}
         />
       </aside>
 

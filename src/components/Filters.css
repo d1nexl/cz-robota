@@ -64,9 +64,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 6px 0;
+  padding: 7px 0;
   cursor: pointer;
   transition: all 0.2s ease;
+  position: relative;
 }
 
 /* .checkbox-option:hover {
@@ -81,11 +82,54 @@
 }
 
 .checkbox-option input[type="checkbox"] {
-  width: 14px;
-  height: 14px;
-  accent-color: var(--green);
-  cursor: pointer;
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.checkbox-custom {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border: 1.5px solid var(--border-hover);
+  background: var(--bg-card);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
+}
+
+.checkbox-check-icon {
+  color: white;
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.checkbox-option.checked .checkbox-custom {
+  background: linear-gradient(135deg, var(--green) 0%, #2ecc71 100%);
+  border-color: var(--green);
+  box-shadow: 0 4px 10px rgba(29, 158, 117, 0.18);
+}
+
+.checkbox-option.checked .checkbox-check-icon {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.checkbox-option:hover .checkbox-custom {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(29, 158, 117, 0.08);
+}
+
+.checkbox-option:has(input:focus-visible) .checkbox-custom {
+  border-color: var(--green);
+  box-shadow: 0 0 0 4px rgba(29, 158, 117, 0.12);
 }
 
 .checkbox-option input[type="checkbox"]:disabled {
@@ -296,6 +340,70 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+}
+
+.desktop-filters-toolbar {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 0.95rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.desktop-filters-toolbar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.desktop-filters-heading {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.desktop-filters-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: rgba(29, 158, 117, 0.1);
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.desktop-filters-reset {
+  width: 100%;
+  min-height: 38px;
+  border-radius: 12px;
+  border: 1px solid rgba(29, 158, 117, 0.16);
+  background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg) 100%);
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.desktop-filters-reset:hover:not(:disabled) {
+  border-color: rgba(29, 158, 117, 0.3);
+  background: rgba(29, 158, 117, 0.06);
+}
+
+.desktop-filters-reset:disabled,
+.desktop-filters-reset.disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .filter-accordion {
