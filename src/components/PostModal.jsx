@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import {
   X,
   Briefcase,
@@ -24,6 +24,7 @@ import {
   MessageCircle,
   MessageSquare,
   School,
+  ChevronDown,
 } from "lucide-react";
 import { useAuth } from "../components/contexts/AuthContext";
 import { useToast } from "./ToastContainer";
@@ -94,6 +95,97 @@ const CONTACT_TYPES = [
   { id: "email", label: "Email", icon: Mail },
 ];
 
+function CustomSelect({
+  value,
+  onChange,
+  options,
+  placeholder = "Виберіть",
+  icon = null,
+  className = "",
+  error = false,
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const rootRef = useRef(null);
+
+  const selectedOption = useMemo(
+    () => options.find((option) => option.value === value),
+    [options, value],
+  );
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (rootRef.current && !rootRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
+  const handleSelect = (nextValue) => {
+    onChange({
+      target: {
+        value: nextValue,
+      },
+    });
+    setIsOpen(false);
+  };
+
+  return (
+    <div
+      ref={rootRef}
+      className={`post-custom-select ${isOpen ? "open" : ""} ${error ? "error" : ""} ${className}`}
+    >
+      <button
+        type="button"
+        className="post-custom-select-trigger"
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-expanded={isOpen}
+      >
+        {icon && <span className="post-custom-select-icon">{icon}</span>}
+
+        <span
+          className={`post-custom-select-value ${selectedOption ? "selected" : ""}`}
+        >
+          {selectedOption ? selectedOption.label : placeholder}
+        </span>
+
+        <ChevronDown size={18} className="post-custom-select-arrow" />
+      </button>
+
+      {isOpen && (
+        <div className="post-custom-select-dropdown">
+          {options.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              className={`post-custom-select-option ${
+                value === option.value ? "active" : ""
+              }`}
+              onClick={() => handleSelect(option.value)}
+            >
+              <span>{option.label}</span>
+              {value === option.value && <Check size={16} />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function PostModal({ isOpen, onClose, onSuccess }) {
   const { user, setIsLoginOpen } = useAuth();
   const { showToast } = useToast();
@@ -124,6 +216,56 @@ function PostModal({ isOpen, onClose, onSuccess }) {
   const [customTag, setCustomTag] = useState("");
   const [newContact, setNewContact] = useState({ type: "phone", value: "" });
   const [errors, setErrors] = useState({});
+
+  const salaryPeriodOptions = [
+    { value: "hour", label: "Kč/год" },
+    { value: "month", label: "Kč/міс" },
+  ];
+
+  const employmentOptions = EMPLOYMENT_TYPES.map((item) => ({
+    value: item.id,
+    label: item.label,
+  }));
+
+  const industryOptions = INDUSTRIES.map((item) => ({
+    value: item.id,
+    label: item.label,
+  }));
+
+  const contractOptions = CONTRACT_TYPES.map((item) => ({
+    value: item.id,
+    label: item.label,
+  }));
+
+  const workTypeOptions = WORK_TYPES.map((item) => ({
+    value: item.id,
+    label: item.label,
+  }));
+
+  const experienceOptions = EXPERIENCE_LEVELS.map((item) => ({
+    value: item.id,
+    label: item.label,
+  }));
+
+  const languageOptions = LANGUAGES.map((item) => ({
+    value: item.id,
+    label: item.label,
+  }));
+
+  const housingOptions = HOUSING_OPTIONS.map((item) => ({
+    value: item.id,
+    label: item.label,
+  }));
+
+  const educationOptions = EDUCATION_LEVELS.map((item) => ({
+    value: item.id,
+    label: item.label,
+  }));
+
+  const contactTypeOptions = CONTACT_TYPES.map((item) => ({
+    value: item.id,
+    label: item.label,
+  }));
 
   useEffect(() => {
     if (!isOpen) {
@@ -433,60 +575,57 @@ function PostModal({ isOpen, onClose, onSuccess }) {
     <>
       <div className="post-form-group">
         <label>Галузь</label>
-        <div className="post-select-wrapper">
-          <BriefcaseIcon size={14} className="post-select-icon" />
-          <select
-            name="industry"
-            value={formData.industry}
-            onChange={handleInputChange}
-          >
-            <option value="">Виберіть галузь</option>
-            {INDUSTRIES.map((industry) => (
-              <option key={industry.id} value={industry.id}>
-                {industry.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <CustomSelect
+          value={formData.industry}
+          onChange={(e) =>
+            handleInputChange({
+              target: {
+                name: "industry",
+                value: e.target.value,
+              },
+            })
+          }
+          options={industryOptions}
+          placeholder="Виберіть галузь"
+          icon={<BriefcaseIcon size={14} />}
+        />
       </div>
 
       <div className="post-form-row">
         <div className="post-form-group">
           <label>Тип контракту</label>
-          <div className="post-select-wrapper">
-            <Shield size={14} className="post-select-icon" />
-            <select
-              name="contractType"
-              value={formData.contractType}
-              onChange={handleInputChange}
-            >
-              <option value="">Виберіть тип</option>
-              {CONTRACT_TYPES.map((type) => (
-                <option key={type.id} value={type.id}>
-                  {type.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <CustomSelect
+            value={formData.contractType}
+            onChange={(e) =>
+              handleInputChange({
+                target: {
+                  name: "contractType",
+                  value: e.target.value,
+                },
+              })
+            }
+            options={contractOptions}
+            placeholder="Виберіть тип"
+            icon={<Shield size={14} />}
+          />
         </div>
 
         <div className="post-form-group">
           <label>Тип роботодавця</label>
-          <div className="post-select-wrapper">
-            <BuildingIcon size={14} className="post-select-icon" />
-            <select
-              name="workType"
-              value={formData.workType}
-              onChange={handleInputChange}
-            >
-              <option value="">Виберіть тип</option>
-              {WORK_TYPES.map((type) => (
-                <option key={type.id} value={type.id}>
-                  {type.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <CustomSelect
+            value={formData.workType}
+            onChange={(e) =>
+              handleInputChange({
+                target: {
+                  name: "workType",
+                  value: e.target.value,
+                },
+              })
+            }
+            options={workTypeOptions}
+            placeholder="Виберіть тип"
+            icon={<BuildingIcon size={14} />}
+          />
         </div>
       </div>
 
@@ -497,60 +636,57 @@ function PostModal({ isOpen, onClose, onSuccess }) {
       <div className="post-form-row">
         <div className="post-form-group">
           <label>Досвід роботи</label>
-          <div className="post-select-wrapper">
-            <GraduationCap size={14} className="post-select-icon" />
-            <select
-              name="experience"
-              value={formData.experience}
-              onChange={handleInputChange}
-            >
-              <option value="">Виберіть досвід</option>
-              {EXPERIENCE_LEVELS.map((level) => (
-                <option key={level.id} value={level.id}>
-                  {level.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <CustomSelect
+            value={formData.experience}
+            onChange={(e) =>
+              handleInputChange({
+                target: {
+                  name: "experience",
+                  value: e.target.value,
+                },
+              })
+            }
+            options={experienceOptions}
+            placeholder="Виберіть досвід"
+            icon={<GraduationCap size={14} />}
+          />
         </div>
 
         <div className="post-form-group">
           <label>Мова</label>
-          <div className="post-select-wrapper">
-            <Languages size={14} className="post-select-icon" />
-            <select
-              name="language"
-              value={formData.language}
-              onChange={handleInputChange}
-            >
-              <option value="">Виберіть рівень</option>
-              {LANGUAGES.map((lang) => (
-                <option key={lang.id} value={lang.id}>
-                  {lang.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <CustomSelect
+            value={formData.language}
+            onChange={(e) =>
+              handleInputChange({
+                target: {
+                  name: "language",
+                  value: e.target.value,
+                },
+              })
+            }
+            options={languageOptions}
+            placeholder="Виберіть рівень"
+            icon={<Languages size={14} />}
+          />
         </div>
       </div>
 
       <div className="post-form-group">
         <label>Житло</label>
-        <div className="post-select-wrapper">
-          <Home size={14} className="post-select-icon" />
-          <select
-            name="housing"
-            value={formData.housing}
-            onChange={handleInputChange}
-          >
-            <option value="">Виберіть варіант</option>
-            {HOUSING_OPTIONS.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <CustomSelect
+          value={formData.housing}
+          onChange={(e) =>
+            handleInputChange({
+              target: {
+                name: "housing",
+                value: e.target.value,
+              },
+            })
+          }
+          options={housingOptions}
+          placeholder="Виберіть варіант"
+          icon={<Home size={14} />}
+        />
       </div>
     </>
   );
@@ -560,22 +696,21 @@ function PostModal({ isOpen, onClose, onSuccess }) {
       <div className="post-form-row">
         <div className="post-form-group">
           <label>Досвід роботи *</label>
-          <div className="post-select-wrapper">
-            <GraduationCap size={14} className="post-select-icon" />
-            <select
-              name="experience"
-              value={formData.experience}
-              onChange={handleInputChange}
-              className={errors.experience ? "error" : ""}
-            >
-              <option value="">Виберіть досвід</option>
-              {EXPERIENCE_LEVELS.map((level) => (
-                <option key={level.id} value={level.id}>
-                  {level.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <CustomSelect
+            value={formData.experience}
+            onChange={(e) =>
+              handleInputChange({
+                target: {
+                  name: "experience",
+                  value: e.target.value,
+                },
+              })
+            }
+            options={experienceOptions}
+            placeholder="Виберіть досвід"
+            icon={<GraduationCap size={14} />}
+            error={!!errors.experience}
+          />
           {errors.experience && (
             <div className="post-form-error-small">{errors.experience}</div>
           )}
@@ -583,22 +718,21 @@ function PostModal({ isOpen, onClose, onSuccess }) {
 
         <div className="post-form-group">
           <label>Рівень мови *</label>
-          <div className="post-select-wrapper">
-            <Languages size={14} className="post-select-icon" />
-            <select
-              name="language"
-              value={formData.language}
-              onChange={handleInputChange}
-              className={errors.language ? "error" : ""}
-            >
-              <option value="">Виберіть рівень</option>
-              {LANGUAGES.map((lang) => (
-                <option key={lang.id} value={lang.id}>
-                  {lang.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <CustomSelect
+            value={formData.language}
+            onChange={(e) =>
+              handleInputChange({
+                target: {
+                  name: "language",
+                  value: e.target.value,
+                },
+              })
+            }
+            options={languageOptions}
+            placeholder="Виберіть рівень"
+            icon={<Languages size={14} />}
+            error={!!errors.language}
+          />
           {errors.language && (
             <div className="post-form-error-small">{errors.language}</div>
           )}
@@ -607,22 +741,21 @@ function PostModal({ isOpen, onClose, onSuccess }) {
 
       <div className="post-form-group">
         <label>Освіта *</label>
-        <div className="post-select-wrapper">
-          <School size={14} className="post-select-icon" />
-          <select
-            name="education"
-            value={formData.education}
-            onChange={handleInputChange}
-            className={errors.education ? "error" : ""}
-          >
-            <option value="">Виберіть освіту</option>
-            {EDUCATION_LEVELS.map((level) => (
-              <option key={level.id} value={level.id}>
-                {level.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <CustomSelect
+          value={formData.education}
+          onChange={(e) =>
+            handleInputChange({
+              target: {
+                name: "education",
+                value: e.target.value,
+              },
+            })
+          }
+          options={educationOptions}
+          placeholder="Виберіть освіту"
+          icon={<School size={14} />}
+          error={!!errors.education}
+        />
         {errors.education && (
           <div className="post-form-error-small">{errors.education}</div>
         )}
@@ -778,14 +911,19 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                         onChange={handleInputChange}
                         required
                       />
-                      <select
-                        name="salaryPeriod"
+                      <CustomSelect
                         value={formData.salaryPeriod}
-                        onChange={handleInputChange}
-                      >
-                        <option value="hour">Kč/год</option>
-                        <option value="month">Kč/міс</option>
-                      </select>
+                        onChange={(e) =>
+                          handleInputChange({
+                            target: {
+                              name: "salaryPeriod",
+                              value: e.target.value,
+                            },
+                          })
+                        }
+                        options={salaryPeriodOptions}
+                        placeholder="Період"
+                      />
                     </div>
                     {errors.salary && (
                       <div className="post-form-error-small">
@@ -796,22 +934,20 @@ function PostModal({ isOpen, onClose, onSuccess }) {
 
                   <div className="post-form-group">
                     <label>Тип зайнятості</label>
-                    <div className="post-select-wrapper">
-                      <Clock size={14} className="post-select-icon" />
-                      <select
-                        name="schedule"
-                        value={formData.schedule}
-                        onChange={handleInputChange}
-                        required
-                      >
-                        <option value="">Виберіть тип</option>
-                        {EMPLOYMENT_TYPES.map((type) => (
-                          <option key={type.id} value={type.id}>
-                            {type.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                    <CustomSelect
+                      value={formData.schedule}
+                      onChange={(e) =>
+                        handleInputChange({
+                          target: {
+                            name: "schedule",
+                            value: e.target.value,
+                          },
+                        })
+                      }
+                      options={employmentOptions}
+                      placeholder="Виберіть тип"
+                      icon={<Clock size={14} />}
+                    />
                   </div>
                 </div>
               </div>
@@ -931,24 +1067,18 @@ function PostModal({ isOpen, onClose, onSuccess }) {
 
                   <div className="post-contacts-input">
                     <div className="post-contacts-row">
-                      <div className="post-select-wrapper post-contact-select-wrap">
-                        <select
-                          value={newContact.type}
-                          onChange={(e) =>
-                            setNewContact({
-                              ...newContact,
-                              type: e.target.value,
-                            })
-                          }
-                          className="post-contact-type-select"
-                        >
-                          {CONTACT_TYPES.map((type) => (
-                            <option key={type.id} value={type.id}>
-                              {type.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                      <CustomSelect
+                        value={newContact.type}
+                        onChange={(e) =>
+                          setNewContact({
+                            ...newContact,
+                            type: e.target.value,
+                          })
+                        }
+                        options={contactTypeOptions}
+                        placeholder="Тип контакту"
+                        className="post-contact-custom-select"
+                      />
 
                       <input
                         type="text"
