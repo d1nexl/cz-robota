@@ -926,6 +926,15 @@ select.error {
   border-left: 3px solid var(--green);
 }
 
+.post-tags-input {
+  display: flex;
+  gap: 10px;
+}
+
+.post-tags-input input {
+  flex: 1;
+}
+
 /* Адаптив */
 @media (max-width: 600px) {
   .post-modal {
@@ -1246,6 +1255,12 @@ select.error {
     font-size: 15px;
     padding: 12px 12px;
     border-radius: 12px;
+  }
+}
+
+@media (max-width: 420px) {
+  .post-custom-select-hint {
+    display: none;
   }
 }
 
