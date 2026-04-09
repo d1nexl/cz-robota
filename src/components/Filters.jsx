@@ -1672,11 +1672,7 @@ function Filters({
 
   return (
     <>
-      <aside
-        className="filters desktop-filters"
-        ref={desktopFiltersRef}
-        onWheel={handleDesktopFiltersWheel}
-      >
+      <aside className="filters desktop-filters">
         <DesktopFilters
           listingType={listingType}
           onListingTypeChange={onListingTypeChange}
