@@ -318,9 +318,11 @@
   align-self: flex-start;
   max-height: calc(100vh - 112px);
   overflow-y: auto;
+  overflow-x: hidden;
   padding-right: 6px;
   scrollbar-width: thin;
   scrollbar-color: rgba(29, 158, 117, 0.35) transparent;
+  overscroll-behavior: contain;
 }
 
 .desktop-filters::-webkit-scrollbar {

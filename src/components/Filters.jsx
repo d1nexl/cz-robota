@@ -230,6 +230,7 @@ function FilterSection({
   const bodyRef = useRef(null);
   const contentRef = useRef(null);
   const cardRef = useRef(null);
+  const isFirstOpenEffect = useRef(true);
 
   useEffect(() => {
     const bodyEl = bodyRef.current;
@@ -268,6 +269,11 @@ function FilterSection({
 
     if (isOpen) {
       bodyEl.style.height = `${contentEl.scrollHeight}px`;
+
+      if (isFirstOpenEffect.current) {
+        isFirstOpenEffect.current = false;
+        return;
+      }
 
       requestAnimationFrame(() => {
         scrollSectionIntoView();
@@ -383,6 +389,28 @@ function DesktopFilters({
     experience: false,
     languages: false,
   });
+
+  const desktopFiltersRef = useRef(null);
+
+  const handleDesktopFiltersWheel = useCallback((e) => {
+    const el = desktopFiltersRef.current;
+    if (!el) return;
+
+    const canScroll = el.scrollHeight > el.clientHeight;
+    if (!canScroll) return;
+
+    const delta = e.deltaY;
+    const isScrollingDown = delta > 0;
+    const isScrollingUp = delta < 0;
+
+    const atTop = el.scrollTop <= 0;
+    const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+
+    if ((isScrollingDown && !atBottom) || (isScrollingUp && !atTop)) {
+      e.preventDefault();
+      el.scrollTop += delta;
+    }
+  }, []);
 
   const toggleSection = useCallback((key) => {
     setOpenSections((prev) => ({
@@ -1644,7 +1672,11 @@ function Filters({
 
   return (
     <>
-      <aside className="filters desktop-filters">
+      <aside
+        className="filters desktop-filters"
+        ref={desktopFiltersRef}
+        onWheel={handleDesktopFiltersWheel}
+      >
         <DesktopFilters
           listingType={listingType}
           onListingTypeChange={onListingTypeChange}
