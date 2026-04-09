@@ -1171,6 +1171,10 @@ select.error {
   .post-custom-select-hint {
     display: none;
   }
+
+  .post-form-group-image > label {
+    padding-left: 8px;
+  }
 }
 
 @media (max-width: 600px) {
