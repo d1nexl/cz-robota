@@ -25,12 +25,16 @@ import {
   MessageSquare,
   School,
   ChevronDown,
+  Image as ImageIcon,
+  Upload,
+  Trash2,
 } from "lucide-react";
 import { useAuth } from "../components/contexts/AuthContext";
 import { useToast } from "./ToastContainer";
 import { useJobs } from "../components/contexts/JobsContext";
 import { useResumes } from "../components/contexts/ResumesContext";
 import "./PostModal.css";
+import { supabase } from "../lib/supabase";
 
 const CONTRACT_TYPES = [
   { id: "hpp", label: "HPP (повна офіційна)" },
@@ -257,6 +261,8 @@ function PostModal({ isOpen, onClose, onSuccess }) {
     tags: [],
     remote: false,
     contacts: [],
+    imageFile: null,
+    imagePreview: "",
   });
   const [customTag, setCustomTag] = useState("");
   const [newContact, setNewContact] = useState({ type: "phone", value: "" });
@@ -333,6 +339,8 @@ function PostModal({ isOpen, onClose, onSuccess }) {
         tags: [],
         remote: false,
         contacts: [],
+        imageFile: null,
+        imagePreview: "",
       });
       setCustomTag("");
       setNewContact({ type: "phone", value: "" });
@@ -493,6 +501,65 @@ function PostModal({ isOpen, onClose, onSuccess }) {
     }));
   };
 
+  const handleImageChange = (e) => {
+    const file = e.target.files?.[0];
+
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      showToast("Можна завантажити тільки зображення", "error", 3000);
+      return;
+    }
+
+    const maxSize = 5 * 1024 * 1024; // 5MB
+    if (file.size > maxSize) {
+      showToast("Фото має бути до 5 MB", "error", 3000);
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(file);
+
+    setFormData((prev) => ({
+      ...prev,
+      imageFile: file,
+      imagePreview: previewUrl,
+    }));
+  };
+
+  const handleRemoveImage = () => {
+    if (formData.imagePreview) {
+      URL.revokeObjectURL(formData.imagePreview);
+    }
+
+    setFormData((prev) => ({
+      ...prev,
+      imageFile: null,
+      imagePreview: "",
+    }));
+  };
+
+  const uploadJobImage = async (file) => {
+    if (!file || !user?.id) return null;
+
+    const fileExt = file.name.split(".").pop()?.toLowerCase() || "jpg";
+    const fileName = `${user.id}/${Date.now()}-${Math.random()
+      .toString(36)
+      .slice(2)}.${fileExt}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from("job-images")
+      .upload(fileName, file, {
+        cacheControl: "3600",
+        upsert: false,
+      });
+
+    if (uploadError) throw uploadError;
+
+    const { data } = supabase.storage.from("job-images").getPublicUrl(fileName);
+
+    return data?.publicUrl || null;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -527,6 +594,12 @@ function PostModal({ isOpen, onClose, onSuccess }) {
           ...(formData.remote ? ["Віддалена робота"] : []),
         ].filter(Boolean);
 
+        let imageUrl = null;
+
+        if (formData.imageFile) {
+          imageUrl = await uploadJobImage(formData.imageFile);
+        }
+
         const newJob = {
           title: formData.title,
           company: formData.company,
@@ -545,12 +618,16 @@ function PostModal({ isOpen, onClose, onSuccess }) {
           language: formData.language,
           housing: formData.housing,
           remote: formData.remote,
+          image_url: imageUrl,
           is_vip: false,
         };
+
         console.log("📝 FORM DATA BEFORE SUBMIT:", {
           industry: formData.industry,
           allData: formData,
+          image_url: imageUrl,
         });
+
         await addJob(newJob);
       } else {
         const salaryDisplay = `${formData.salary} ${formData.salaryPeriod === "hour" ? "Kč/год" : "Kč/міс"}`;
@@ -573,13 +650,13 @@ function PostModal({ isOpen, onClose, onSuccess }) {
           description: formData.description,
           is_vip: false,
         };
+
         await addResume(newResume);
       }
 
       showToast("Оголошення успішно створено!", "success", 3000);
       onSuccess?.();
 
-      // Оновлюємо сторінку через 1 секунду після закриття модалки
       setTimeout(() => {
         window.location.reload();
       }, 1000);
@@ -914,6 +991,57 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                       onChange={handleInputChange}
                       required
                     />
+
+                    {postType === "job" && (
+                      <div className="post-form-group">
+                        <label>Фото вакансії (необов’язково)</label>
+
+                        {!formData.imagePreview ? (
+                          <label className="post-image-upload">
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={handleImageChange}
+                              hidden
+                            />
+                            <div className="post-image-upload-inner">
+                              <Upload size={18} />
+                              <span>Додати фото</span>
+                              <small>Максимум 1 фото, до 5 MB</small>
+                            </div>
+                          </label>
+                        ) : (
+                          <div className="post-image-preview-card">
+                            <img
+                              src={formData.imagePreview}
+                              alt="Попередній перегляд"
+                              className="post-image-preview"
+                            />
+
+                            <div className="post-image-preview-actions">
+                              <label className="post-image-change-btn">
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  onChange={handleImageChange}
+                                  hidden
+                                />
+                                Змінити
+                              </label>
+
+                              <button
+                                type="button"
+                                className="post-image-remove-btn"
+                                onClick={handleRemoveImage}
+                              >
+                                <Trash2 size={16} />
+                                Видалити
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 
