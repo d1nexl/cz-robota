@@ -39,12 +39,15 @@
 
 /* Cards */
 .detail-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
+  background:
+    radial-gradient(circle at top right, rgba(29, 158, 117, 0.06), transparent 28%),
+    var(--bg-card);
+  border: 1px solid rgba(15, 23, 42, 0.06);
   border-radius: 24px;
   padding: 1.75rem;
   position: relative;
   overflow: hidden;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
 }
 
 .detail-card::before {
@@ -55,6 +58,7 @@
   right: 0;
   height: 4px;
   background: linear-gradient(90deg, var(--green), var(--green-dark));
+  opacity: 0.95;
 }
 
 /* Header section */
@@ -62,7 +66,8 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 0.75rem;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
 }
 
 .detail-title-section {
@@ -73,8 +78,10 @@
 }
 
 .detail-title {
-  font-size: 28px;
-  font-weight: 700;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -0.35px;
   color: var(--text-primary);
   margin: 0;
 }
@@ -85,11 +92,12 @@
   gap: 6px;
   background: linear-gradient(135deg, #EF9F27, #f5b84d);
   color: white;
-  padding: 4px 12px;
-  border-radius: 30px;
+  padding: 5px 13px;
+  border-radius: 999px;
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  box-shadow: 0 8px 18px rgba(239, 159, 39, 0.22);
 }
 
 .detail-company-row {
@@ -98,7 +106,8 @@
   gap: 8px;
   color: var(--text-secondary);
   font-size: 15px;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.25rem;
+  opacity: 0.96;
 }
 
 .detail-company {
@@ -108,8 +117,8 @@
 
 /* Save button */
 .detail-save-btn {
-  background: var(--bg);
-  border: 1px solid var(--border);
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 50%;
   width: 44px;
   height: 44px;
@@ -120,6 +129,7 @@
   transition: all 0.2s;
   color: var(--text-muted);
   flex-shrink: 0;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
 }
 
 .detail-save-btn:hover {
@@ -138,38 +148,42 @@
 .detail-meta-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-  padding-bottom: 1.5rem;
-  border-bottom: 1px solid var(--border);
+  gap: 0.85rem;
+  margin-bottom: 1.35rem;
+  padding-bottom: 1.35rem;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
 }
 
 .detail-meta-item {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   font-size: 13px;
+  font-weight: 600;
   color: var(--text-secondary);
-  background: var(--bg);
-  padding: 7px 12px;
-  border-radius: 30px;
-  border: 1px solid var(--border);
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
 }
 
 /* Salary */
 .detail-salary-card {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  background: linear-gradient(135deg, var(--green-light), #e8f5f0);
-  padding: 10px 20px;
-  border-radius: 60px;
-  margin-bottom: 1.5rem;
+  gap: 9px;
+  background: linear-gradient(135deg, rgba(29, 158, 117, 0.16), rgba(29, 158, 117, 0.07));
+  padding: 11px 20px;
+  border-radius: 999px;
+  margin-bottom: 1.4rem;
+  border: 1px solid rgba(29, 158, 117, 0.12);
+  box-shadow: 0 8px 22px rgba(29, 158, 117, 0.10);
 }
 
 .detail-salary-value {
-  font-size: 20px;
-  font-weight: 700;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.25px;
   color: var(--green);
 }
 
@@ -178,16 +192,16 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.4rem;
 }
 
 .detail-tag {
   font-size: 11px;
-  font-weight: 500;
-  padding: 4px 12px;
-  border-radius: 30px;
-  background: var(--bg);
-  border: 1px solid var(--border);
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  border: 1px solid rgba(15, 23, 42, 0.07);
   color: var(--text-secondary);
 }
 
@@ -205,26 +219,27 @@
 
 /* Info sections */
 .detail-info-section {
-  margin-bottom: 1.5rem;
-  padding: 1rem;
-  background: var(--bg);
-  border-radius: 16px;
+  margin-bottom: 1.4rem;
+  padding: 1.1rem;
+  background: linear-gradient(180deg, #fbfcfd, #f8fafc);
+  border-radius: 18px;
+  border: 1px solid rgba(15, 23, 42, 0.05);
 }
 
 .detail-info-header {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 1rem;
+  margin-bottom: 0.95rem;
 }
 
 .detail-info-header h3 {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 800;
   color: var(--text-secondary);
   margin: 0;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.6px;
 }
 
 .detail-info-grid {
@@ -235,9 +250,10 @@
 
 .detail-info-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1.45;
   color: var(--text-primary);
 }
 
@@ -248,9 +264,10 @@
 /* Description */
 .detail-description {
   margin-top: 1rem;
-  padding: 1rem;
-  background: var(--bg);
-  border-radius: 16px;
+  padding: 1.1rem;
+  background: linear-gradient(180deg, #fbfcfd, #f8fafc);
+  border-radius: 18px;
+  border: 1px solid rgba(15, 23, 42, 0.05);
 }
 
 .detail-description .detail-info-header {
@@ -259,8 +276,8 @@
 
 .detail-description-content {
   color: var(--text-secondary);
-  line-height: 1.6;
-  font-size: 14px;
+  line-height: 1.72;
+  font-size: 15px;
 }
 
 .detail-description-content p {
@@ -270,9 +287,9 @@
 .detail-section-title {
   display: block;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 800;
   color: var(--text-primary);
-  margin: 1rem 0 0.5rem 0;
+  margin: 1rem 0 0.55rem 0;
 }
 
 .detail-section-title:first-of-type {
@@ -289,7 +306,7 @@
 .detail-sidebar {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.2rem;
   position: sticky;
   top: 84px;
   align-self: start;
@@ -313,11 +330,11 @@
   align-items: center;
   gap: 10px;
   padding: 12px 16px;
-  border-radius: 14px;
-  border: 1px solid var(--border);
-  background: var(--bg);
+  border-radius: 16px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
   width: 100%;
@@ -360,15 +377,16 @@
   justify-content: center;
   gap: 8px;
   padding: 14px;
-  border-radius: 40px;
+  border-radius: 999px;
   border: none;
   background: linear-gradient(135deg, var(--green), var(--green-dark));
   color: white;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   transition: all 0.2s;
   margin-bottom: 0.75rem;
+  box-shadow: 0 12px 28px rgba(29, 158, 117, 0.22);
 }
 
 .detail-respond-btn:hover {
@@ -389,10 +407,35 @@
   align-items: center;
   gap: 1rem;
   text-decoration: none;
-  padding: 0.75rem;
-  border-radius: 16px;
+  padding: 0.9rem;
+  border-radius: 18px;
   transition: all 0.2s;
   border: 1px solid transparent;
+}
+
+.detail-date-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #f8fafc;
+  color: var(--text-secondary);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.detail-date-badge.today {
+  background: rgba(29, 158, 117, 0.10);
+  color: var(--green);
+  border-color: rgba(29, 158, 117, 0.16);
+}
+
+.detail-date-badge.yesterday {
+  background: rgba(29, 158, 117, 0.06);
+  color: var(--green-dark);
+  border-color: rgba(29, 158, 117, 0.10);
 }
 
 .detail-author-link:hover {
@@ -817,28 +860,60 @@
 @media (max-width: 900px) {
   .detail-grid {
     grid-template-columns: 1fr;
+    gap: 1rem;
   }
-  
+
+  .detail-sidebar {
+    position: static;
+    top: auto;
+  }
+
+  .detail-card {
+    padding: 1.35rem;
+  }
+
   .detail-title {
     font-size: 24px;
+  }
+
+  .detail-salary-value {
+    font-size: 20px;
   }
 }
 
 @media (max-width: 600px) {
   .job-detail-page {
-    padding: 1rem;
+    padding: 1rem 0.75rem 1.25rem;
   }
-  
+
   .detail-card {
-    padding: 1.25rem;
+    padding: 1rem;
+    border-radius: 18px;
   }
-  
-  .detail-title {
-    font-size: 20px;
+
+  .detail-header {
+    gap: 0.75rem;
   }
   
   .detail-title-section {
     gap: 8px;
+    padding-right: 54px;
+  }
+
+  .detail-title {
+    font-size: 20px;
+    line-height: 1.24;
+  }
+
+  .detail-save-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+   .detail-company-row {
+    font-size: 14px;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
   }
   
   .detail-vip-badge {
@@ -847,18 +922,118 @@
   }
   
   .detail-meta-grid {
-    gap: 0.75rem;
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
   }
   
   .detail-meta-item {
     font-size: 12px;
+    padding: 7px 10px;
   }
   
   .detail-salary-value {
     font-size: 18px;
   }
+
+  .detail-salary-card {
+    width: 100%;
+    justify-content: center;
+    margin-bottom: 1rem;
+  }
+
+  .detail-tags {
+    gap: 6px;
+    margin-bottom: 1rem;
+  }
+
+  .detail-tag {
+    font-size: 10px;
+    padding: 4px 10px;
+  }
+
+  .detail-info-section,
+  .detail-description {
+    padding: 0.95rem;
+    border-radius: 16px;
+  }
+
+   .detail-info-row {
+    font-size: 13px;
+  }
+
+  .detail-description-content {
+    font-size: 14px;
+    line-height: 1.65;
+  }
+
+  .detail-contact-btn {
+    padding: 11px 14px;
+    font-size: 13px;
+    border-radius: 14px;
+  }
+
+  .detail-respond-btn {
+    padding: 13px;
+    font-size: 14px;
+  }
+
+  .detail-author-link {
+    padding: 0.8rem;
+    gap: 0.8rem;
+  }
+
+  .detail-author-avatar {
+    width: 50px;
+    height: 50px;
+    font-size: 20px;
+  }
+
+  .detail-date-badge {
+    font-size: 11px;
+    padding: 4px 9px;
+  }
   
   .detail-info-header h3 {
     font-size: 13px;
+  }
+}
+
+@media (max-width: 420px) {
+  .detail-back-button {
+    font-size: 13px;
+    margin-bottom: 1rem;
+  }
+
+  .detail-card {
+    padding: 0.9rem;
+  }
+
+  .detail-title {
+    font-size: 18px;
+  }
+
+  .detail-title-section {
+    padding-right: 48px;
+  }
+
+  .detail-save-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .detail-meta-item {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .detail-method-buttons {
+    gap: 8px;
+  }
+
+  .detail-method-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 10px 14px;
   }
 }
