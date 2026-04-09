@@ -106,6 +106,7 @@ function CustomSelect({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef(null);
+  const dropdownRef = useRef(null);
 
   const selectedOption = useMemo(
     () => options.find((option) => option.value === value),
@@ -133,6 +134,49 @@ function CustomSelect({
       document.removeEventListener("keydown", handleEscape);
     };
   }, []);
+
+  useEffect(() => {
+    if (!isOpen || !rootRef.current) return;
+
+    const scrollIntoViewNicely = () => {
+      const modalBody = rootRef.current.closest(".post-modal-form-body");
+      const dropdownEl = dropdownRef.current;
+      const triggerEl = rootRef.current;
+
+      if (!modalBody || !dropdownEl || !triggerEl) return;
+
+      const bodyRect = modalBody.getBoundingClientRect();
+      const dropdownRect = dropdownEl.getBoundingClientRect();
+      const triggerRect = triggerEl.getBoundingClientRect();
+
+      const currentScroll = modalBody.scrollTop;
+      const topInside = triggerRect.top - bodyRect.top + currentScroll;
+      const bottomInside = dropdownRect.bottom - bodyRect.top + currentScroll;
+
+      const visibleTop = currentScroll;
+      const visibleBottom = currentScroll + modalBody.clientHeight;
+
+      const offsetTop = 12;
+      const offsetBottom = 16;
+
+      if (bottomInside + offsetBottom > visibleBottom) {
+        modalBody.scrollTo({
+          top: bottomInside - modalBody.clientHeight + offsetBottom,
+          behavior: "smooth",
+        });
+      } else if (topInside - offsetTop < visibleTop) {
+        modalBody.scrollTo({
+          top: Math.max(0, topInside - offsetTop),
+          behavior: "smooth",
+        });
+      }
+    };
+
+    requestAnimationFrame(() => {
+      scrollIntoViewNicely();
+      setTimeout(scrollIntoViewNicely, 140);
+    });
+  }, [isOpen]);
 
   const handleSelect = (nextValue) => {
     onChange({
@@ -162,11 +206,12 @@ function CustomSelect({
           {selectedOption ? selectedOption.label : placeholder}
         </span>
 
+        <span className="post-custom-select-hint">Обрати</span>
         <ChevronDown size={18} className="post-custom-select-arrow" />
       </button>
 
       {isOpen && (
-        <div className="post-custom-select-dropdown">
+        <div ref={dropdownRef} className="post-custom-select-dropdown">
           {options.map((option) => (
             <button
               key={option.value}

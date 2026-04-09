@@ -431,6 +431,7 @@
   cursor: pointer;
   transition: all 0.2s ease;
   text-align: left;
+  position: relative;
 }
 
 .post-custom-select-trigger:hover {
@@ -470,6 +471,25 @@
 
 .post-custom-select-value.selected {
   color: var(--text-primary);
+}
+
+.post-custom-select-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: rgba(29, 158, 117, 0.08);
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+
+.post-custom-select.open .post-custom-select-hint {
+  background: rgba(29, 158, 117, 0.14);
 }
 
 .post-custom-select-arrow {
@@ -601,15 +621,6 @@
 }
 
 /* Теги */
-.post-tags-input {
-  display: flex;
-  gap: 10px;
-}
-
-.post-tags-input input {
-  flex: 1;
-}
-
 .post-tags-list {
   display: flex;
   flex-wrap: wrap;
@@ -1184,7 +1195,42 @@ select.error {
     box-sizing: border-box;
   }
 
-    .post-custom-select-trigger {
+     .post-custom-select-trigger {
+    min-height: 52px;
+    font-size: 16px;
+    padding: 13px 14px;
+    gap: 10px;
+    border-radius: 16px;
+  }
+
+  .post-custom-select-icon {
+    color: var(--green);
+  }
+
+  .post-custom-select-hint {
+    height: 26px;
+    padding: 0 10px;
+    font-size: 11px;
+  }
+
+  .post-custom-select-arrow {
+    color: var(--green);
+  }
+
+  .post-custom-select-dropdown {
+    max-height: 240px;
+    border-radius: 16px;
+    padding: 6px;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.16);
+  }
+
+  .post-custom-select-option {
+    font-size: 15px;
+    padding: 13px 12px;
+    border-radius: 12px;
+  }
+  
+  .post-custom-select-trigger {
     min-height: 50px;
     font-size: 16px;
     padding: 13px 14px;
