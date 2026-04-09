@@ -1710,21 +1710,15 @@ function Filters({
       </aside>
 
       <div className="mobile-filters">
-        <div className="mobile-filters-topbar">
-          <div className="mobile-filters-topbar-left">
-            <MobileFilterButton
-              onClick={() => setIsMobileFilterOpen(true)}
-              activeFiltersCount={activeFiltersCount}
-            />
-          </div>
+        <MobileListingTypeSwitch
+          listingType={listingType}
+          onListingTypeChange={onListingTypeChange}
+        />
 
-          <div className="mobile-filters-topbar-right">
-            <MobileListingTypeSwitch
-              listingType={listingType}
-              onListingTypeChange={onListingTypeChange}
-            />
-          </div>
-        </div>
+        <MobileFilterButton
+          onClick={() => setIsMobileFilterOpen(true)}
+          activeFiltersCount={activeFiltersCount}
+        />
 
         <MobileFilterModal
           isOpen={isMobileFilterOpen}

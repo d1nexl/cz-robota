@@ -318,11 +318,9 @@
   align-self: flex-start;
   max-height: calc(100vh - 112px);
   overflow-y: auto;
-  overflow-x: hidden;
   padding-right: 6px;
   scrollbar-width: thin;
   scrollbar-color: rgba(29, 158, 117, 0.35) transparent;
-  overscroll-behavior: contain;
 }
 
 .desktop-filters::-webkit-scrollbar {
@@ -878,40 +876,16 @@
     margin-bottom: 1rem;
   }
 
-  .mobile-filters-topbar {
-    display: flex;
-    align-items: stretch;
-    gap: 12px;
-    width: 100%;
-  }
-
-  .mobile-filters-topbar-left {
-    flex: 0 0 46%;
-    min-width: 0;
-  }
-
-  .mobile-filters-topbar-right {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .mobile-listing-switch {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    width: 100%;
-    height: 100%;
-  }
-
-  .mobile-filter-btn {
-    width: 100%;
-    min-height: 54px;
-    margin: 0;
-  }
+.mobile-listing-switch {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  width: 100%;
+}
 
   .mobile-listing-btn {
     flex: 1;
@@ -939,15 +913,15 @@
   .mobile-filter-section .checkbox-group {
     grid-template-columns: 1fr;
   }
-
+  
   .mobile-filter-header h3 {
     font-size: 20px;
   }
-
+  
   .mobile-filter-body {
     padding: 16px 20px;
   }
-
+  
   .mobile-filter-footer {
     padding: 16px 20px;
   }
@@ -955,6 +929,13 @@
   .mobile-listing-btn {
     min-height: 44px;
     font-size: 14px;
+  }
+
+  .mobile-listing-switch,
+  .mobile-filter-btn {
+    width: 100%;
+    max-width: none;
+    margin: 0;
   }
 }
 
@@ -979,26 +960,6 @@
   .mobile-filter-apply {
     padding: 12px;
     font-size: 15px;
-  }
-}
-
-@media (max-width: 430px) {
-  .mobile-filters-topbar {
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .mobile-filters-topbar-left,
-  .mobile-filters-topbar-right {
-    flex: 1 1 auto;
-    width: 100%;
-  }
-
-  .mobile-listing-switch,
-  .mobile-filter-btn {
-    width: 100%;
-    max-width: none;
-    margin: 0;
   }
 }
 
