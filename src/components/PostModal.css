@@ -947,11 +947,14 @@ select.error {
 
 .post-image-upload {
   display: block;
+  width: 100%;
   cursor: pointer;
 }
 
 .post-image-upload-inner {
-  min-height: 140px;
+  width: 100%;
+  min-height: 144px;
+  height: 144px;
   border: 1.5px dashed rgba(29, 158, 117, 0.32);
   border-radius: 18px;
   background: linear-gradient(180deg, #ffffff, #f8fafc);
@@ -961,9 +964,10 @@ select.error {
   justify-content: center;
   gap: 8px;
   text-align: center;
-  padding: 20px;
+  padding: 16px;
   transition: all 0.2s ease;
   color: var(--text-secondary);
+  box-sizing: border-box;
 }
 
 .post-image-upload:hover .post-image-upload-inner {
@@ -973,55 +977,62 @@ select.error {
 
 .post-image-upload-inner svg {
   color: var(--green);
+  flex-shrink: 0;
 }
 
 .post-image-upload-inner span {
   font-size: 14px;
   font-weight: 700;
   color: var(--text-primary);
+  line-height: 1.2;
 }
 
 .post-image-upload-inner small {
   font-size: 12px;
+  line-height: 1.35;
   color: var(--text-muted);
 }
 
 .post-image-preview-card {
+  width: 100%;
   border: 1px solid var(--border);
   border-radius: 18px;
   overflow: hidden;
   background: var(--bg-card);
+  box-sizing: border-box;
 }
 
 .post-image-preview {
   display: block;
   width: 100%;
-  height: 220px;
+  height: 144px;
   object-fit: cover;
   background: var(--bg);
 }
 
 .post-image-preview-actions {
   display: flex;
-  gap: 10px;
-  padding: 12px;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
   background: var(--bg);
 }
 
 .post-image-change-btn,
 .post-image-remove-btn {
-  flex: 1;
-  min-height: 42px;
+  width: 100%;
+  min-height: 40px;
   border-radius: 14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   font-family: inherit;
   transition: all 0.2s ease;
+  box-sizing: border-box;
 }
 
 .post-image-change-btn {
@@ -1044,6 +1055,24 @@ select.error {
   background: #fee2e2;
 }
 
+.post-form-row-company-image {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 170px;
+  gap: 16px;
+  align-items: end;
+}
+
+.post-form-row-company-image .post-form-group {
+  min-width: 0;
+}
+
+.post-form-group-image {
+  align-self: stretch;
+}
+
+.post-form-group-image > label {
+  line-height: 1.35;
+}
 
 /* Адаптив */
 @media (min-width: 601px) {
@@ -1353,18 +1382,28 @@ select.error {
     border-radius: 12px;
   }
 
-  .post-image-preview {
-    height: 180px;
-  }
+ .post-form-row-company-image {
+  grid-template-columns: 1fr;
+  align-items: stretch;
+}
 
-  .post-image-preview-actions {
-    flex-direction: column;
-  }
+.post-image-upload-inner {
+  min-height: 140px;
+  height: auto;
+}
 
-  .post-image-change-btn,
-  .post-image-remove-btn {
-    width: 100%;
-  }
+.post-image-preview {
+  height: 180px;
+}
+
+.post-image-preview-actions {
+  flex-direction: column;
+}
+
+.post-image-change-btn,
+.post-image-remove-btn {
+  width: 100%;
+}
 }
 
 @media (max-width: 420px) {

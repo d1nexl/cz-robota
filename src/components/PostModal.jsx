@@ -969,81 +969,88 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                   />
                 </div>
 
-                <div className="post-form-group">
-                  <label>
-                    {postType === "job" ? "Назва компанії" : "Ваше ім'я"}
-                  </label>
-                  <div className="post-input-icon">
-                    {postType === "job" ? (
-                      <Building size={16} />
-                    ) : (
-                      <User size={16} />
-                    )}
-                    <input
-                      type="text"
-                      name="company"
-                      placeholder={
-                        postType === "job"
-                          ? "Введіть назву компанії"
-                          : "Введіть ваше ім'я"
-                      }
-                      value={formData.company}
-                      onChange={handleInputChange}
-                      required
-                    />
-
-                    {postType === "job" && (
-                      <div className="post-form-group">
-                        <label>Фото вакансії (необов’язково)</label>
-
-                        {!formData.imagePreview ? (
-                          <label className="post-image-upload">
-                            <input
-                              type="file"
-                              accept="image/*"
-                              onChange={handleImageChange}
-                              hidden
-                            />
-                            <div className="post-image-upload-inner">
-                              <Upload size={18} />
-                              <span>Додати фото</span>
-                              <small>Максимум 1 фото, до 5 MB</small>
-                            </div>
-                          </label>
-                        ) : (
-                          <div className="post-image-preview-card">
-                            <img
-                              src={formData.imagePreview}
-                              alt="Попередній перегляд"
-                              className="post-image-preview"
-                            />
-
-                            <div className="post-image-preview-actions">
-                              <label className="post-image-change-btn">
-                                <input
-                                  type="file"
-                                  accept="image/*"
-                                  onChange={handleImageChange}
-                                  hidden
-                                />
-                                Змінити
-                              </label>
-
-                              <button
-                                type="button"
-                                className="post-image-remove-btn"
-                                onClick={handleRemoveImage}
-                              >
-                                <Trash2 size={16} />
-                                Видалити
-                              </button>
-                            </div>
-                          </div>
-                        )}
+                {postType === "job" ? (
+                  <div className="post-form-row post-form-row-company-image">
+                    <div className="post-form-group">
+                      <label>Назва компанії</label>
+                      <div className="post-input-icon">
+                        <Building size={16} />
+                        <input
+                          type="text"
+                          name="company"
+                          placeholder="Введіть назву компанії"
+                          value={formData.company}
+                          onChange={handleInputChange}
+                          required
+                        />
                       </div>
-                    )}
+                    </div>
+
+                    <div className="post-form-group post-form-group-image">
+                      <label>Фото вакансії (необов’язково)</label>
+
+                      {!formData.imagePreview ? (
+                        <label className="post-image-upload">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleImageChange}
+                            hidden
+                          />
+                          <div className="post-image-upload-inner">
+                            <Upload size={18} />
+                            <span>Додати фото</span>
+                            <small>Максимум 1 фото, до 5 MB</small>
+                          </div>
+                        </label>
+                      ) : (
+                        <div className="post-image-preview-card">
+                          <img
+                            src={formData.imagePreview}
+                            alt="Попередній перегляд"
+                            className="post-image-preview"
+                          />
+
+                          <div className="post-image-preview-actions">
+                            <label className="post-image-change-btn">
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={handleImageChange}
+                                hidden
+                              />
+                              Змінити
+                            </label>
+
+                            <button
+                              type="button"
+                              className="post-image-remove-btn"
+                              onClick={handleRemoveImage}
+                            >
+                              <Trash2 size={16} />
+                              Видалити
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="post-form-group">
+                    <label>Ваше ім'я</label>
+                    <div className="post-input-icon">
+                      <User size={16} />
+                      <input
+                        type="text"
+                        name="company"
+                        placeholder="Введіть ваше ім'я"
+                        value={formData.company}
+                        onChange={handleInputChange}
+                        required
+                      />
+                    </div>
+                  </div>
+                )}
 
                 <div className="post-form-group">
                   <label>Місто</label>
