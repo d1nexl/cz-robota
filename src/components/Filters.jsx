@@ -207,16 +207,47 @@ function FilterSection({
   useEffect(() => {
     const bodyEl = bodyRef.current;
     const contentEl = contentRef.current;
-    if (!bodyEl || !contentEl) return;
+    const cardEl = cardRef.current;
+    if (!bodyEl || !contentEl || !cardEl) return;
+
+    const scrollSectionIntoView = () => {
+      const scrollContainer = cardEl.closest(".desktop-filters");
+      if (!scrollContainer) return;
+
+      const containerRect = scrollContainer.getBoundingClientRect();
+      const cardRect = cardEl.getBoundingClientRect();
+
+      const cardTopInside =
+        cardRect.top - containerRect.top + scrollContainer.scrollTop;
+      const cardBottomInside =
+        cardRect.bottom - containerRect.top + scrollContainer.scrollTop;
+
+      const visibleTop = scrollContainer.scrollTop;
+      const visibleBottom = visibleTop + scrollContainer.clientHeight;
+      const extraOffset = 12;
+
+      if (cardBottomInside + extraOffset > visibleBottom) {
+        scrollContainer.scrollTo({
+          top: cardBottomInside - scrollContainer.clientHeight + extraOffset,
+          behavior: "smooth",
+        });
+      } else if (cardTopInside - extraOffset < visibleTop) {
+        scrollContainer.scrollTo({
+          top: Math.max(0, cardTopInside - extraOffset),
+          behavior: "smooth",
+        });
+      }
+    };
 
     if (isOpen) {
       bodyEl.style.height = `${contentEl.scrollHeight}px`;
 
       requestAnimationFrame(() => {
-        cardRef.current?.scrollIntoView({
-          behavior: "smooth",
-          block: "nearest",
-        });
+        scrollSectionIntoView();
+
+        setTimeout(() => {
+          scrollSectionIntoView();
+        }, 180);
       });
     } else {
       bodyEl.style.height = "0px";
