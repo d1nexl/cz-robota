@@ -137,7 +137,7 @@ function LoginModal() {
 
           <div className="auth-footer">
             Немає акаунту?{" "}
-            <button onClick={handleSwitchToRegister}>Зареєструватися</button>
+            <button onClick={handleSwitchToRegister}>Створити аккаунт</button>
           </div>
         </div>
       </div>
