@@ -738,6 +738,11 @@
   font-size: 15px;
   font-weight: 700;
 
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px; /* відстань між текстом і галочкою */
+
   background: linear-gradient(135deg, var(--green), var(--green-dark));
   border: 1px solid rgba(29, 158, 117, 0.2);
   color: white;
@@ -747,6 +752,11 @@
     inset 0 1px 0 rgba(255,255,255,0.2);
 
   transition: all 0.2s ease;
+}
+
+.post-submit-btn svg {
+  flex-shrink: 0;
+  margin-top: 1px; /* маленький фікс оптичного центру */
 }
 
 .post-submit-btn:hover:not(:disabled) {
