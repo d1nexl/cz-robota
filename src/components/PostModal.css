@@ -444,6 +444,33 @@
   accent-color: var(--green);
 }
 
+.post-tags-input {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.post-contacts-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 180px) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.post-tags-add-btn,
+.post-add-contact-btn {
+  justify-self: end;
+}
+
+.post-tags-add-btn {
+  min-width: 118px;
+}
+
+.post-add-contact-btn {
+  min-width: 118px;
+}
+
 /* Теги */
 .post-tags-input {
   display: flex;
@@ -452,23 +479,6 @@
 
 .post-tags-input input {
   flex: 1;
-}
-
-.post-tags-input button {
-  padding: 0 20px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.post-tags-input button:hover {
-  border-color: var(--green);
-  color: var(--green);
-  background: var(--green-light);
 }
 
 .post-tags-list {
@@ -691,6 +701,113 @@ select.error {
   border-radius: 16px;
 }
 
+.post-salary-wrapper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px;
+  gap: 12px;
+  align-items: center;
+}
+
+.post-salary-wrapper input {
+  min-width: 0;
+  width: 100%;
+}
+
+.post-salary-wrapper select {
+  width: 100%;
+  min-width: 0;
+  padding: 13px 42px 13px 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  font-size: 14px;
+  font-family: inherit;
+  background: linear-gradient(180deg, #ffffff, #fafafa);
+  color: var(--text-primary);
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.post-select-wrapper,
+.post-contact-select-wrap,
+.post-salary-wrapper {
+  min-width: 0;
+}
+
+.post-select-wrapper select,
+.post-contact-type-select,
+.post-salary-wrapper select {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Стилі для помилок */
+.post-form-error {
+  padding: 10px 14px;
+  background: #fee2e2;
+  border-radius: 12px;
+  font-size: 13px;
+  color: #dc2626;
+  text-align: center;
+}
+
+.post-contacts-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.post-contact-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: linear-gradient(135deg, var(--green-light), #e8f5f0);
+  border-radius: 30px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--green-dark);
+  border: 1px solid var(--green-border);
+}
+
+.post-contact-label {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.post-contact-item button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  color: var(--green-dark);
+  padding: 0 4px;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.post-contact-item button:hover {
+  background: rgba(220, 38, 38, 0.2);
+  color: #dc2626;
+}
+
+.post-contacts-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: var(--bg);
+  border-radius: 12px;
+  border-left: 3px solid var(--green);
+}
+
 /* Адаптив */
 @media (max-width: 600px) {
   .post-modal {
@@ -889,6 +1006,76 @@ select.error {
     background: rgba(29, 158, 117, 0.06);
     border-left: 3px solid var(--green);
   }
+
+  .post-form-section {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .post-section-title {
+    font-size: 11px;
+    gap: 7px;
+  }
+
+  .post-salary-wrapper {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .post-salary-wrapper input,
+  .post-salary-wrapper select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .post-tags-input {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .post-tags-add-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .post-tags-input input {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .post-contacts-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .post-contact-select-wrap,
+  .post-contact-type-select,
+  .post-contact-value-input,
+  .post-add-contact-btn {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .post-contact-value-input {
+    box-sizing: border-box;
+  }
+
+  .post-checkbox-label {
+    min-width: 0;
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .post-select-wrapper select,
+  .post-contact-type-select,
+  .post-salary-wrapper select {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
 }
 
 @media (max-width: 400px) {
@@ -909,89 +1096,3 @@ select.error {
   }
 }
 
-.post-salary-wrapper {
-  display: flex;
-  gap: 10px;
-}
-
-.post-salary-wrapper input {
-  flex: 2;
-}
-
-.post-salary-wrapper select {
-  flex: 1;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  font-size: 14px;
-  font-family: inherit;
-  background: var(--bg);
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-/* Стилі для помилок */
-.post-form-error {
-  padding: 10px 14px;
-  background: #fee2e2;
-  border-radius: 12px;
-  font-size: 13px;
-  color: #dc2626;
-  text-align: center;
-}
-
-.post-contacts-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 12px;
-}
-
-.post-contact-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  background: linear-gradient(135deg, var(--green-light), #e8f5f0);
-  border-radius: 30px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--green-dark);
-  border: 1px solid var(--green-border);
-}
-
-.post-contact-label {
-  font-size: 10px;
-  font-weight: 400;
-  color: var(--text-muted);
-}
-
-.post-contact-item button {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 16px;
-  color: var(--green-dark);
-  padding: 0 4px;
-  border-radius: 50%;
-  width: 20px;
-  height: 20px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.post-contact-item button:hover {
-  background: rgba(220, 38, 38, 0.2);
-  color: #dc2626;
-}
-
-.post-contacts-hint {
-  font-size: 11px;
-  color: var(--text-muted);
-  margin-top: 8px;
-  padding: 8px 12px;
-  background: var(--bg);
-  border-radius: 12px;
-  border-left: 3px solid var(--green);
-}
