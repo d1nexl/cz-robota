@@ -1370,9 +1370,12 @@ function AdminPanel() {
     jobs: 0,
     resumes: 0,
     reviews: 0,
+    visits: 0,
+    uniqueVisitors: 0,
     todayUsers: 0,
     todayJobs: 0,
     todayResumes: 0,
+    todayVisits: 0,
   });
   const [weeklyData, setWeeklyData] = useState([0, 0, 0, 0, 0, 0, 0]);
   const [users, setUsers] = useState([]);
@@ -1437,67 +1440,71 @@ function AdminPanel() {
     try {
       const today = new Date().toISOString().split("T")[0];
 
-      const [usersCount, jobsCount, resumesCount, reviewsCount] =
-        await Promise.all([
-          supabase.from("profiles").select("*", { count: "exact", head: true }),
-          supabase.from("jobs").select("*", { count: "exact", head: true }),
-          supabase.from("resumes").select("*", { count: "exact", head: true }),
-          supabase
-            .from("profile_reviews")
-            .select("*", { count: "exact", head: true }),
-        ]);
+      const [
+        usersCount,
+        jobsCount,
+        resumesCount,
+        reviewsCount,
+        visitsCount,
+        todayUsers,
+        todayJobs,
+        todayResumes,
+        todayVisits,
+        uniqueVisitorsData,
+      ] = await Promise.all([
+        supabase.from("profiles").select("*", { count: "exact", head: true }),
+        supabase.from("jobs").select("*", { count: "exact", head: true }),
+        supabase.from("resumes").select("*", { count: "exact", head: true }),
+        supabase
+          .from("profile_reviews")
+          .select("*", { count: "exact", head: true }),
+        supabase
+          .from("page_visits")
+          .select("*", { count: "exact", head: true }),
 
-      const [todayUsers, todayJobs, todayResumes] = await Promise.all([
         supabase
           .from("profiles")
           .select("*", { count: "exact", head: true })
           .gte("joined_date", today),
+
         supabase
           .from("jobs")
           .select("*", { count: "exact", head: true })
           .gte("created_at", today),
+
         supabase
           .from("resumes")
           .select("*", { count: "exact", head: true })
           .gte("created_at", today),
+
+        supabase
+          .from("page_visits")
+          .select("*", { count: "exact", head: true })
+          .gte("created_at", today),
+
+        supabase.from("page_visits").select("visitor_id"),
       ]);
+
+      const uniqueVisitors = new Set(
+        (uniqueVisitorsData.data || []).map((item) => item.visitor_id),
+      ).size;
 
       const weekly = [];
       for (let i = 6; i >= 0; i--) {
         const date = new Date();
         date.setDate(date.getDate() - i);
         const dateStr = date.toISOString().split("T")[0];
+        const nextDateStr = new Date(date.getTime() + 86400000)
+          .toISOString()
+          .split("T")[0];
 
-        const { count: usersCountDay } = await supabase
-          .from("profiles")
-          .select("*", { count: "exact", head: true })
-          .gte("joined_date", dateStr)
-          .lt(
-            "joined_date",
-            new Date(date.getTime() + 86400000).toISOString().split("T")[0],
-          );
-
-        const { count: jobsCountDay } = await supabase
-          .from("jobs")
+        const { count: visitsDay } = await supabase
+          .from("page_visits")
           .select("*", { count: "exact", head: true })
           .gte("created_at", dateStr)
-          .lt(
-            "created_at",
-            new Date(date.getTime() + 86400000).toISOString().split("T")[0],
-          );
+          .lt("created_at", nextDateStr);
 
-        const { count: resumesCountDay } = await supabase
-          .from("resumes")
-          .select("*", { count: "exact", head: true })
-          .gte("created_at", dateStr)
-          .lt(
-            "created_at",
-            new Date(date.getTime() + 86400000).toISOString().split("T")[0],
-          );
-
-        weekly.push(
-          (usersCountDay || 0) + (jobsCountDay || 0) + (resumesCountDay || 0),
-        );
+        weekly.push(visitsDay || 0);
       }
 
       setStats({
@@ -1505,13 +1512,18 @@ function AdminPanel() {
         jobs: jobsCount.count || 0,
         resumes: resumesCount.count || 0,
         reviews: reviewsCount.count || 0,
+        visits: visitsCount.count || 0,
+        uniqueVisitors,
         todayUsers: todayUsers.count || 0,
         todayJobs: todayJobs.count || 0,
         todayResumes: todayResumes.count || 0,
+        todayVisits: todayVisits.count || 0,
       });
+
       setWeeklyData(weekly);
     } catch (error) {
       console.error("Error fetching stats:", error);
+      showToast("Помилка завантаження статистики", "error");
     }
   };
 
@@ -2052,6 +2064,16 @@ function AdminPanel() {
                 title="Відгуки"
                 value={stats.reviews}
                 color={{ bg: "#fce7f3", main: "#db2777" }}
+              />
+              <StatCard
+                icon={Eye}
+                title="Відвідування сайту"
+                value={stats.visits}
+                todayValue={stats.todayVisits}
+                color={{
+                  main: "#4f46e5",
+                  bg: "#eef2ff",
+                }}
               />
             </div>
 

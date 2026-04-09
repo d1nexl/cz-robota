@@ -105,6 +105,37 @@ function LoadingScreen() {
   );
 }
 
+function getVisitorId() {
+  let visitorId = localStorage.getItem("visitor_id");
+
+  if (!visitorId) {
+    visitorId = crypto.randomUUID();
+    localStorage.setItem("visitor_id", visitorId);
+  }
+
+  return visitorId;
+}
+
+async function trackVisitDirect(pathname) {
+  try {
+    const visitorId = getVisitorId();
+
+    const { error } = await supabase.from("page_visits").insert({
+      visitor_id: visitorId,
+      path: pathname,
+      referrer: document.referrer || null,
+      screen_size: `${window.innerWidth}x${window.innerHeight}`,
+      user_agent: navigator.userAgent,
+    });
+
+    if (error) {
+      console.error("Visit tracking error:", error);
+    }
+  } catch (error) {
+    console.error("Visit tracking failed:", error);
+  }
+}
+
 // Основний компонент з контентом (рендериться тільки коли isLoading = false)
 function AppContent() {
   const navigate = useNavigate();
@@ -140,6 +171,10 @@ function AppContent() {
   const [isPostModalOpen, setIsPostModalOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [profileData, setProfileData] = useState(null);
+
+  useEffect(() => {
+    trackVisitDirect(location.pathname);
+  }, [location.pathname]);
 
   useEffect(() => {
     if (isSettingsOpen && (currentUser?.id || user?.id)) {
