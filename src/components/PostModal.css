@@ -936,6 +936,12 @@ select.error {
 }
 
 /* Адаптив */
+@media (min-width: 601px) {
+  .post-custom-select-hint {
+    display: none;
+  }
+}
+
 @media (max-width: 600px) {
   .post-modal {
     width: 95%;
@@ -1217,9 +1223,7 @@ select.error {
   }
 
   .post-custom-select-hint {
-    height: 26px;
-    padding: 0 10px;
-    font-size: 11px;
+    display: inline-flex;
   }
 
   .post-custom-select-arrow {
@@ -1236,24 +1240,6 @@ select.error {
   .post-custom-select-option {
     font-size: 15px;
     padding: 13px 12px;
-    border-radius: 12px;
-  }
-  
-  .post-custom-select-trigger {
-    min-height: 50px;
-    font-size: 16px;
-    padding: 13px 14px;
-  }
-
-  .post-custom-select-dropdown {
-    max-height: 220px;
-    border-radius: 16px;
-    padding: 6px;
-  }
-
-  .post-custom-select-option {
-    font-size: 15px;
-    padding: 12px 12px;
     border-radius: 12px;
   }
 }
