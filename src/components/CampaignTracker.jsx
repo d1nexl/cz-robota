@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 
 function getVisitorId() {
@@ -21,6 +22,8 @@ function getCampaignStorageKey(campaignCode) {
 }
 
 export default function CampaignTracker() {
+  const location = useLocation();
+
   useEffect(() => {
     const trackCampaignClick = async () => {
       try {
@@ -61,13 +64,15 @@ export default function CampaignTracker() {
 
         sessionStorage.setItem(getCampaignStorageKey(campaignCode), "1");
         localStorage.setItem("last_campaign_code", campaignCode);
+
+        console.log("✅ Campaign click tracked:", campaignCode);
       } catch (error) {
         console.error("Campaign tracking error:", error);
       }
     };
 
     trackCampaignClick();
-  }, []);
+  }, [location.pathname, location.search]);
 
   return null;
 }
