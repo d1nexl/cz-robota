@@ -1638,8 +1638,8 @@ function AdminPanel() {
           fetchLogs();
           fetchSettings();
           fetchSupportTickets();
-          fetchCampaignStats();
-          fetchCampaignLinks();
+          const links = await fetchCampaignLinks();
+          await fetchCampaignStats(links);
         }
       } catch (err) {
         console.error("Admin check error:", err);
@@ -2151,14 +2151,13 @@ function AdminPanel() {
 
       if (error) throw error;
 
-      setCampaignLinks(data || []);
-
-      setTimeout(() => {
-        fetchCampaignStats();
-      }, 0);
+      const links = data || [];
+      setCampaignLinks(links);
+      return links;
     } catch (error) {
       console.error("Error fetching campaign links:", error);
       showToast("Помилка завантаження створених посилань", "error");
+      return [];
     }
   };
 
@@ -2211,8 +2210,8 @@ function AdminPanel() {
         targetPath: "/",
       });
 
-      await fetchCampaignLinks();
-      await fetchCampaignStats();
+      const links = await fetchCampaignLinks();
+      await fetchCampaignStats(links);
     } catch (error) {
       console.error("Error creating campaign link:", error);
       showToast("Помилка створення посилання", "error");
@@ -2221,7 +2220,7 @@ function AdminPanel() {
     }
   };
 
-  const fetchCampaignStats = async () => {
+  const fetchCampaignStats = async (linksOverride = null) => {
     setIsLoadingCampaigns(true);
 
     try {
@@ -2318,8 +2317,10 @@ function AdminPanel() {
 
       preparedRows.sort((a, b) => b.total_clicks - a.total_clicks);
 
+      const linksToUse = linksOverride ?? campaignLinks ?? [];
+
       const activeCampaignCodes = new Set(
-        (campaignLinks || []).map((item) => item.campaign_code),
+        linksToUse.map((item) => item.campaign_code),
       );
 
       const activeClicksRows = clicksRows.filter((item) =>
@@ -2554,7 +2555,7 @@ function AdminPanel() {
               <StatCard
                 icon={Link2}
                 title="Кампаній"
-                value={campaignRows.length}
+                value={campaignLinks.length}
                 color={{
                   bg: "#e6f5ef",
                   main: "#1D9E75",
