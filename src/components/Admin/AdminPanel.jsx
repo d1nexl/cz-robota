@@ -2126,9 +2126,9 @@ function AdminPanel() {
     fetchJobsAndResumes();
     fetchLogs();
     fetchSupportTickets();
-    showToast("Дані оновлено", "success");
-    fetchCampaignStats();
     fetchCampaignLinks();
+    fetchCampaignStats();
+    showToast("Дані оновлено", "success");
   };
 
   const slugifyCampaignPart = (value) => {
@@ -2152,6 +2152,10 @@ function AdminPanel() {
       if (error) throw error;
 
       setCampaignLinks(data || []);
+
+      setTimeout(() => {
+        fetchCampaignStats();
+      }, 0);
     } catch (error) {
       console.error("Error fetching campaign links:", error);
       showToast("Помилка завантаження створених посилань", "error");
@@ -2314,19 +2318,26 @@ function AdminPanel() {
 
       preparedRows.sort((a, b) => b.total_clicks - a.total_clicks);
 
-      const tgRows = clicksRows.filter(
-        (item) => item.campaign_code === "tg_main_1",
+      const activeCampaignCodes = new Set(
+        (campaignLinks || []).map((item) => item.campaign_code),
       );
-      const uniqueTgVisitors = new Set(tgRows.map((item) => item.visitor_id))
-        .size;
-      const todayTgClicks = tgRows.filter(
+
+      const activeClicksRows = clicksRows.filter((item) =>
+        activeCampaignCodes.has(item.campaign_code),
+      );
+
+      const uniqueActiveVisitors = new Set(
+        activeClicksRows.map((item) => item.visitor_id),
+      ).size;
+
+      const todayActiveClicks = activeClicksRows.filter(
         (item) => item.created_at && item.created_at >= today,
       ).length;
 
       setCampaignStats({
-        totalClicks: tgRows.length,
-        uniqueClicks: uniqueTgVisitors,
-        todayClicks: todayTgClicks,
+        totalClicks: activeClicksRows.length,
+        uniqueClicks: uniqueActiveVisitors,
+        todayClicks: todayActiveClicks,
       });
 
       setCampaignRows(preparedRows);
@@ -2519,7 +2530,7 @@ function AdminPanel() {
 
               <StatCard
                 icon={MousePointerClick}
-                title="Кліки Telegram"
+                title="Кліки кампаній"
                 value={campaignStats.totalClicks}
                 todayValue={campaignStats.todayClicks}
                 color={{
@@ -2531,7 +2542,7 @@ function AdminPanel() {
 
               <StatCard
                 icon={Users}
-                title="Унікальні з Telegram"
+                title="Унікальні з кампаній"
                 value={campaignStats.uniqueClicks}
                 color={{
                   bg: "#f3e8ff",
