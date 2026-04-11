@@ -22,6 +22,7 @@ import {
   ThumbsUp,
   Building2,
   Users,
+  Lock,
 } from "lucide-react";
 import { useSavedJobs } from "../components/contexts/SavedJobsContext";
 import { useResumes } from "../components/contexts/ResumesContext";
@@ -360,26 +361,58 @@ function ResumeDetail() {
                 <Phone size={16} />
                 <h3>Контакти</h3>
               </div>
-              <div className="resume-detail-contacts-list">
-                {resume.contacts?.map((contact, i) => (
+
+              {!user ? (
+                <div className="contacts-auth-required">
+                  <div className="contacts-auth-icon">
+                    <Lock size={24} />
+                  </div>
+                  <p className="contacts-auth-title">
+                    Контакти доступні тільки зареєстрованим користувачам
+                  </p>
+                  <p className="contacts-auth-text">
+                    Увійдіть в акаунт, щоб побачити телефон та інші контакти
+                    кандидата
+                  </p>
                   <button
-                    key={i}
-                    className={`resume-detail-contact-btn ${contact.type}`}
-                    onClick={() => handleContactClick(contact)}
+                    className="contacts-auth-btn"
+                    onClick={() => {
+                      showToast(
+                        "🔐 Будь ласка, увійдіть в акаунт",
+                        "info",
+                        3000,
+                      );
+                    }}
                   >
-                    {getContactIcon(contact.type)}
-                    <span className="resume-contact-value">
-                      {contact.value}
-                    </span>
-                    <span className="resume-contact-label">
-                      ({getContactLabel(contact.type)})
-                    </span>
+                    Увійти в акаунт
                   </button>
-                ))}
-              </div>
-              <p className="resume-detail-contacts-note">
-                Натисніть на контакт для зв'язку
-              </p>
+                </div>
+              ) : resume.contacts && resume.contacts.length > 0 ? (
+                <>
+                  <div className="resume-detail-contacts-list">
+                    {resume.contacts.map((contact, i) => (
+                      <button
+                        key={i}
+                        className={`resume-detail-contact-btn ${contact.type}`}
+                        onClick={() => handleContactClick(contact)}
+                      >
+                        {getContactIcon(contact.type)}
+                        <span className="resume-contact-value">
+                          {contact.value}
+                        </span>
+                        <span className="resume-contact-label">
+                          ({getContactLabel(contact.type)})
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  <p className="resume-detail-contacts-note">
+                    Натисніть на контакт для зв'язку
+                  </p>
+                </>
+              ) : (
+                <p className="detail-no-contacts">Контакти не додані</p>
+              )}
             </div>
 
             <div className="resume-detail-author-card">

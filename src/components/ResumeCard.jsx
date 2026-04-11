@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSavedJobs } from "../components/contexts/SavedJobsContext";
 import { useToast } from "./ToastContainer";
+import { useAuth } from "../components/contexts/AuthContext";
 import { formatRelativeDate } from "../utils/dateUtils";
 import {
   Heart,
@@ -20,6 +21,7 @@ import {
   Languages,
   ChevronRight,
   Send,
+  Lock,
 } from "lucide-react";
 import "./ResumeCard.css";
 
@@ -27,6 +29,7 @@ function ResumeCard({ resume }) {
   const navigate = useNavigate();
   const { isSaved, toggleSaved } = useSavedJobs();
   const { showToast } = useToast();
+  const { user } = useAuth();
   const saved = isSaved(resume.id);
   const [showContacts, setShowContacts] = useState(false);
 
@@ -59,6 +62,17 @@ function ResumeCard({ resume }) {
 
   const handleShowContacts = (e) => {
     e.stopPropagation();
+
+    // Перевірка авторизації
+    if (!user) {
+      showToast(
+        "🔒 Увійдіть в акаунт, щоб побачити контакти кандидата",
+        "warning",
+        4000,
+      );
+      return;
+    }
+
     setShowContacts(!showContacts);
     if (!showContacts) {
       showToast(`Контакти відкриті. Зв'яжіться з кандидатом!`, "info", 5000);
@@ -67,6 +81,12 @@ function ResumeCard({ resume }) {
 
   const handleContactClick = (contact, e) => {
     e.stopPropagation();
+
+    if (!user) {
+      showToast("🔒 Увійдіть в акаунт, щоб зв'язатись", "warning", 4000);
+      return;
+    }
+
     let link = "";
     switch (contact.type) {
       case "phone":
@@ -244,30 +264,60 @@ function ResumeCard({ resume }) {
         </div>
       </div>
 
-      {showContacts && resumeContacts.length > 0 && (
+      {showContacts && (
         <div className="resume-contacts-section">
-          <div className="resume-contacts-title">
-            <Phone size={12} />
-            <span>Контакти кандидата</span>
-          </div>
-          <div className="resume-contacts-list">
-            {resumeContacts.map((contact, index) => (
+          {!user ? (
+            <div className="contacts-auth-required">
+              <div className="contacts-auth-icon">
+                <Lock size={24} />
+              </div>
+              <p className="contacts-auth-title">
+                Контакти доступні тільки зареєстрованим користувачам
+              </p>
+              <p className="contacts-auth-text">
+                Увійдіть в акаунт, щоб побачити телефон, email та месенджери
+                кандидата
+              </p>
               <button
-                key={index}
-                className={`resume-contact-item ${contact.type}`}
-                onClick={(e) => handleContactClick(contact, e)}
+                className="contacts-auth-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  showToast("🔐 Будь ласка, увійдіть в акаунт", "info", 3000);
+                }}
               >
-                {getContactIcon(contact.type)}
-                <span>{contact.value}</span>
-                <span className="resume-contact-hint">
-                  ({getContactLabel(contact.type)})
-                </span>
+                Увійти в акаунт
               </button>
-            ))}
-          </div>
-          <div className="resume-contacts-note">
-            Натисніть на контакт для зв'язку
-          </div>
+            </div>
+          ) : resumeContacts.length > 0 ? (
+            <>
+              <div className="resume-contacts-title">
+                <Phone size={12} />
+                <span>Контакти кандидата</span>
+              </div>
+              <div className="resume-contacts-list">
+                {resumeContacts.map((contact, index) => (
+                  <button
+                    key={index}
+                    className={`resume-contact-item ${contact.type}`}
+                    onClick={(e) => handleContactClick(contact, e)}
+                  >
+                    {getContactIcon(contact.type)}
+                    <span>{contact.value}</span>
+                    <span className="resume-contact-hint">
+                      ({getContactLabel(contact.type)})
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <div className="resume-contacts-note">
+                Натисніть на контакт для зв'язку
+              </div>
+            </>
+          ) : (
+            <div className="contacts-empty">
+              <p>Контакти не додані</p>
+            </div>
+          )}
         </div>
       )}
     </div>

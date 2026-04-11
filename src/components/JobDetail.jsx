@@ -31,6 +31,7 @@ import {
   FileText,
   Users,
   ThumbsUp,
+  Lock,
 } from "lucide-react";
 import { useSavedJobs } from "../components/contexts/SavedJobsContext";
 import { useToast } from "./ToastContainer";
@@ -632,35 +633,66 @@ function JobDetail() {
                 <Phone size={16} />
                 <h3>Контакти</h3>
               </div>
-              <div className="detail-contacts-list">
-                {job.contacts && job.contacts.length > 0 ? (
-                  job.contacts.map((contact, i) => (
-                    <button
-                      key={i}
-                      className={`detail-contact-btn ${contact.type}`}
-                      onClick={() => handleContactClick(contact)}
-                    >
-                      {getContactIcon(contact.type)}
-                      <span className="job-contact-value">{contact.value}</span>
-                      <span className="job-contact-label">
-                        ({getContactLabel(contact.type)})
-                      </span>
-                    </button>
-                  ))
-                ) : (
-                  <p className="detail-no-contacts">Контакти не додані</p>
-                )}
-              </div>
-              <button
-                className="detail-respond-btn"
-                onClick={() => setShowApplyModal(true)}
-              >
-                <Send size={16} />
-                <span>Відгукнутись</span>
-              </button>
-              <p className="detail-contacts-note">
-                Натисніть на контакт для зв'язку
-              </p>
+
+              {!user ? (
+                <div className="contacts-auth-required">
+                  <div className="contacts-auth-icon">
+                    <Lock size={24} />
+                  </div>
+                  <p className="contacts-auth-title">
+                    Контакти доступні тільки зареєстрованим користувачам
+                  </p>
+                  <p className="contacts-auth-text">
+                    Увійдіть в акаунт, щоб побачити телефон та інші контакти
+                    роботодавця
+                  </p>
+                  <button
+                    className="contacts-auth-btn"
+                    onClick={() => {
+                      // Виклик відкриття модалки логіну через пропс або контекст
+                      showToast(
+                        "🔐 Будь ласка, увійдіть в акаунт",
+                        "info",
+                        3000,
+                      );
+                    }}
+                  >
+                    Увійти в акаунт
+                  </button>
+                </div>
+              ) : job.contacts && job.contacts.length > 0 ? (
+                <>
+                  <div className="detail-contacts-list">
+                    {job.contacts.map((contact, i) => (
+                      <button
+                        key={i}
+                        className={`detail-contact-btn ${contact.type}`}
+                        onClick={() => handleContactClick(contact)}
+                      >
+                        {getContactIcon(contact.type)}
+                        <span className="job-contact-value">
+                          {contact.value}
+                        </span>
+                        <span className="job-contact-label">
+                          ({getContactLabel(contact.type)})
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    className="detail-respond-btn"
+                    onClick={() => setShowApplyModal(true)}
+                  >
+                    <Send size={16} />
+                    <span>Відгукнутись</span>
+                  </button>
+                  <p className="detail-contacts-note">
+                    Натисніть на контакт для зв'язку
+                  </p>
+                </>
+              ) : (
+                <p className="detail-no-contacts">Контакти не додані</p>
+              )}
             </div>
 
             <div className="detail-card author-card">

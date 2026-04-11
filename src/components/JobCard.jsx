@@ -1,7 +1,9 @@
+// src/components/JobCard.jsx
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSavedJobs } from "../components/contexts/SavedJobsContext";
 import { useToast } from "./ToastContainer";
+import { useAuth } from "../components/contexts/AuthContext";
 import { formatRelativeDate } from "../utils/dateUtils";
 import {
   Heart,
@@ -18,6 +20,7 @@ import {
   Calendar,
   ChevronRight,
   Send,
+  Lock,
 } from "lucide-react";
 import "./JobCard.css";
 
@@ -25,6 +28,7 @@ function JobCard({ job }) {
   const navigate = useNavigate();
   const { isSaved, toggleSaved } = useSavedJobs();
   const { showToast } = useToast();
+  const { user } = useAuth();
   const saved = isSaved(job.id);
   const [showContacts, setShowContacts] = useState(false);
 
@@ -57,6 +61,17 @@ function JobCard({ job }) {
 
   const handleShowContacts = (e) => {
     e.stopPropagation();
+
+    // Перевірка авторизації
+    if (!user) {
+      showToast(
+        "🔒 Увійдіть в акаунт, щоб побачити контакти роботодавця",
+        "warning",
+        4000,
+      );
+      return;
+    }
+
     setShowContacts(!showContacts);
     if (!showContacts) {
       showToast(`Контакти відкриті. Зв'яжіться з роботодавцем!`, "info", 5000);
@@ -65,6 +80,13 @@ function JobCard({ job }) {
 
   const handleContactClick = (contact, e) => {
     e.stopPropagation();
+
+    // Додаткова перевірка перед зв'язком
+    if (!user) {
+      showToast("🔒 Увійдіть в акаунт, щоб зв'язатись", "warning", 4000);
+      return;
+    }
+
     let link = "";
     switch (contact.type) {
       case "phone":
@@ -217,28 +239,63 @@ function JobCard({ job }) {
         </div>
       </div>
 
-      {showContacts && jobContacts.length > 0 && (
+      {showContacts && (
         <div className="contacts-section">
-          <div className="contacts-title">
-            <Phone size={12} />
-            <span>Контакти роботодавця</span>
-          </div>
-          <div className="contacts-list">
-            {jobContacts.map((contact, index) => (
+          {!user ? (
+            // Блок для неавторизованих користувачів
+            <div className="contacts-auth-required">
+              <div className="contacts-auth-icon">
+                <Lock size={24} />
+              </div>
+              <p className="contacts-auth-title">
+                Контакти доступні тільки зареєстрованим користувачам
+              </p>
+              <p className="contacts-auth-text">
+                Увійдіть в акаунт, щоб побачити телефон, email та месенджери
+                роботодавця
+              </p>
               <button
-                key={index}
-                className={`contact-item ${contact.type}`}
-                onClick={(e) => handleContactClick(contact, e)}
+                className="contacts-auth-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  // Тут потрібно викликати відкриття модалки логіну
+                  // Це буде передано через пропс або контекст
+                  showToast("🔐 Будь ласка, увійдіть в акаунт", "info", 3000);
+                }}
               >
-                {getContactIcon(contact.type)}
-                <span>{contact.value}</span>
-                <span className="contact-hint">
-                  ({getContactLabel(contact.type)})
-                </span>
+                Увійти в акаунт
               </button>
-            ))}
-          </div>
-          <div className="contacts-note">Натисніть на контакт для зв'язку</div>
+            </div>
+          ) : jobContacts.length > 0 ? (
+            <>
+              <div className="contacts-title">
+                <Phone size={12} />
+                <span>Контакти роботодавця</span>
+              </div>
+              <div className="contacts-list">
+                {jobContacts.map((contact, index) => (
+                  <button
+                    key={index}
+                    className={`contact-item ${contact.type}`}
+                    onClick={(e) => handleContactClick(contact, e)}
+                  >
+                    {getContactIcon(contact.type)}
+                    <span>{contact.value}</span>
+                    <span className="contact-hint">
+                      ({getContactLabel(contact.type)})
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <div className="contacts-note">
+                Натисніть на контакт для зв'язку
+              </div>
+            </>
+          ) : (
+            <div className="contacts-empty">
+              <p>Контакти не додані</p>
+            </div>
+          )}
         </div>
       )}
     </div>
