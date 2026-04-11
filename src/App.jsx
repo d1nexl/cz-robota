@@ -229,6 +229,55 @@ function AppContent() {
     checkAdmin();
   }, [user?.id]);
 
+  useEffect(() => {
+    const attachCampaignToProfile = async () => {
+      if (!user?.id) return;
+
+      try {
+        const lastCampaignCode = localStorage.getItem("last_campaign_code");
+        if (!lastCampaignCode) return;
+
+        const { data: profile, error: profileError } = await supabase
+          .from("profiles")
+          .select("id, registration_campaign_code")
+          .eq("id", user.id)
+          .single();
+
+        if (profileError || !profile) return;
+
+        if (profile.registration_campaign_code) return;
+
+        const { data: campaignLink } = await supabase
+          .from("campaign_links")
+          .select("campaign_code, channel, source_name")
+          .eq("campaign_code", lastCampaignCode)
+          .maybeSingle();
+
+        const updatePayload = {
+          registration_campaign_code: lastCampaignCode,
+          registration_channel: campaignLink?.channel || null,
+          registration_source_name: campaignLink?.source_name || null,
+        };
+
+        const { error: updateError } = await supabase
+          .from("profiles")
+          .update(updatePayload)
+          .eq("id", user.id);
+
+        if (updateError) {
+          console.error("Campaign attribution update error:", updateError);
+          return;
+        }
+
+        console.log("✅ Registration campaign attached:", lastCampaignCode);
+      } catch (error) {
+        console.error("Campaign attribution error:", error);
+      }
+    };
+
+    attachCampaignToProfile();
+  }, [user?.id]);
+
   // Обробка підтвердження email
   useEffect(() => {
     const handleEmailConfirmation = async () => {

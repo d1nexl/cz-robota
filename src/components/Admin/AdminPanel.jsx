@@ -1394,7 +1394,7 @@ const CampaignsTable = ({
           </p>
         </div>
 
-        <div className="campaign-generator-grid">
+        <div className="campaign-generator-grid campaign-generator-grid-4">
           <div className="campaign-field">
             <label>Назва кампанії</label>
             <input
@@ -1403,7 +1403,7 @@ const CampaignsTable = ({
               onChange={(e) =>
                 setCampaignForm({ ...campaignForm, title: e.target.value })
               }
-              placeholder="Наприклад: тг пости квітень"
+              placeholder="Наприклад: квітневі пости"
             />
           </div>
 
@@ -1421,6 +1421,18 @@ const CampaignsTable = ({
               <option value="instagram">Instagram</option>
               <option value="other">Інше</option>
             </select>
+          </div>
+
+          <div className="campaign-field">
+            <label>Telegram канал / FB група / джерело</label>
+            <input
+              type="text"
+              value={campaignForm.sourceName}
+              onChange={(e) =>
+                setCampaignForm({ ...campaignForm, sourceName: e.target.value })
+              }
+              placeholder="Наприклад: Prague Jobs UA"
+            />
           </div>
 
           <div className="campaign-field">
@@ -1454,10 +1466,13 @@ const CampaignsTable = ({
               <tr>
                 <th>Назва</th>
                 <th>Канал</th>
+                <th>Джерело</th>
                 <th>Campaign code</th>
                 <th>Посилання</th>
                 <th>Кліки</th>
                 <th>Унікальні</th>
+                <th>Реєстрації</th>
+                <th>Конверсія</th>
                 <th>Сьогодні</th>
                 <th>Останній перехід</th>
               </tr>
@@ -1465,7 +1480,7 @@ const CampaignsTable = ({
             <tbody>
               {campaignLinks.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="empty-state">
+                  <td colSpan="11" className="empty-state">
                     <MousePointerClick size={40} />
                     <p>Поки що немає створених посилань</p>
                   </td>
@@ -1477,6 +1492,8 @@ const CampaignsTable = ({
                   ) || {
                     total_clicks: 0,
                     unique_clicks: 0,
+                    registrations: 0,
+                    conversion_rate: 0,
                     today_clicks: 0,
                     last_click_at: null,
                   };
@@ -1490,6 +1507,7 @@ const CampaignsTable = ({
                     <tr key={link.id}>
                       <td>{link.title}</td>
                       <td>{link.channel}</td>
+                      <td>{link.source_name || "—"}</td>
                       <td>
                         <strong>{link.campaign_code}</strong>
                       </td>
@@ -1513,6 +1531,8 @@ const CampaignsTable = ({
                       </td>
                       <td>{stats.total_clicks}</td>
                       <td>{stats.unique_clicks}</td>
+                      <td>{stats.registrations}</td>
+                      <td>{stats.conversion_rate}%</td>
                       <td>{stats.today_clicks}</td>
                       <td>
                         {stats.last_click_at
@@ -1566,6 +1586,7 @@ function AdminPanel() {
   const [campaignForm, setCampaignForm] = useState({
     title: "",
     channel: "telegram",
+    sourceName: "",
     targetPath: "/",
   });
   const [isCreatingCampaign, setIsCreatingCampaign] = useState(false);
@@ -2140,10 +2161,19 @@ function AdminPanel() {
   const createCampaignLink = async () => {
     const title = campaignForm.title.trim();
     const channel = campaignForm.channel.trim();
+    const sourceName = campaignForm.sourceName.trim();
     const targetPath = campaignForm.targetPath.trim() || "/";
 
     if (!title) {
       showToast("Введи назву кампанії", "error");
+      return;
+    }
+
+    if (!sourceName) {
+      showToast(
+        "Введи назву Telegram каналу, групи Facebook або джерела",
+        "error",
+      );
       return;
     }
 
@@ -2152,13 +2182,15 @@ function AdminPanel() {
     try {
       const safeTitle = slugifyCampaignPart(title);
       const safeChannel = slugifyCampaignPart(channel);
+      const safeSource = slugifyCampaignPart(sourceName);
       const timestamp = Date.now().toString().slice(-6);
 
-      const campaignCode = `${safeChannel}_${safeTitle}_${timestamp}`;
+      const campaignCode = `${safeChannel}_${safeSource}_${safeTitle}_${timestamp}`;
 
       const { error } = await supabase.from("campaign_links").insert({
         title,
         channel,
+        source_name: sourceName,
         campaign_code: campaignCode,
         target_path: targetPath.startsWith("/") ? targetPath : `/${targetPath}`,
         created_by: user?.id || null,
@@ -2171,6 +2203,7 @@ function AdminPanel() {
       setCampaignForm({
         title: "",
         channel: "telegram",
+        sourceName: "",
         targetPath: "/",
       });
 
@@ -2190,25 +2223,29 @@ function AdminPanel() {
     try {
       const today = new Date().toISOString().split("T")[0];
 
-      const { data, error } = await supabase
-        .from("campaign_clicks")
-        .select("*")
-        .order("created_at", { ascending: false });
+      const [
+        { data: clicksData, error: clicksError },
+        { data: registrationsData, error: registrationsError },
+      ] = await Promise.all([
+        supabase
+          .from("campaign_clicks")
+          .select("*")
+          .order("created_at", { ascending: false }),
 
-      if (error) throw error;
+        supabase
+          .from("profiles")
+          .select("id, registration_campaign_code, joined_date"),
+      ]);
 
-      const rows = data || [];
+      if (clicksError) throw clicksError;
+      if (registrationsError) throw registrationsError;
 
-      const tgRows = rows.filter((item) => item.campaign_code === "tg_main_1");
-      const uniqueTgVisitors = new Set(tgRows.map((item) => item.visitor_id))
-        .size;
-      const todayTgClicks = tgRows.filter(
-        (item) => item.created_at && item.created_at >= today,
-      ).length;
+      const clicksRows = clicksData || [];
+      const registrationsRows = registrationsData || [];
 
       const groupedMap = new Map();
 
-      for (const item of rows) {
+      for (const item of clicksRows) {
         const key = item.campaign_code;
 
         if (!groupedMap.has(key)) {
@@ -2218,6 +2255,7 @@ function AdminPanel() {
             visitors: new Set(),
             today_clicks: 0,
             last_click_at: null,
+            registrations: 0,
           });
         }
 
@@ -2237,15 +2275,53 @@ function AdminPanel() {
         }
       }
 
-      const preparedRows = Array.from(groupedMap.values()).map((item) => ({
-        campaign_code: item.campaign_code,
-        total_clicks: item.total_clicks,
-        unique_clicks: item.visitors.size,
-        today_clicks: item.today_clicks,
-        last_click_at: item.last_click_at,
-      }));
+      for (const profile of registrationsRows) {
+        const campaignCode = profile.registration_campaign_code;
+        if (!campaignCode) continue;
+
+        if (!groupedMap.has(campaignCode)) {
+          groupedMap.set(campaignCode, {
+            campaign_code: campaignCode,
+            total_clicks: 0,
+            visitors: new Set(),
+            today_clicks: 0,
+            last_click_at: null,
+            registrations: 0,
+          });
+        }
+
+        const existing = groupedMap.get(campaignCode);
+        existing.registrations += 1;
+      }
+
+      const preparedRows = Array.from(groupedMap.values()).map((item) => {
+        const uniqueClicks = item.visitors.size;
+        const conversionRate =
+          uniqueClicks > 0
+            ? Number(((item.registrations / uniqueClicks) * 100).toFixed(1))
+            : 0;
+
+        return {
+          campaign_code: item.campaign_code,
+          total_clicks: item.total_clicks,
+          unique_clicks: uniqueClicks,
+          today_clicks: item.today_clicks,
+          last_click_at: item.last_click_at,
+          registrations: item.registrations,
+          conversion_rate: conversionRate,
+        };
+      });
 
       preparedRows.sort((a, b) => b.total_clicks - a.total_clicks);
+
+      const tgRows = clicksRows.filter(
+        (item) => item.campaign_code === "tg_main_1",
+      );
+      const uniqueTgVisitors = new Set(tgRows.map((item) => item.visitor_id))
+        .size;
+      const todayTgClicks = tgRows.filter(
+        (item) => item.created_at && item.created_at >= today,
+      ).length;
 
       setCampaignStats({
         totalClicks: tgRows.length,

@@ -2349,6 +2349,10 @@
   padding: 8px 14px;
 }
 
+.campaign-generator-grid-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 /* Animations */
 @keyframes spin {
   to { transform: rotate(360deg); }
@@ -2374,6 +2378,10 @@
     min-width: 260px;
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .campaign-generator-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -2541,6 +2549,10 @@
   .campaign-link-input {
     width: 100%;
     min-width: 0;
+  }
+
+   .campaign-generator-grid-4 {
+    grid-template-columns: 1fr;
   }
 }
 
