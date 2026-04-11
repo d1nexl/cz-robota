@@ -455,6 +455,11 @@ function AppContent() {
         />
 
         <Route
+          path="/tg"
+          element={<Navigate to="/?campaign=tg_main_1" replace />}
+        />
+
+        <Route
           path="/job/:id"
           element={<JobDetail onLoginClick={() => setIsLoginOpen(true)} />}
         />
