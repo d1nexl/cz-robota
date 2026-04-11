@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import "./ResumeCard.css";
 
-function ResumeCard({ resume }) {
+function ResumeCard({ resume, onLoginClick }) {
   const navigate = useNavigate();
   const { isSaved, toggleSaved } = useSavedJobs();
   const { showToast } = useToast();

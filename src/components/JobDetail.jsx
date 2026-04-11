@@ -41,7 +41,7 @@ import { formatRelativeDate } from "../utils/dateUtils";
 import { supabase } from "../lib/supabase";
 import "./JobDetail.css";
 
-function JobDetail() {
+function JobDetail({ onLoginClick }) {
   const { id } = useParams();
   const navigate = useNavigate();
   const { isSaved, toggleSaved } = useSavedJobs();
@@ -646,15 +646,19 @@ function JobDetail() {
                     Увійдіть в акаунт, щоб побачити телефон та інші контакти
                     роботодавця
                   </p>
+
                   <button
                     className="contacts-auth-btn"
                     onClick={() => {
-                      // Виклик відкриття модалки логіну через пропс або контекст
-                      showToast(
-                        "🔐 Будь ласка, увійдіть в акаунт",
-                        "info",
-                        3000,
-                      );
+                      if (onLoginClick) {
+                        onLoginClick(); // Викликаємо пропс, який відкриє модалку
+                      } else {
+                        showToast(
+                          "🔐 Будь ласка, увійдіть в акаунт",
+                          "info",
+                          3000,
+                        );
+                      }
                     }}
                   >
                     Увійти в акаунт

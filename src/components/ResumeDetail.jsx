@@ -32,7 +32,7 @@ import { formatRelativeDate } from "../utils/dateUtils";
 import { supabase } from "../lib/supabase";
 import "./ResumeDetail.css";
 
-function ResumeDetail() {
+function ResumeDetail({ onLoginClick }) {
   const { id } = useParams();
   const navigate = useNavigate();
   const { isSaved, toggleSaved } = useSavedJobs();
@@ -377,11 +377,15 @@ function ResumeDetail() {
                   <button
                     className="contacts-auth-btn"
                     onClick={() => {
-                      showToast(
-                        "🔐 Будь ласка, увійдіть в акаунт",
-                        "info",
-                        3000,
-                      );
+                      if (onLoginClick) {
+                        onLoginClick(); // Викликаємо пропс, який відкриє модалку
+                      } else {
+                        showToast(
+                          "🔐 Будь ласка, увійдіть в акаунт",
+                          "info",
+                          3000,
+                        );
+                      }
                     }}
                   >
                     Увійти в акаунт

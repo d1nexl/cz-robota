@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import "./JobCard.css";
 
-function JobCard({ job }) {
+function JobCard({ job, onLoginClick }) {
   const navigate = useNavigate();
   const { isSaved, toggleSaved } = useSavedJobs();
   const { showToast } = useToast();
@@ -242,7 +242,6 @@ function JobCard({ job }) {
       {showContacts && (
         <div className="contacts-section">
           {!user ? (
-            // Блок для неавторизованих користувачів
             <div className="contacts-auth-required">
               <div className="contacts-auth-icon">
                 <Lock size={24} />
@@ -258,9 +257,11 @@ function JobCard({ job }) {
                 className="contacts-auth-btn"
                 onClick={(e) => {
                   e.stopPropagation();
-                  // Тут потрібно викликати відкриття модалки логіну
-                  // Це буде передано через пропс або контекст
-                  showToast("🔐 Будь ласка, увійдіть в акаунт", "info", 3000);
+                  if (onLoginClick) {
+                    onLoginClick();
+                  } else {
+                    showToast("🔐 Будь ласка, увійдіть в акаунт", "info", 3000);
+                  }
                 }}
               >
                 Увійти в акаунт

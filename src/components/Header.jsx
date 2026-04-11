@@ -611,7 +611,7 @@ function Header({
               <>
                 <button className="mobile-login-btn" onClick={handleLogin}>
                   <User size={18} />
-                  <span>Увійти в аккаунт</span>
+                  <span>Увійти в акаунт</span>
                 </button>
                 <button
                   className="mobile-register-btn"

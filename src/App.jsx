@@ -437,23 +437,38 @@ function AppContent() {
                     filters={filters}
                     searchQuery={searchQuery}
                     onAddPostClick={() => setIsPostModalOpen(true)}
+                    onLoginClick={() => setIsLoginOpen(true)}
                   />
                 ) : (
-                  <ResumeList filters={filters} searchQuery={searchQuery} />
+                  <ResumeList
+                    filters={filters}
+                    searchQuery={searchQuery}
+                    onLoginClick={() => setIsLoginOpen(true)}
+                  />
                 )}
               </main>
             </>
           }
         />
-        <Route path="/job/:id" element={<JobDetail />} />
-        <Route path="/resume/:id" element={<ResumeDetail />} />
+
+        <Route
+          path="/job/:id"
+          element={<JobDetail onLoginClick={() => setIsLoginOpen(true)} />}
+        />
+
+        <Route
+          path="/resume/:id"
+          element={<ResumeDetail onLoginClick={() => setIsLoginOpen(true)} />}
+        />
+
         <Route path="/saved" element={<SavedJobs />} />
         <Route path="/faq" element={<FAQ onNavigate={handleNavigate} />} />
-        <Route path="/support" element={<SupportPage />} /> {/* ✅ ДОДАНО */}
+        <Route path="/support" element={<SupportPage />} />
         <Route path="/terms" element={<LegalPages page="terms" />} />
         <Route path="/privacy" element={<LegalPages page="privacy" />} />
         <Route path="/cookies" element={<LegalPages page="cookies" />} />
         <Route path="/rules" element={<LegalPages page="rules" />} />
+
         <Route
           path="/profile/:userId?"
           element={
@@ -465,6 +480,7 @@ function AppContent() {
             />
           }
         />
+
         <Route path="/my-applications" element={<EmployerApplications />} />
         <Route path="/admin" element={<AdminPanel />} />
       </Routes>
