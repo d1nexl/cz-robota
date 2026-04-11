@@ -507,7 +507,7 @@ function AppContent() {
         <Route
           path="/tg"
           element={
-            <Navigate to="?campaign=telegram_work_cz_work_cz_346552" replace />
+            <Navigate to="/?campaign=telegram_work_cz_work_cz_346552" replace />
           }
         />
 
