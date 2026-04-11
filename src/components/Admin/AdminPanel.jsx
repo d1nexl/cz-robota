@@ -46,6 +46,8 @@ import {
   User,
   Info,
   MoreHorizontal,
+  MousePointerClick,
+  Link2,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../ToastContainer";
@@ -1356,6 +1358,87 @@ const ActivityLog = ({ logs, onViewAll }) => {
   );
 };
 
+const CampaignsTable = ({ rows, isLoading }) => {
+  if (isLoading) {
+    return (
+      <div className="table-loading">
+        <div className="spinner" />
+        <p>Завантаження рекламної статистики...</p>
+      </div>
+    );
+  }
+
+  const trackingLink = "https://robota-cz.cz/?campaign=tg_main_1";
+
+  return (
+    <div className="campaigns-page">
+      <div className="campaign-link-box">
+        <div>
+          <h3>Telegram посилання</h3>
+          <p>Використовуй саме це посилання для реклами в Telegram</p>
+        </div>
+
+        <div className="campaign-link-row">
+          <input
+            type="text"
+            value={trackingLink}
+            readOnly
+            className="campaign-link-input"
+          />
+          <button
+            className="btn-primary"
+            onClick={() => navigator.clipboard.writeText(trackingLink)}
+          >
+            Копіювати
+          </button>
+        </div>
+      </div>
+
+      <div className="data-table-container">
+        <div className="table-wrapper">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Кампанія</th>
+                <th>Всього кліків</th>
+                <th>Унікальних</th>
+                <th>Сьогодні</th>
+                <th>Останній перехід</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.length === 0 ? (
+                <tr>
+                  <td colSpan="5" className="empty-state">
+                    <MousePointerClick size={40} />
+                    <p>Поки що немає переходів по рекламних посиланнях</p>
+                  </td>
+                </tr>
+              ) : (
+                rows.map((row) => (
+                  <tr key={row.campaign_code}>
+                    <td>
+                      <strong>{row.campaign_code}</strong>
+                    </td>
+                    <td>{row.total_clicks}</td>
+                    <td>{row.unique_clicks}</td>
+                    <td>{row.today_clicks}</td>
+                    <td>
+                      {row.last_click_at
+                        ? new Date(row.last_click_at).toLocaleString("uk-UA")
+                        : "—"}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Головний компонент адмінпанелі
 function AdminPanel() {
   const navigate = useNavigate();
@@ -1377,6 +1460,14 @@ function AdminPanel() {
     todayResumes: 0,
     todayVisits: 0,
   });
+  const [campaignStats, setCampaignStats] = useState({
+    totalClicks: 0,
+    uniqueClicks: 0,
+    todayClicks: 0,
+  });
+  const [campaignRows, setCampaignRows] = useState([]);
+  const [isLoadingCampaigns, setIsLoadingCampaigns] = useState(false);
+
   const [weeklyData, setWeeklyData] = useState([0, 0, 0, 0, 0, 0, 0]);
   const [users, setUsers] = useState([]);
   const [jobs, setJobs] = useState([]);
@@ -1424,6 +1515,7 @@ function AdminPanel() {
           fetchLogs();
           fetchSettings();
           fetchSupportTickets();
+          fetchCampaignStats();
         }
       } catch (err) {
         console.error("Admin check error:", err);
@@ -1911,6 +2003,85 @@ function AdminPanel() {
     fetchLogs();
     fetchSupportTickets();
     showToast("Дані оновлено", "success");
+    fetchCampaignStats();
+  };
+
+  const fetchCampaignStats = async () => {
+    setIsLoadingCampaigns(true);
+
+    try {
+      const today = new Date().toISOString().split("T")[0];
+
+      const { data, error } = await supabase
+        .from("campaign_clicks")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      const rows = data || [];
+
+      const tgRows = rows.filter((item) => item.campaign_code === "tg_main_1");
+      const uniqueTgVisitors = new Set(tgRows.map((item) => item.visitor_id))
+        .size;
+      const todayTgClicks = tgRows.filter(
+        (item) => item.created_at && item.created_at >= today,
+      ).length;
+
+      const groupedMap = new Map();
+
+      for (const item of rows) {
+        const key = item.campaign_code;
+
+        if (!groupedMap.has(key)) {
+          groupedMap.set(key, {
+            campaign_code: key,
+            total_clicks: 0,
+            visitors: new Set(),
+            today_clicks: 0,
+            last_click_at: null,
+          });
+        }
+
+        const existing = groupedMap.get(key);
+        existing.total_clicks += 1;
+        existing.visitors.add(item.visitor_id);
+
+        if (item.created_at && item.created_at >= today) {
+          existing.today_clicks += 1;
+        }
+
+        if (
+          !existing.last_click_at ||
+          new Date(item.created_at) > new Date(existing.last_click_at)
+        ) {
+          existing.last_click_at = item.created_at;
+        }
+      }
+
+      const preparedRows = Array.from(groupedMap.values()).map((item) => ({
+        campaign_code: item.campaign_code,
+        total_clicks: item.total_clicks,
+        unique_clicks: item.visitors.size,
+        today_clicks: item.today_clicks,
+        last_click_at: item.last_click_at,
+      }));
+
+      preparedRows.sort((a, b) => b.total_clicks - a.total_clicks);
+
+      setCampaignStats({
+        totalClicks: tgRows.length,
+        uniqueClicks: uniqueTgVisitors,
+        todayClicks: todayTgClicks,
+      });
+
+      setCampaignRows(preparedRows);
+    } catch (error) {
+      console.error("Error fetching campaign stats:", error);
+      showToast("Помилка завантаження рекламної статистики", "error");
+    } finally {
+      setIsLoadingCampaigns(false);
+    }
   };
 
   const handleViewPost = (type, id) => {
@@ -2004,6 +2175,13 @@ function AdminPanel() {
             <span className="tab-badge">{jobs.length + resumes.length}</span>
           </button>
           <button
+            className={`tab ${activeTab === "campaigns" ? "active" : ""}`}
+            onClick={() => setActiveTab("campaigns")}
+          >
+            <Link2 size={16} />
+            Реклама
+          </button>
+          <button
             className={`tab ${activeTab === "support" ? "active" : ""}`}
             onClick={() => {
               setActiveTab("support");
@@ -2083,6 +2261,40 @@ function AdminPanel() {
                   main: "#8b5cf6",
                   bg: "#f3e8ff",
                 }}
+              />
+
+              <StatCard
+                icon={MousePointerClick}
+                title="Кліки Telegram"
+                value={campaignStats.totalClicks}
+                todayValue={campaignStats.todayClicks}
+                color={{
+                  bg: "#eef2ff",
+                  main: "#4f46e5",
+                }}
+                onClick={() => setActiveTab("campaigns")}
+              />
+
+              <StatCard
+                icon={Users}
+                title="Унікальні з Telegram"
+                value={campaignStats.uniqueClicks}
+                color={{
+                  bg: "#f3e8ff",
+                  main: "#8b5cf6",
+                }}
+                onClick={() => setActiveTab("campaigns")}
+              />
+
+              <StatCard
+                icon={Link2}
+                title="Кампаній"
+                value={campaignRows.length}
+                color={{
+                  bg: "#e6f5ef",
+                  main: "#1D9E75",
+                }}
+                onClick={() => setActiveTab("campaigns")}
               />
             </div>
 
@@ -2590,6 +2802,20 @@ function AdminPanel() {
                 </button>
               </div>
             </div>
+          </div>
+        )}
+
+        {activeTab === "campaigns" && (
+          <div className="tab-content">
+            <div className="content-header">
+              <h2>Рекламні переходи</h2>
+              <p>Статистика переходів по рекламних посиланнях</p>
+            </div>
+
+            <CampaignsTable
+              rows={campaignRows}
+              isLoading={isLoadingCampaigns}
+            />
           </div>
         )}
       </div>

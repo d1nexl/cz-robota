@@ -32,6 +32,7 @@ import { AuthProvider, useAuth } from "../src/components/contexts/AuthContext";
 import { JobsProvider } from "../src/components/contexts/JobsContext";
 import { ResumesProvider } from "../src/components/contexts/ResumesContext";
 import { ToastProvider, useToast } from "./components/ToastContainer";
+import CampaignTracker from "./components/CampaignTracker";
 import "./App.css";
 
 // Компонент завантаження
@@ -402,6 +403,8 @@ function AppContent() {
 
   return (
     <div className="app">
+      <CampaignTracker />
+
       <Header
         onNavigate={handleNavigate}
         currentPage={isHomePage ? "home" : location.pathname.slice(1)}
