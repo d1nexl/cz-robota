@@ -521,6 +521,7 @@ function AppGate() {
     </SavedJobsProvider>
   );
 }
+
 function App() {
   return (
     <BrowserRouter>

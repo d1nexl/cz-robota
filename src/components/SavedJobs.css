@@ -21,6 +21,10 @@
   color: var(--text-secondary);
 }
 
+.h1-title {
+  margin-top: 10px;
+}
+
 .empty-saved {
   text-align: center;
   padding: 60px 20px;

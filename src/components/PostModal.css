@@ -1,17 +1,17 @@
 /* PostModal.css */
 .post-modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(15, 23, 42, 0.55);
-  backdrop-filter: blur(6px);
+  inset: 0;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(29, 158, 117, 0.10), transparent 24%),
+    rgba(15, 23, 42, 0.52);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   z-index: 1100;
   display: flex;
   align-items: center;
   justify-content: center;
-  animation: fadeIn 0.2s ease;
+  animation: fadeIn 0.22s ease;
   overflow: hidden;
 }
 
@@ -21,18 +21,43 @@
 }
 
 .post-modal {
-  background: var(--bg-card);
-  border-radius: 28px;
-  width: 90%;
-  max-width: 580px;
-  height: auto;
-  max-height: 85vh;
-  display: flex;
-  flex-direction: column;
-  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
-  animation: slideUp 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
   position: relative;
   overflow: hidden;
+  width: min(92vw, 720px);
+  max-width: 720px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 30px;
+  background:
+    radial-gradient(circle at top right, rgba(29, 158, 117, 0.08), transparent 28%),
+    linear-gradient(180deg, rgba(255,255,255,0.98), rgba(255,255,255,0.94));
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  box-shadow:
+    0 30px 70px rgba(15, 23, 42, 0.22),
+    0 10px 24px rgba(15, 23, 42, 0.10),
+    inset 0 1px 0 rgba(255,255,255,0.78);
+  animation: slideUp 0.32s cubic-bezier(0.2, 0.9, 0.4, 1.08);
+}
+
+.post-modal::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(29, 158, 117, 0.16),
+    rgba(255,255,255,0),
+    rgba(29, 158, 117, 0.08)
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
 }
 
 @keyframes slideUp {
@@ -59,9 +84,10 @@
 
 /* Вибір типу оголошення */
 .post-modal-type-selector {
-  padding: 32px;
+  position: relative;
+  padding: 34px;
   overflow-y: auto;
-  max-height: 85vh;
+  max-height: 88vh;
 }
 
 .post-modal-type-selector::-webkit-scrollbar {
@@ -71,14 +97,16 @@
 
 .post-modal-type-header {
   text-align: center;
-  margin-bottom: 32px;
+  margin-bottom: 30px;
 }
 
 .post-modal-type-header h2 {
-  font-size: 26px;
-  font-weight: 700;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
   color: var(--text-primary);
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   background: linear-gradient(135deg, var(--green), #0d6b4a);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -88,6 +116,9 @@
 .post-modal-type-header p {
   font-size: 14px;
   color: var(--text-secondary);
+  max-width: 420px;
+  margin: 0 auto;
+  line-height: 1.55;
 }
 
 .post-modal-type-cards {
@@ -97,63 +128,92 @@
 }
 
 .post-type-card {
+  position: relative;
   flex: 1;
-  min-width: 220px;
-  padding: 28px 20px;
-  background: var(--bg);
-  border: 2px solid var(--border);
-  border-radius: 24px;
+  min-width: 240px;
+  padding: 28px 22px;
+  text-align: left;
+  border-radius: 26px;
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.96), rgba(248,250,252,0.96));
+  box-shadow:
+    0 10px 24px rgba(15, 23, 42, 0.05),
+    inset 0 1px 0 rgba(255,255,255,0.72);
   cursor: pointer;
-  transition: all 0.3s ease;
-  text-align: center;
+  transition: all 0.26s ease;
+  overflow: hidden;
+}
+
+.post-type-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at top right, rgba(29, 158, 117, 0.08), transparent 35%);
+  opacity: 0;
+  transition: opacity 0.22s ease;
 }
 
 .post-type-card:hover {
-  border-color: var(--green);
   transform: translateY(-6px);
-  box-shadow: 0 20px 30px -12px rgba(0, 0, 0, 0.15);
+  border-color: rgba(29, 158, 117, 0.24);
+  box-shadow:
+    0 22px 42px rgba(15, 23, 42, 0.10),
+    0 10px 24px rgba(29, 158, 117, 0.08);
+}
+
+.post-type-card:hover::before {
+  opacity: 1;
 }
 
 .post-type-icon {
-  width: 72px;
-  height: 72px;
-  background: linear-gradient(135deg, var(--green-light), #d4f5e8);
-  border-radius: 50%;
+  width: 68px;
+  height: 68px;
+  border-radius: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0 auto 20px;
+  margin: 0 0 18px;
   color: var(--green);
-  transition: all 0.3s ease;
+  background:
+    linear-gradient(135deg, rgba(29, 158, 117, 0.14), rgba(29, 158, 117, 0.05));
+  border: 1px solid rgba(29, 158, 117, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
+  transition: all 0.25s ease;
 }
 
 .post-type-card:hover .post-type-icon {
-  transform: scale(1.05);
+  transform: scale(1.04);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.8),
+    0 10px 24px rgba(29, 158, 117, 0.12);
 }
 
 .post-type-card h3 {
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 19px;
+  font-weight: 700;
   color: var(--text-primary);
   margin-bottom: 8px;
 }
 
 .post-type-card p {
   font-size: 13px;
+  line-height: 1.55;
   color: var(--text-secondary);
-  margin-bottom: 16px;
-  line-height: 1.4;
+  margin-bottom: 18px;
 }
 
 .post-type-badge {
-  display: inline-block;
-  padding: 5px 14px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 30px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(29, 158, 117, 0.08);
+  border: 1px solid rgba(29, 158, 117, 0.10);
   font-size: 11px;
-  font-weight: 500;
-  color: var(--text-muted);
+  font-weight: 700;
+  color: var(--green);
 }
 
 /* Форма */
@@ -166,65 +226,80 @@
 }
 
 .post-modal-form-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 18px 22px;
-  border-bottom: 1px solid var(--border);
-  flex-shrink: 0;
-
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: 12;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid rgba(226, 232, 240, 0.92);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.96), rgba(255,255,255,0.88));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
 
-  backdrop-filter: blur(10px);
-  background: rgba(255, 255, 255, 0.75);
+.post-modal-form-header::after {
+  content: "";
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(29,158,117,0.18), transparent);
 }
 
 .post-modal-form-header h2 {
-  font-size: 20px;
-  font-weight: 600;
+  text-align: center;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
   margin: 0;
 }
 
 .post-modal-back {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
   background: rgba(29, 158, 117, 0.08);
-  border: 1px solid rgba(29, 158, 117, 0.18);
+  border: 1px solid rgba(29, 158, 117, 0.14);
   font-size: 14px;
+  font-weight: 700;
   color: var(--green);
   cursor: pointer;
   font-family: inherit;
   transition: all 0.2s ease;
-  padding: 6px 12px;
-  border-radius: 30px;
-  margin-left: -8px;
+  margin-left: 0;
 }
 
 .post-modal-back:hover {
   background: rgba(29, 158, 117, 0.14);
+  transform: translateX(-1px);
 }
 
 .post-modal-close-form {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  background: var(--bg);
-  border: 1px solid var(--border);
+  background: rgba(248, 250, 252, 0.9);
+  border: 1px solid rgba(226, 232, 240, 0.95);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   transition: all 0.2s ease;
   color: var(--text-secondary);
-  margin-right: -8px;
+  margin-right: 0;
 }
 
 .post-modal-close-form:hover {
-  background: var(--border);
+  background: #f8fafc;
   color: var(--text-primary);
   transform: rotate(90deg);
 }
@@ -257,39 +332,47 @@
 .post-modal-form-body {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 24px;
+  gap: 14px;
+  padding: 18px;
   overflow-y: auto;
   flex: 1;
 }
 
 .post-form-section {
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  padding: 16px;
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 20px;
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.98), rgba(248,250,252,0.94));
+  box-shadow:
+    0 8px 18px rgba(15, 23, 42, 0.035),
+    inset 0 1px 0 rgba(255,255,255,0.82);
 }
 
 .post-section-title {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 2px;
-  font-size: 12px;
+  align-self: flex-start;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(29, 158, 117, 0.08);
+  color: var(--green);
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--text-muted);
 }
 
 .post-section-title svg {
   width: 14px;
   height: 14px;
   color: var(--green);
-  flex-shrink: 0;
 }
 
 /* Прибираємо скрол для тіла форми */
@@ -316,21 +399,41 @@
 
 .post-form-group label {
   font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
+  font-weight: 700;
+  color: #1f2937;
+  letter-spacing: -0.01em;
 }
 
 .post-form-group input,
 .post-form-group textarea,
 .post-form-group select {
-  padding: 13px 15px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
+  min-height: 52px;
+  padding: 14px 15px;
+  border: 1px solid rgba(226, 232, 240, 0.96);
+  border-radius: 17px;
   font-size: 14px;
   font-family: inherit;
-  background: linear-gradient(180deg, #ffffff, #fafafa);
+  background:
+    linear-gradient(180deg, #ffffff, #fbfcfd);
   color: var(--text-primary);
-  transition: all 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.18s ease,
+    background 0.2s ease;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.84);
+}
+
+.post-form-group input::placeholder,
+.post-form-group textarea::placeholder {
+  color: #9aa4b2;
+}
+
+.post-form-group input:hover,
+.post-form-group textarea:hover,
+.post-form-group select:hover {
+  border-color: rgba(29, 158, 117, 0.24);
+  background: linear-gradient(180deg, #ffffff, #f9fcfb);
 }
 
 .post-form-group input:focus,
@@ -339,8 +442,9 @@
   outline: none;
   border-color: var(--green);
   box-shadow:
-    0 0 0 4px rgba(29, 158, 117, 0.12),
-    0 6px 16px rgba(29, 158, 117, 0.08);
+    0 0 0 4px rgba(29, 158, 117, 0.10),
+    0 10px 22px rgba(29, 158, 117, 0.08);
+  transform: translateY(-1px);
 }
 
 /* Забороняємо зміну розміру textarea */
@@ -357,12 +461,23 @@
 .post-input-icon svg {
   position: absolute;
   left: 14px;
-  color: var(--text-muted);
+  top: 50%;
+  transform: translateY(-50%);
+  color: #98a2b3;
+  transition: color 0.2s ease;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.post-input-icon:focus-within svg {
+  color: var(--green);
 }
 
 .post-input-icon input {
-  padding-left: 40px;
+  position: relative;
+  z-index: 1;
   width: 100%;
+  padding-left: 44px;
 }
 
 .post-form-row {
@@ -418,9 +533,9 @@
 .post-custom-select-trigger {
   width: 100%;
   min-height: 48px;
-  border: 1px solid var(--border);
+  border: 1px solid rgba(226, 232, 240, 0.95);
   border-radius: 16px;
-  background: linear-gradient(180deg, #ffffff, #fafafa);
+  background: linear-gradient(180deg, #ffffff, #fbfcfd);
   color: var(--text-primary);
   display: flex;
   align-items: center;
@@ -432,8 +547,8 @@
   transition: all 0.2s ease;
   text-align: left;
   position: relative;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.8);
 }
-
 .post-custom-select-trigger:hover {
   border-color: rgba(29, 158, 117, 0.28);
 }
@@ -667,19 +782,30 @@
 }
 
 .post-modal-auth-icon {
-  margin-bottom: 24px;
-  color: var(--text-muted);
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 22px;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--green);
+  background:
+    linear-gradient(135deg, rgba(29, 158, 117, 0.14), rgba(29, 158, 117, 0.05));
+  border: 1px solid rgba(29, 158, 117, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
 }
 
 .post-modal-auth h3 {
-  font-size: 22px;
-  font-weight: 600;
+  font-size: 24px;
+  font-weight: 700;
   color: var(--text-primary);
   margin-bottom: 8px;
 }
 
 .post-modal-auth p {
   font-size: 14px;
+  line-height: 1.55;
   color: var(--text-secondary);
   margin-bottom: 28px;
 }
@@ -688,13 +814,15 @@
   display: flex;
   gap: 12px;
   justify-content: center;
+  flex-wrap: wrap;
 }
 
 .post-modal-auth-btn {
-  padding: 10px 28px;
-  border-radius: 40px;
+  min-height: 46px;
+  padding: 0 24px;
+  border-radius: 999px;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
   font-family: inherit;
@@ -723,47 +851,51 @@
 
 /* Футер форми */
 .post-modal-form-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 12;
   display: flex;
   gap: 12px;
-  padding: 20px 24px;
-  border-top: 1px solid var(--border);
-  background: var(--bg-card);
+  padding: 16px 18px 18px;
+  border-top: 1px solid rgba(226, 232, 240, 0.92);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.82), rgba(255,255,255,0.96));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   flex-shrink: 0;
 }
 
 .post-submit-btn {
   width: 100%;
-  padding: 13px;
+  min-height: 56px;
+  padding: 14px 18px;
   border-radius: 999px;
   font-size: 15px;
-  font-weight: 700;
-
+  font-weight: 800;
+  letter-spacing: -0.01em;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px; /* відстань між текстом і галочкою */
-
+  gap: 8px;
   background: linear-gradient(135deg, var(--green), var(--green-dark));
-  border: 1px solid rgba(29, 158, 117, 0.2);
+  border: 1px solid rgba(29, 158, 117, 0.16);
   color: white;
-
   box-shadow:
-    0 10px 24px rgba(29, 158, 117, 0.25),
-    inset 0 1px 0 rgba(255,255,255,0.2);
-
+    0 16px 34px rgba(29, 158, 117, 0.26),
+    inset 0 1px 0 rgba(255,255,255,0.22);
   transition: all 0.2s ease;
-}
-
-.post-submit-btn svg {
-  flex-shrink: 0;
-  margin-top: 1px; /* маленький фікс оптичного центру */
 }
 
 .post-submit-btn:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow:
-    0 14px 28px rgba(29, 158, 117, 0.3),
-    inset 0 1px 0 rgba(255,255,255,0.2);
+    0 20px 38px rgba(29, 158, 117, 0.30),
+    inset 0 1px 0 rgba(255,255,255,0.24);
+}
+
+.post-submit-btn svg {
+  flex-shrink: 0;
+  margin-top: 1px; /* маленький фікс оптичного центру */
 }
 
 .post-submit-btn:disabled {
@@ -954,13 +1086,13 @@ select.error {
 .post-image-upload-inner {
   position: relative;
   width: 100%;
-  min-height: 166px;
-  height: 166px;
+  min-height: 170px;
+  height: 170px;
   border: 1.5px dashed rgba(29, 158, 117, 0.24);
   border-radius: 22px;
   background:
-    radial-gradient(circle at top, rgba(29, 158, 117, 0.10), transparent 55%),
-    linear-gradient(180deg, #ffffff, #f8fbfa);
+    radial-gradient(circle at top, rgba(29, 158, 117, 0.12), transparent 55%),
+    linear-gradient(180deg, #ffffff, #f7fbf9);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -976,27 +1108,32 @@ select.error {
   color: var(--text-secondary);
   box-sizing: border-box;
   overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.8);
 }
 
 .post-image-upload:hover .post-image-upload-inner {
   border-color: rgba(29, 158, 117, 0.55);
   background:
-    radial-gradient(circle at top, rgba(29, 158, 117, 0.16), transparent 58%),
-    linear-gradient(180deg, #ffffff, #f3fbf7);
-  transform: translateY(-1px);
-  box-shadow: 0 16px 32px rgba(29, 158, 117, 0.10);
+    radial-gradient(circle at top, rgba(29, 158, 117, 0.18), transparent 58%),
+    linear-gradient(180deg, #ffffff, #f2fbf7);
+  transform: translateY(-2px);
+  box-shadow:
+    0 14px 28px rgba(29, 158, 117, 0.10),
+    inset 0 1px 0 rgba(255,255,255,0.84);
 }
 
 .post-image-upload-icon {
-  width: 48px;
-  height: 48px;
+  width: 50px;
+  height: 50px;
   border-radius: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, rgba(29, 158, 117, 0.14), rgba(29, 158, 117, 0.06));
+  background: linear-gradient(135deg, rgba(29, 158, 117, 0.16), rgba(29, 158, 117, 0.07));
   border: 1px solid rgba(29, 158, 117, 0.10);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 8px 18px rgba(29, 158, 117, 0.08);
 }
 
 .post-image-upload-icon svg {
@@ -1038,10 +1175,10 @@ select.error {
   min-height: 24px;
   padding: 0 10px;
   border-radius: 999px;
-  background: rgba(29, 158, 117, 0.08);
+  background: rgba(29, 158, 117, 0.10);
   color: var(--green);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.02em;
 }
 
@@ -1177,19 +1314,19 @@ select.error {
 
 @media (max-width: 600px) {
   .post-modal {
-    width: 95%;
+    width: calc(100vw - 12px);
     max-width: none;
+    max-height: 92vh;
     border-radius: 24px;
-    max-height: 90vh;
   }
 
   .post-modal-type-selector {
-    padding: 20px;
-    max-height: 90vh;
+    padding: 22px 18px;
+    max-height: 92vh;
   }
 
   .post-modal-type-header h2 {
-    font-size: 22px;
+    font-size: 24px;
   }
 
   .post-modal-type-cards {
@@ -1199,7 +1336,8 @@ select.error {
 
   .post-type-card {
     min-width: auto;
-    padding: 20px;
+    padding: 20px 18px;
+    border-radius: 22px;
   }
 
   .post-type-icon {
@@ -1213,15 +1351,16 @@ select.error {
   }
 
   .post-modal-form {
-    max-height: 90vh;
+    max-height: 92vh;
   }
 
-  .post-modal-form-header {
-    padding: 16px 20px;
+   .post-modal-form-header {
+    grid-template-columns: auto 1fr auto;
+    padding: 16px 16px;
   }
 
   .post-modal-form-header h2 {
-    font-size: 18px;
+    font-size: 17px;
   }
 
   .post-modal-back span {
@@ -1244,8 +1383,9 @@ select.error {
     height: 32px;
   }
 
-  .post-modal-form-body {
-    padding: 20px;
+   .post-modal-form-body {
+    padding: 16px;
+    gap: 14px;
   }
 
   .post-form-row {
@@ -1263,7 +1403,7 @@ select.error {
   }
 
   .post-modal-form-footer {
-    padding: 16px 20px;
+    padding: 14px 16px 16px;
   }
 
   .post-select-wrapper select,
@@ -1339,6 +1479,12 @@ select.error {
     transform: scale(0.98);
   }
 
+  .post-submit-btn {
+    min-height: 48px;
+    font-size: 14px;
+  }
+
+
   .post-contacts-list {
     gap: 8px;
     margin-top: 10px;
@@ -1375,7 +1521,7 @@ select.error {
 
   .post-form-section {
     padding: 14px;
-    gap: 12px;
+    border-radius: 18px;
   }
 
   .post-section-title {

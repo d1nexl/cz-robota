@@ -1,8 +1,10 @@
 /* JobDetail.css */
 .job-detail-page {
   min-height: 100vh;
-  background: var(--bg);
-  padding: 2rem 1rem;
+  padding: 7rem 1rem 2rem;
+  background:
+    radial-gradient(circle at top left, rgba(29, 158, 117, 0.08), transparent 26%),
+    linear-gradient(180deg, #f8fafc 0%, #f3f7f6 100%);
 }
 
 .job-detail-container {
@@ -39,15 +41,17 @@
 
 /* Cards */
 .detail-card {
-  background:
-    radial-gradient(circle at top right, rgba(29, 158, 117, 0.06), transparent 28%),
-    var(--bg-card);
-  border: 1px solid rgba(15, 23, 42, 0.06);
-  border-radius: 24px;
-  padding: 1.75rem;
   position: relative;
   overflow: hidden;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+  padding: 1.75rem;
+  background:
+    radial-gradient(circle at top right, rgba(29, 158, 117, 0.08), transparent 28%),
+    linear-gradient(180deg, rgba(255,255,255,0.98), rgba(255,255,255,0.95));
+  border: 1px solid rgba(226, 232, 240, 0.92);
+  border-radius: 26px;
+  box-shadow:
+    0 16px 42px rgba(15, 23, 42, 0.07),
+    inset 0 1px 0 rgba(255,255,255,0.8);
 }
 
 .detail-card::before {
@@ -94,10 +98,12 @@
 .detail-title {
   font-size: 30px;
   font-weight: 800;
-  line-height: 1.18;
-  letter-spacing: -0.35px;
+  line-height: 1.14;
+  letter-spacing: -0.03em;
   color: var(--text-primary);
   margin: 0;
+  max-width: 100%;
+  word-break: break-word;
 }
 
 .detail-vip-badge {
@@ -904,8 +910,8 @@
 }
 
 @media (max-width: 600px) {
-  .job-detail-page {
-    padding: 1rem 0.75rem 1.25rem;
+ .job-detail-page {
+    padding: 5.3rem 0.75rem 1.25rem;
   }
 
   .detail-card {
