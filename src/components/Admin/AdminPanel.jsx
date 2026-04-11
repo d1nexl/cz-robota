@@ -1358,7 +1358,15 @@ const ActivityLog = ({ logs, onViewAll }) => {
   );
 };
 
-const CampaignsTable = ({ rows, isLoading }) => {
+const CampaignsTable = ({
+  rows,
+  isLoading,
+  campaignLinks,
+  campaignForm,
+  setCampaignForm,
+  onCreateCampaign,
+  isCreatingCampaign,
+}) => {
   if (isLoading) {
     return (
       <div className="table-loading">
@@ -1368,28 +1376,73 @@ const CampaignsTable = ({ rows, isLoading }) => {
     );
   }
 
-  const trackingLink = "https://robota-cz.cz/?campaign=tg_main_1";
+  const buildTrackingLink = (campaignCode, targetPath = "/") => {
+    const normalizedPath = targetPath?.startsWith("/")
+      ? targetPath
+      : `/${targetPath || ""}`;
+    return `https://robota-cz.cz${normalizedPath}?campaign=${campaignCode}`;
+  };
 
   return (
     <div className="campaigns-page">
       <div className="campaign-link-box">
         <div>
-          <h3>Telegram посилання</h3>
-          <p>Використовуй саме це посилання для реклами в Telegram</p>
+          <h3>Створити нове посилання</h3>
+          <p>
+            Створи окреме посилання для Telegram, Facebook, постів, реклами чи
+            тестів
+          </p>
         </div>
 
-        <div className="campaign-link-row">
-          <input
-            type="text"
-            value={trackingLink}
-            readOnly
-            className="campaign-link-input"
-          />
+        <div className="campaign-generator-grid">
+          <div className="campaign-field">
+            <label>Назва кампанії</label>
+            <input
+              type="text"
+              value={campaignForm.title}
+              onChange={(e) =>
+                setCampaignForm({ ...campaignForm, title: e.target.value })
+              }
+              placeholder="Наприклад: тг пости квітень"
+            />
+          </div>
+
+          <div className="campaign-field">
+            <label>Канал</label>
+            <select
+              value={campaignForm.channel}
+              onChange={(e) =>
+                setCampaignForm({ ...campaignForm, channel: e.target.value })
+              }
+            >
+              <option value="telegram">Telegram</option>
+              <option value="facebook">Facebook</option>
+              <option value="viber">Viber</option>
+              <option value="instagram">Instagram</option>
+              <option value="other">Інше</option>
+            </select>
+          </div>
+
+          <div className="campaign-field">
+            <label>Сторінка переходу</label>
+            <input
+              type="text"
+              value={campaignForm.targetPath}
+              onChange={(e) =>
+                setCampaignForm({ ...campaignForm, targetPath: e.target.value })
+              }
+              placeholder="/"
+            />
+          </div>
+        </div>
+
+        <div className="campaign-generator-actions">
           <button
             className="btn-primary"
-            onClick={() => navigator.clipboard.writeText(trackingLink)}
+            onClick={onCreateCampaign}
+            disabled={isCreatingCampaign}
           >
-            Копіювати
+            {isCreatingCampaign ? "Створення..." : "Створити посилання"}
           </button>
         </div>
       </div>
@@ -1399,37 +1452,78 @@ const CampaignsTable = ({ rows, isLoading }) => {
           <table className="data-table">
             <thead>
               <tr>
-                <th>Кампанія</th>
-                <th>Всього кліків</th>
-                <th>Унікальних</th>
+                <th>Назва</th>
+                <th>Канал</th>
+                <th>Campaign code</th>
+                <th>Посилання</th>
+                <th>Кліки</th>
+                <th>Унікальні</th>
                 <th>Сьогодні</th>
                 <th>Останній перехід</th>
               </tr>
             </thead>
             <tbody>
-              {rows.length === 0 ? (
+              {campaignLinks.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="empty-state">
+                  <td colSpan="8" className="empty-state">
                     <MousePointerClick size={40} />
-                    <p>Поки що немає переходів по рекламних посиланнях</p>
+                    <p>Поки що немає створених посилань</p>
                   </td>
                 </tr>
               ) : (
-                rows.map((row) => (
-                  <tr key={row.campaign_code}>
-                    <td>
-                      <strong>{row.campaign_code}</strong>
-                    </td>
-                    <td>{row.total_clicks}</td>
-                    <td>{row.unique_clicks}</td>
-                    <td>{row.today_clicks}</td>
-                    <td>
-                      {row.last_click_at
-                        ? new Date(row.last_click_at).toLocaleString("uk-UA")
-                        : "—"}
-                    </td>
-                  </tr>
-                ))
+                campaignLinks.map((link) => {
+                  const stats = rows.find(
+                    (row) => row.campaign_code === link.campaign_code,
+                  ) || {
+                    total_clicks: 0,
+                    unique_clicks: 0,
+                    today_clicks: 0,
+                    last_click_at: null,
+                  };
+
+                  const fullLink = buildTrackingLink(
+                    link.campaign_code,
+                    link.target_path,
+                  );
+
+                  return (
+                    <tr key={link.id}>
+                      <td>{link.title}</td>
+                      <td>{link.channel}</td>
+                      <td>
+                        <strong>{link.campaign_code}</strong>
+                      </td>
+                      <td>
+                        <div className="campaign-table-link">
+                          <input
+                            type="text"
+                            value={fullLink}
+                            readOnly
+                            className="campaign-link-input small"
+                          />
+                          <button
+                            className="btn-outline campaign-copy-btn"
+                            onClick={() =>
+                              navigator.clipboard.writeText(fullLink)
+                            }
+                          >
+                            Копіювати
+                          </button>
+                        </div>
+                      </td>
+                      <td>{stats.total_clicks}</td>
+                      <td>{stats.unique_clicks}</td>
+                      <td>{stats.today_clicks}</td>
+                      <td>
+                        {stats.last_click_at
+                          ? new Date(stats.last_click_at).toLocaleString(
+                              "uk-UA",
+                            )
+                          : "—"}
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -1467,6 +1561,14 @@ function AdminPanel() {
   });
   const [campaignRows, setCampaignRows] = useState([]);
   const [isLoadingCampaigns, setIsLoadingCampaigns] = useState(false);
+
+  const [campaignLinks, setCampaignLinks] = useState([]);
+  const [campaignForm, setCampaignForm] = useState({
+    title: "",
+    channel: "telegram",
+    targetPath: "/",
+  });
+  const [isCreatingCampaign, setIsCreatingCampaign] = useState(false);
 
   const [weeklyData, setWeeklyData] = useState([0, 0, 0, 0, 0, 0, 0]);
   const [users, setUsers] = useState([]);
@@ -1516,6 +1618,7 @@ function AdminPanel() {
           fetchSettings();
           fetchSupportTickets();
           fetchCampaignStats();
+          fetchCampaignLinks();
         }
       } catch (err) {
         console.error("Admin check error:", err);
@@ -2004,6 +2107,81 @@ function AdminPanel() {
     fetchSupportTickets();
     showToast("Дані оновлено", "success");
     fetchCampaignStats();
+    fetchCampaignLinks();
+  };
+
+  const slugifyCampaignPart = (value) => {
+    return value
+      .toLowerCase()
+      .trim()
+      .replace(/['"`’]/g, "")
+      .replace(/\s+/g, "_")
+      .replace(/[^a-z0-9_]/g, "_")
+      .replace(/_+/g, "_")
+      .replace(/^_+|_+$/g, "");
+  };
+
+  const fetchCampaignLinks = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("campaign_links")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      setCampaignLinks(data || []);
+    } catch (error) {
+      console.error("Error fetching campaign links:", error);
+      showToast("Помилка завантаження створених посилань", "error");
+    }
+  };
+
+  const createCampaignLink = async () => {
+    const title = campaignForm.title.trim();
+    const channel = campaignForm.channel.trim();
+    const targetPath = campaignForm.targetPath.trim() || "/";
+
+    if (!title) {
+      showToast("Введи назву кампанії", "error");
+      return;
+    }
+
+    setIsCreatingCampaign(true);
+
+    try {
+      const safeTitle = slugifyCampaignPart(title);
+      const safeChannel = slugifyCampaignPart(channel);
+      const timestamp = Date.now().toString().slice(-6);
+
+      const campaignCode = `${safeChannel}_${safeTitle}_${timestamp}`;
+
+      const { error } = await supabase.from("campaign_links").insert({
+        title,
+        channel,
+        campaign_code: campaignCode,
+        target_path: targetPath.startsWith("/") ? targetPath : `/${targetPath}`,
+        created_by: user?.id || null,
+      });
+
+      if (error) throw error;
+
+      showToast("Посилання успішно створено", "success");
+
+      setCampaignForm({
+        title: "",
+        channel: "telegram",
+        targetPath: "/",
+      });
+
+      await fetchCampaignLinks();
+      await fetchCampaignStats();
+    } catch (error) {
+      console.error("Error creating campaign link:", error);
+      showToast("Помилка створення посилання", "error");
+    } finally {
+      setIsCreatingCampaign(false);
+    }
   };
 
   const fetchCampaignStats = async () => {
@@ -2815,6 +2993,11 @@ function AdminPanel() {
             <CampaignsTable
               rows={campaignRows}
               isLoading={isLoadingCampaigns}
+              campaignLinks={campaignLinks}
+              campaignForm={campaignForm}
+              setCampaignForm={setCampaignForm}
+              onCreateCampaign={createCampaignLink}
+              isCreatingCampaign={isCreatingCampaign}
             />
           </div>
         )}
