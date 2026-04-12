@@ -342,14 +342,14 @@ function AppContent() {
   }, [setShowEmailConfirmationMessage, setIsLoginOpen, showToast]);
 
   // Автоматичне перемикання типу
-  useEffect(() => {
-    const userRole = getUserRole();
-    if (userRole === "employer") {
-      setListingType("resume");
-    } else if (userRole === "jobseeker") {
-      setListingType("vacancy");
-    }
-  }, [user, getUserRole]);
+  // useEffect(() => {
+  //   const userRole = getUserRole();
+  //   if (userRole === "employer") {
+  //     setListingType("resume");
+  //   } else if (userRole === "jobseeker") {
+  //     setListingType("vacancy");
+  //   }
+  // }, [user, getUserRole]);
 
   // Скрол вверх
   useEffect(() => {
@@ -376,6 +376,9 @@ function AppContent() {
       employment: [],
       experience: [],
       housing: [],
+      insurance: [],
+      advances: [],
+      genderAudience: [],
       remote: null,
     });
     showToast("Всі фільтри та пошук скинуто", "info", 2000);
@@ -558,12 +561,8 @@ function AppContent() {
       <RoleSelectionModal
         isOpen={isRoleModalOpen}
         onClose={() => setIsRoleModalOpen(false)}
-        onRoleSelected={(role) => {
-          if (role === "employer") {
-            setListingType("resume");
-          } else {
-            setListingType("vacancy");
-          }
+        onRoleSelected={() => {
+          setListingType("vacancy");
         }}
       />
       <SettingsModal
