@@ -2100,110 +2100,62 @@ function Filters({
         />
       </aside>
 
-      <>
-        <aside className="filters desktop-filters">
-          <DesktopFilters
-            listingType={listingType}
-            onListingTypeChange={onListingTypeChange}
-            selectedCities={selectedCities}
-            setSelectedCities={setSelectedCities}
-            selectedIndustries={selectedIndustries}
-            setSelectedIndustries={setSelectedIndustries}
-            selectedLanguages={selectedLanguages}
-            setSelectedLanguages={setSelectedLanguages}
-            selectedWorkType={selectedWorkType}
-            setSelectedWorkType={setSelectedWorkType}
-            selectedContracts={selectedContracts}
-            setSelectedContracts={setSelectedContracts}
-            selectedEmployment={selectedEmployment}
-            setSelectedEmployment={setSelectedEmployment}
-            selectedExperience={selectedExperience}
-            setSelectedExperience={setSelectedExperience}
-            selectedHousing={selectedHousing}
-            setSelectedHousing={setSelectedHousing}
-            selectedInsurance={selectedInsurance}
-            setSelectedInsurance={setSelectedInsurance}
-            selectedAdvances={selectedAdvances}
-            setSelectedAdvances={setSelectedAdvances}
-            selectedGenderAudience={selectedGenderAudience}
-            setSelectedGenderAudience={setSelectedGenderAudience}
-            remoteWork={remoteWork}
-            setRemoteWork={setRemoteWork}
-            onFilterChange={onFilterChange}
-            citiesData={citiesData}
-            industriesData={industriesData}
-            languagesData={languagesData}
-            workTypeData={workTypeData}
-            contractsData={contractsData}
-            employmentData={employmentData}
-            experienceData={experienceData}
-            housingData={housingData}
-            insuranceData={insuranceData}
-            advancesData={advancesData}
-            genderAudienceData={genderAudienceData}
-            isLoadingCounts={isLoadingCounts}
-            onResetFilters={handleResetFilters}
-            activeFiltersCount={activeFiltersCount}
-          />
-        </aside>
-
-        <div className="mobile-filters">
-          <MobileListingTypeSwitch
-            listingType={listingType}
-            onListingTypeChange={onListingTypeChange}
-          />
-
-          <MobileFilterButton
-            onClick={() => setIsMobileFilterOpen(true)}
-            activeFiltersCount={activeFiltersCount}
-          />
-        </div>
-
-        <MobileFilterModal
-          isOpen={isMobileFilterOpen}
-          onClose={() => setIsMobileFilterOpen(false)}
+      <div className="mobile-filters">
+        <MobileListingTypeSwitch
           listingType={listingType}
           onListingTypeChange={onListingTypeChange}
-          selectedCities={selectedCities}
-          setSelectedCities={setSelectedCities}
-          selectedIndustries={selectedIndustries}
-          setSelectedIndustries={setSelectedIndustries}
-          selectedLanguages={selectedLanguages}
-          setSelectedLanguages={setSelectedLanguages}
-          selectedWorkType={selectedWorkType}
-          setSelectedWorkType={setSelectedWorkType}
-          selectedContracts={selectedContracts}
-          setSelectedContracts={setSelectedContracts}
-          selectedEmployment={selectedEmployment}
-          setSelectedEmployment={setSelectedEmployment}
-          selectedExperience={selectedExperience}
-          setSelectedExperience={setSelectedExperience}
-          selectedHousing={selectedHousing}
-          setSelectedHousing={setSelectedHousing}
-          selectedInsurance={selectedInsurance}
-          setSelectedInsurance={setSelectedInsurance}
-          selectedAdvances={selectedAdvances}
-          setSelectedAdvances={setSelectedAdvances}
-          selectedGenderAudience={selectedGenderAudience}
-          setSelectedGenderAudience={setSelectedGenderAudience}
-          remoteWork={remoteWork}
-          setRemoteWork={setRemoteWork}
-          onReset={handleResetFilters}
-          onApply={handleApplyFilters}
-          citiesData={citiesData}
-          industriesData={industriesData}
-          languagesData={languagesData}
-          workTypeData={workTypeData}
-          contractsData={contractsData}
-          employmentData={employmentData}
-          experienceData={experienceData}
-          housingData={housingData}
-          insuranceData={insuranceData}
-          advancesData={advancesData}
-          genderAudienceData={genderAudienceData}
-          isLoadingCounts={isLoadingCounts}
         />
-      </>
+
+        <MobileFilterButton
+          onClick={() => setIsMobileFilterOpen(true)}
+          activeFiltersCount={activeFiltersCount}
+        />
+      </div>
+
+      <MobileFilterModal
+        isOpen={isMobileFilterOpen}
+        onClose={() => setIsMobileFilterOpen(false)}
+        listingType={listingType}
+        onListingTypeChange={onListingTypeChange}
+        selectedCities={selectedCities}
+        setSelectedCities={setSelectedCities}
+        selectedIndustries={selectedIndustries}
+        setSelectedIndustries={setSelectedIndustries}
+        selectedLanguages={selectedLanguages}
+        setSelectedLanguages={setSelectedLanguages}
+        selectedWorkType={selectedWorkType}
+        setSelectedWorkType={setSelectedWorkType}
+        selectedContracts={selectedContracts}
+        setSelectedContracts={setSelectedContracts}
+        selectedEmployment={selectedEmployment}
+        setSelectedEmployment={setSelectedEmployment}
+        selectedExperience={selectedExperience}
+        setSelectedExperience={setSelectedExperience}
+        selectedHousing={selectedHousing}
+        setSelectedHousing={setSelectedHousing}
+        selectedInsurance={selectedInsurance}
+        setSelectedInsurance={setSelectedInsurance}
+        selectedAdvances={selectedAdvances}
+        setSelectedAdvances={setSelectedAdvances}
+        selectedGenderAudience={selectedGenderAudience}
+        setSelectedGenderAudience={setSelectedGenderAudience}
+        remoteWork={remoteWork}
+        setRemoteWork={setRemoteWork}
+        onReset={handleResetFilters}
+        onApply={handleApplyFilters}
+        citiesData={citiesData}
+        industriesData={industriesData}
+        languagesData={languagesData}
+        workTypeData={workTypeData}
+        contractsData={contractsData}
+        employmentData={employmentData}
+        experienceData={experienceData}
+        housingData={housingData}
+        insuranceData={insuranceData}
+        advancesData={advancesData}
+        genderAudienceData={genderAudienceData}
+        isLoadingCounts={isLoadingCounts}
+      />
     </>
   );
 }
