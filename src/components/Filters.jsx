@@ -1369,10 +1369,13 @@ function MobileFilterModal({
         </div>
 
         <div className="mobile-filter-header">
-          <h3>Фільтри</h3>
-          {activeCount > 0 && (
-            <div className="filter-stats">Активно: {activeCount}</div>
-          )}
+          <div className="mobile-filter-header-left">
+            <h3>Фільтри</h3>
+            {activeCount > 0 && (
+              <div className="filter-stats">Активно: {activeCount}</div>
+            )}
+          </div>
+
           <button className="mobile-filter-close" onClick={onClose}>
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
               <path

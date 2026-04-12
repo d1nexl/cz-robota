@@ -629,10 +629,18 @@
 .mobile-filter-header {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 12px;
   padding: 16px 18px 14px;
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
+}
+
+.mobile-filter-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
 .mobile-filter-header h3 {
@@ -643,17 +651,18 @@
 }
 
 .filter-stats {
-  margin-left: auto;
   font-size: 13px;
   color: var(--text-muted);
   background: var(--bg);
   padding: 4px 10px;
   border-radius: 999px;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
+
 .mobile-filter-close {
-  margin-left: auto;
   width: 36px;
   height: 36px;
   border-radius: 50%;
@@ -665,6 +674,7 @@
   justify-content: center;
   color: var(--text-secondary);
   flex-shrink: 0;
+  margin-left: 12px;
 }
 
 .mobile-filter-body {
@@ -782,6 +792,7 @@ body.modal-open {
   overscroll-behavior: none;
   touch-action: none;
 }
+
 
 /* ===== АДАПТИВ ===== */
 @media (max-width: 900px) {
