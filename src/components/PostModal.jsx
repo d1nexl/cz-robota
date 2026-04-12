@@ -83,6 +83,12 @@ const HOUSING_OPTIONS = [
   { id: "not", label: "Не надається" },
 ];
 
+const GENDER_AUDIENCE_OPTIONS = [
+  { id: "male", label: "Для чоловіків" },
+  { id: "female", label: "Для жінок" },
+  { id: "all", label: "Для всіх" },
+];
+
 const EDUCATION_LEVELS = [
   { id: "basic", label: "Середня освіта" },
   { id: "vocational", label: "Професійно-технічна" },
@@ -257,6 +263,9 @@ function PostModal({ isOpen, onClose, onSuccess }) {
     language: "",
     education: "",
     housing: "",
+    medicalInsurance: null,
+    advances: null,
+    genderAudience: "",
     description: "",
     tags: [],
     remote: false,
@@ -308,6 +317,11 @@ function PostModal({ isOpen, onClose, onSuccess }) {
     label: item.label,
   }));
 
+  const genderAudienceOptions = GENDER_AUDIENCE_OPTIONS.map((item) => ({
+    value: item.id,
+    label: item.label,
+  }));
+
   const educationOptions = EDUCATION_LEVELS.map((item) => ({
     value: item.id,
     label: item.label,
@@ -335,6 +349,9 @@ function PostModal({ isOpen, onClose, onSuccess }) {
         language: "",
         education: "",
         housing: "",
+        medicalInsurance: null,
+        advances: null,
+        genderAudience: "",
         description: "",
         tags: [],
         remote: false,
@@ -590,6 +607,18 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                   ?.label,
               ]
             : []),
+          ...(formData.housing
+            ? [HOUSING_OPTIONS.find((h) => h.id === formData.housing)?.label]
+            : []),
+          ...(formData.medicalInsurance === true ? ["Медстраховка"] : []),
+          ...(formData.advances === true ? ["Є аванси"] : []),
+          ...(formData.genderAudience
+            ? [
+                GENDER_AUDIENCE_OPTIONS.find(
+                  (g) => g.id === formData.genderAudience,
+                )?.label,
+              ]
+            : []),
           ...formData.tags,
           ...(formData.remote ? ["Віддалена робота"] : []),
         ].filter(Boolean);
@@ -617,6 +646,9 @@ function PostModal({ isOpen, onClose, onSuccess }) {
           experience: formData.experience,
           language: formData.language,
           housing: formData.housing,
+          medical_insurance: formData.medicalInsurance,
+          advances: formData.advances,
+          gender_audience: formData.genderAudience || null,
           remote: formData.remote,
           image_url: imageUrl,
           is_vip: false,
@@ -667,6 +699,17 @@ function PostModal({ isOpen, onClose, onSuccess }) {
       showToast("Помилка при створенні оголошення", "error", 3000);
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleBooleanFieldChange = (name, value) => {
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: "" }));
     }
   };
 
@@ -757,7 +800,7 @@ function PostModal({ isOpen, onClose, onSuccess }) {
 
       <div className="post-form-row">
         <div className="post-form-group">
-          <label>Досвід роботи</label>
+          <label>Досвід</label>
           <CustomSelect
             value={formData.experience}
             onChange={(e) =>
@@ -775,7 +818,7 @@ function PostModal({ isOpen, onClose, onSuccess }) {
         </div>
 
         <div className="post-form-group">
-          <label>Мова</label>
+          <label>Рівень мови</label>
           <CustomSelect
             value={formData.language}
             onChange={(e) =>
@@ -793,22 +836,98 @@ function PostModal({ isOpen, onClose, onSuccess }) {
         </div>
       </div>
 
+      <div className="post-form-row">
+        <div className="post-form-group">
+          <label>Житло</label>
+          <CustomSelect
+            value={formData.housing}
+            onChange={(e) =>
+              handleInputChange({
+                target: {
+                  name: "housing",
+                  value: e.target.value,
+                },
+              })
+            }
+            options={housingOptions}
+            placeholder="Виберіть варіант"
+            icon={<Home size={14} />}
+          />
+        </div>
+
+        <div className="post-form-group">
+          <label>Для кого вакансія</label>
+          <CustomSelect
+            value={formData.genderAudience}
+            onChange={(e) =>
+              setFormData((prev) => ({
+                ...prev,
+                genderAudience: e.target.value,
+              }))
+            }
+            options={genderAudienceOptions}
+            placeholder="Оберіть"
+            icon={<Users size={16} />}
+          />
+        </div>
+      </div>
+
       <div className="post-form-group">
-        <label>Житло</label>
-        <CustomSelect
-          value={formData.housing}
-          onChange={(e) =>
-            handleInputChange({
-              target: {
-                name: "housing",
-                value: e.target.value,
-              },
-            })
-          }
-          options={housingOptions}
-          placeholder="Виберіть варіант"
-          icon={<Home size={14} />}
-        />
+        <label>Медстраховка</label>
+        <div className="post-toggle-group">
+          <button
+            type="button"
+            className={`post-toggle-btn ${formData.medicalInsurance === true ? "active" : ""}`}
+            onClick={() => handleBooleanFieldChange("medicalInsurance", true)}
+          >
+            Є
+          </button>
+          <button
+            type="button"
+            className={`post-toggle-btn ${formData.medicalInsurance === false ? "active" : ""}`}
+            onClick={() => handleBooleanFieldChange("medicalInsurance", false)}
+          >
+            Немає
+          </button>
+          {formData.medicalInsurance !== null && (
+            <button
+              type="button"
+              className="post-toggle-reset"
+              onClick={() => handleBooleanFieldChange("medicalInsurance", null)}
+            >
+              ✕
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="post-form-group">
+        <label>Аванси</label>
+        <div className="post-toggle-group">
+          <button
+            type="button"
+            className={`post-toggle-btn ${formData.advances === true ? "active" : ""}`}
+            onClick={() => handleBooleanFieldChange("advances", true)}
+          >
+            Є
+          </button>
+          <button
+            type="button"
+            className={`post-toggle-btn ${formData.advances === false ? "active" : ""}`}
+            onClick={() => handleBooleanFieldChange("advances", false)}
+          >
+            Немає
+          </button>
+          {formData.advances !== null && (
+            <button
+              type="button"
+              className="post-toggle-reset"
+              onClick={() => handleBooleanFieldChange("advances", null)}
+            >
+              ✕
+            </button>
+          )}
+        </div>
       </div>
     </>
   );

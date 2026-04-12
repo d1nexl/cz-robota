@@ -12,6 +12,8 @@ import {
   BarChart3,
   Languages,
   Factory,
+  Shield,
+  Users,
 } from "lucide-react";
 
 // Початкові масиви без count
@@ -117,6 +119,22 @@ const HOUSING_OPTIONS_BASE = [
   { id: "provide", label: "Надається житло", value: "provide" },
   { id: "help", label: "Допомога з пошуком", value: "help" },
   { id: "not", label: "Не надається", value: "not" },
+];
+
+const INSURANCE_OPTIONS_BASE = [
+  { id: "yes", label: "Є медстраховка", value: true },
+  { id: "no", label: "Без медстраховки", value: false },
+];
+
+const ADVANCES_OPTIONS_BASE = [
+  { id: "yes", label: "Є аванси", value: true },
+  { id: "no", label: "Без авансів", value: false },
+];
+
+const GENDER_AUDIENCE_OPTIONS = [
+  { id: "male", label: "Для чоловіків" },
+  { id: "female", label: "Для жінок" },
+  { id: "all", label: "Для всіх" },
 ];
 
 // Компоненти
@@ -367,6 +385,12 @@ function DesktopFilters({
   setSelectedExperience,
   selectedHousing,
   setSelectedHousing,
+  selectedInsurance,
+  setSelectedInsurance,
+  selectedAdvances,
+  setSelectedAdvances,
+  selectedGenderAudience,
+  setSelectedGenderAudience,
   remoteWork,
   setRemoteWork,
   onFilterChange,
@@ -378,6 +402,9 @@ function DesktopFilters({
   employmentData,
   experienceData,
   housingData,
+  insuranceData,
+  advancesData,
+  genderAudienceData,
   isLoadingCounts,
   onResetFilters,
   activeFiltersCount,
@@ -414,6 +441,9 @@ function DesktopFilters({
         employment: selectedEmployment,
         experience: selectedExperience,
         housing: selectedHousing,
+        insurance: selectedInsurance,
+        advances: selectedAdvances,
+        genderAudience: selectedGenderAudience,
         remote: remoteWork,
       });
     },
@@ -425,6 +455,9 @@ function DesktopFilters({
       selectedEmployment,
       selectedExperience,
       selectedHousing,
+      selectedInsurance,
+      selectedAdvances,
+      selectedGenderAudience,
       remoteWork,
       setSelectedCities,
       onFilterChange,
@@ -443,6 +476,9 @@ function DesktopFilters({
         employment: selectedEmployment,
         experience: selectedExperience,
         housing: selectedHousing,
+        insurance: selectedInsurance,
+        advances: selectedAdvances,
+        genderAudience: selectedGenderAudience,
         remote: remoteWork,
       });
     },
@@ -454,6 +490,9 @@ function DesktopFilters({
       selectedEmployment,
       selectedExperience,
       selectedHousing,
+      selectedInsurance,
+      selectedAdvances,
+      selectedGenderAudience,
       remoteWork,
       setSelectedIndustries,
       onFilterChange,
@@ -472,6 +511,9 @@ function DesktopFilters({
         employment: selectedEmployment,
         experience: selectedExperience,
         housing: selectedHousing,
+        insurance: selectedInsurance,
+        advances: selectedAdvances,
+        genderAudience: selectedGenderAudience,
         remote: remoteWork,
       });
     },
@@ -483,6 +525,9 @@ function DesktopFilters({
       selectedEmployment,
       selectedExperience,
       selectedHousing,
+      selectedInsurance,
+      selectedAdvances,
+      selectedGenderAudience,
       remoteWork,
       setSelectedLanguages,
       onFilterChange,
@@ -501,6 +546,9 @@ function DesktopFilters({
         employment: selectedEmployment,
         experience: selectedExperience,
         housing: selectedHousing,
+        insurance: selectedInsurance,
+        advances: selectedAdvances,
+        genderAudience: selectedGenderAudience,
         remote: remoteWork,
       });
     },
@@ -512,6 +560,9 @@ function DesktopFilters({
       selectedEmployment,
       selectedExperience,
       selectedHousing,
+      selectedInsurance,
+      selectedAdvances,
+      selectedGenderAudience,
       remoteWork,
       setSelectedWorkType,
       onFilterChange,
@@ -530,6 +581,9 @@ function DesktopFilters({
         employment: selectedEmployment,
         experience: selectedExperience,
         housing: selectedHousing,
+        insurance: selectedInsurance,
+        advances: selectedAdvances,
+        genderAudience: selectedGenderAudience,
         remote: remoteWork,
       });
     },
@@ -541,6 +595,9 @@ function DesktopFilters({
       selectedEmployment,
       selectedExperience,
       selectedHousing,
+      selectedInsurance,
+      selectedAdvances,
+      selectedGenderAudience,
       remoteWork,
       setSelectedContracts,
       onFilterChange,
@@ -559,6 +616,9 @@ function DesktopFilters({
         employment: newEmployment,
         experience: selectedExperience,
         housing: selectedHousing,
+        insurance: selectedInsurance,
+        advances: selectedAdvances,
+        genderAudience: selectedGenderAudience,
         remote: remoteWork,
       });
     },
@@ -570,6 +630,9 @@ function DesktopFilters({
       selectedContracts,
       selectedExperience,
       selectedHousing,
+      selectedInsurance,
+      selectedAdvances,
+      selectedGenderAudience,
       remoteWork,
       setSelectedEmployment,
       onFilterChange,
@@ -588,6 +651,9 @@ function DesktopFilters({
         employment: selectedEmployment,
         experience: newExperience,
         housing: selectedHousing,
+        insurance: selectedInsurance,
+        advances: selectedAdvances,
+        genderAudience: selectedGenderAudience,
         remote: remoteWork,
       });
     },
@@ -599,6 +665,9 @@ function DesktopFilters({
       selectedContracts,
       selectedEmployment,
       selectedHousing,
+      selectedInsurance,
+      selectedAdvances,
+      selectedGenderAudience,
       remoteWork,
       setSelectedExperience,
       onFilterChange,
@@ -617,6 +686,9 @@ function DesktopFilters({
         employment: selectedEmployment,
         experience: selectedExperience,
         housing: newHousing,
+        insurance: selectedInsurance,
+        advances: selectedAdvances,
+        genderAudience: selectedGenderAudience,
         remote: remoteWork,
       });
     },
@@ -630,6 +702,114 @@ function DesktopFilters({
       selectedExperience,
       remoteWork,
       setSelectedHousing,
+      selectedInsurance,
+      selectedAdvances,
+      selectedGenderAudience,
+      onFilterChange,
+    ],
+  );
+
+  const handleInsuranceChange = useCallback(
+    (newInsurance) => {
+      setSelectedInsurance(newInsurance);
+      onFilterChange({
+        cities: selectedCities,
+        industries: selectedIndustries,
+        languages: selectedLanguages,
+        workType: selectedWorkType,
+        contracts: selectedContracts,
+        employment: selectedEmployment,
+        experience: selectedExperience,
+        housing: selectedHousing,
+        insurance: newInsurance,
+        advances: selectedAdvances,
+        genderAudience: selectedGenderAudience,
+        remote: remoteWork,
+      });
+    },
+    [
+      selectedCities,
+      selectedIndustries,
+      selectedLanguages,
+      selectedWorkType,
+      selectedContracts,
+      selectedEmployment,
+      selectedExperience,
+      selectedHousing,
+      selectedAdvances,
+      selectedGenderAudience,
+      remoteWork,
+      setSelectedInsurance,
+      onFilterChange,
+    ],
+  );
+
+  const handleAdvancesChange = useCallback(
+    (newAdvances) => {
+      setSelectedAdvances(newAdvances);
+      onFilterChange({
+        cities: selectedCities,
+        industries: selectedIndustries,
+        languages: selectedLanguages,
+        workType: selectedWorkType,
+        contracts: selectedContracts,
+        employment: selectedEmployment,
+        experience: selectedExperience,
+        housing: selectedHousing,
+        insurance: selectedInsurance,
+        advances: newAdvances,
+        genderAudience: selectedGenderAudience,
+        remote: remoteWork,
+      });
+    },
+    [
+      selectedCities,
+      selectedIndustries,
+      selectedLanguages,
+      selectedWorkType,
+      selectedContracts,
+      selectedEmployment,
+      selectedExperience,
+      selectedHousing,
+      selectedInsurance,
+      selectedGenderAudience,
+      remoteWork,
+      setSelectedAdvances,
+      onFilterChange,
+    ],
+  );
+
+  const handleGenderAudienceChange = useCallback(
+    (newGenderAudience) => {
+      setSelectedGenderAudience(newGenderAudience);
+      onFilterChange({
+        cities: selectedCities,
+        industries: selectedIndustries,
+        languages: selectedLanguages,
+        workType: selectedWorkType,
+        contracts: selectedContracts,
+        employment: selectedEmployment,
+        experience: selectedExperience,
+        housing: selectedHousing,
+        insurance: selectedInsurance,
+        advances: selectedAdvances,
+        genderAudience: newGenderAudience,
+        remote: remoteWork,
+      });
+    },
+    [
+      selectedCities,
+      selectedIndustries,
+      selectedLanguages,
+      selectedWorkType,
+      selectedContracts,
+      selectedEmployment,
+      selectedExperience,
+      selectedHousing,
+      selectedInsurance,
+      selectedAdvances,
+      remoteWork,
+      setSelectedGenderAudience,
       onFilterChange,
     ],
   );
@@ -646,6 +826,9 @@ function DesktopFilters({
         employment: selectedEmployment,
         experience: selectedExperience,
         housing: selectedHousing,
+        insurance: selectedInsurance,
+        advances: selectedAdvances,
+        genderAudience: selectedGenderAudience,
         remote: newRemote,
       });
     },
@@ -658,6 +841,9 @@ function DesktopFilters({
       selectedEmployment,
       selectedExperience,
       selectedHousing,
+      selectedInsurance,
+      selectedAdvances,
+      selectedGenderAudience,
       setRemoteWork,
       onFilterChange,
     ],
@@ -674,6 +860,9 @@ function DesktopFilters({
       employment: selectedEmployment,
       experience: selectedExperience,
       housing: selectedHousing,
+      insurance: selectedInsurance,
+      advances: selectedAdvances,
+      genderAudience: selectedGenderAudience,
       remote: null,
     });
   }, [
@@ -685,6 +874,9 @@ function DesktopFilters({
     selectedEmployment,
     selectedExperience,
     selectedHousing,
+    selectedInsurance,
+    selectedAdvances,
+    selectedGenderAudience,
     setRemoteWork,
     onFilterChange,
   ]);
@@ -814,6 +1006,54 @@ function DesktopFilters({
               items={housingData}
               selected={selectedHousing}
               onChange={handleHousingChange}
+              isLoading={isLoadingCounts}
+            />
+          </FilterSection>
+
+          <FilterSection
+            sectionKey="insurance"
+            title="Медстраховка"
+            icon={<Shield size={16} />}
+            count={selectedInsurance.length}
+            openSections={openSections}
+            toggleSection={toggleSection}
+          >
+            <CheckboxGroup
+              items={insuranceData}
+              selected={selectedInsurance}
+              onChange={handleInsuranceChange}
+              isLoading={isLoadingCounts}
+            />
+          </FilterSection>
+
+          <FilterSection
+            sectionKey="advances"
+            title="Аванси"
+            icon={<Briefcase size={16} />}
+            count={selectedAdvances.length}
+            openSections={openSections}
+            toggleSection={toggleSection}
+          >
+            <CheckboxGroup
+              items={advancesData}
+              selected={selectedAdvances}
+              onChange={handleAdvancesChange}
+              isLoading={isLoadingCounts}
+            />
+          </FilterSection>
+
+          <FilterSection
+            sectionKey="genderAudience"
+            title="Для кого"
+            icon={<Users size={16} />}
+            count={selectedGenderAudience.length}
+            openSections={openSections}
+            toggleSection={toggleSection}
+          >
+            <CheckboxGroup
+              items={genderAudienceData}
+              selected={selectedGenderAudience}
+              onChange={handleGenderAudienceChange}
               isLoading={isLoadingCounts}
             />
           </FilterSection>
@@ -954,6 +1194,12 @@ function MobileFilterModal({
   selectedExperience,
   setSelectedExperience,
   selectedHousing,
+  selectedInsurance,
+  setSelectedInsurance,
+  selectedAdvances,
+  setSelectedAdvances,
+  selectedGenderAudience,
+  setSelectedGenderAudience,
   setSelectedHousing,
   remoteWork,
   setRemoteWork,
@@ -967,6 +1213,9 @@ function MobileFilterModal({
   employmentData,
   experienceData,
   housingData,
+  insuranceData,
+  advancesData,
+  genderAudienceData,
   isLoadingCounts,
 }) {
   // Локальний стан для тимчасових змін у модалці
@@ -979,6 +1228,11 @@ function MobileFilterModal({
   const [localEmployment, setLocalEmployment] = useState(selectedEmployment);
   const [localExperience, setLocalExperience] = useState(selectedExperience);
   const [localHousing, setLocalHousing] = useState(selectedHousing);
+  const [localInsurance, setLocalInsurance] = useState(selectedInsurance);
+  const [localAdvances, setLocalAdvances] = useState(selectedAdvances);
+  const [localGenderAudience, setLocalGenderAudience] = useState(
+    selectedGenderAudience,
+  );
   const [localRemote, setLocalRemote] = useState(remoteWork);
 
   // Синхронізація локального стану з пропсами при відкритті модалки
@@ -993,6 +1247,9 @@ function MobileFilterModal({
       setLocalEmployment([...selectedEmployment]);
       setLocalExperience([...selectedExperience]);
       setLocalHousing([...selectedHousing]);
+      setLocalInsurance([...selectedInsurance]);
+      setLocalAdvances([...selectedAdvances]);
+      setLocalGenderAudience([...selectedGenderAudience]);
       setLocalRemote(remoteWork);
     }
   }, [
@@ -1006,6 +1263,9 @@ function MobileFilterModal({
     selectedEmployment,
     selectedExperience,
     selectedHousing,
+    selectedInsurance,
+    selectedAdvances,
+    selectedGenderAudience,
     remoteWork,
   ]);
 
@@ -1044,6 +1304,9 @@ function MobileFilterModal({
     setLocalEmployment([]);
     setLocalExperience([]);
     setLocalHousing([]);
+    setLocalInsurance([]);
+    setLocalAdvances([]);
+    setLocalGenderAudience([]);
     setLocalRemote(null);
   };
 
@@ -1060,6 +1323,9 @@ function MobileFilterModal({
     setSelectedEmployment(localEmployment);
     setSelectedExperience(localExperience);
     setSelectedHousing(localHousing);
+    setSelectedInsurance(localInsurance);
+    setSelectedAdvances(localAdvances);
+    setSelectedGenderAudience(localGenderAudience);
     setRemoteWork(localRemote);
     onApply({
       cities: localCities,
@@ -1070,6 +1336,9 @@ function MobileFilterModal({
       employment: localEmployment,
       experience: localExperience,
       housing: localHousing,
+      insurance: localInsurance,
+      advances: localAdvances,
+      genderAudience: localGenderAudience,
       remote: localRemote,
       listingType: localListingType,
     });
@@ -1085,6 +1354,9 @@ function MobileFilterModal({
     localEmployment.length +
     localExperience.length +
     localHousing.length +
+    localInsurance.length +
+    localAdvances.length +
+    localGenderAudience.length +
     (localRemote !== null ? 1 : 0);
 
   if (!isOpen) return null;
@@ -1183,6 +1455,45 @@ function MobileFilterModal({
 
               <div className="mobile-filter-section">
                 <div className="filter-title">
+                  <Shield size={16} className="section-icon" />
+                  Медстраховка
+                </div>
+                <CheckboxGroup
+                  items={insuranceData}
+                  selected={localInsurance}
+                  onChange={setLocalInsurance}
+                  isLoading={isLoadingCounts}
+                />
+              </div>
+
+              <div className="mobile-filter-section">
+                <div className="filter-title">
+                  <Briefcase size={16} className="section-icon" />
+                  Аванси
+                </div>
+                <CheckboxGroup
+                  items={advancesData}
+                  selected={localAdvances}
+                  onChange={setLocalAdvances}
+                  isLoading={isLoadingCounts}
+                />
+              </div>
+
+              <div className="mobile-filter-section">
+                <div className="filter-title">
+                  <Users size={16} className="section-icon" />
+                  Для кого
+                </div>
+                <CheckboxGroup
+                  items={genderAudienceData}
+                  selected={localGenderAudience}
+                  onChange={setLocalGenderAudience}
+                  isLoading={isLoadingCounts}
+                />
+              </div>
+
+              <div className="mobile-filter-section">
+                <div className="filter-title">
                   <Laptop size={16} className="section-icon" />
                   Віддалена робота
                 </div>
@@ -1266,6 +1577,10 @@ function Filters({
   const [selectedHousing, setSelectedHousing] = useState([]);
   const [remoteWork, setRemoteWork] = useState(null);
 
+  const [selectedInsurance, setSelectedInsurance] = useState([]);
+  const [selectedAdvances, setSelectedAdvances] = useState([]);
+  const [selectedGenderAudience, setSelectedGenderAudience] = useState([]);
+
   const [citiesData, setCitiesData] = useState(
     CITIES_BASE.map((c) => ({ ...c, count: 0 })),
   );
@@ -1290,6 +1605,17 @@ function Filters({
   const [housingData, setHousingData] = useState(
     HOUSING_OPTIONS_BASE.map((h) => ({ ...h, count: 0 })),
   );
+
+  const [insuranceData, setInsuranceData] = useState(
+    INSURANCE_OPTIONS_BASE.map((i) => ({ ...i, count: 0 })),
+  );
+  const [advancesData, setAdvancesData] = useState(
+    ADVANCES_OPTIONS_BASE.map((a) => ({ ...a, count: 0 })),
+  );
+  const [genderAudienceData, setGenderAudienceData] = useState(
+    GENDER_AUDIENCE_OPTIONS.map((g) => ({ ...g, count: 0 })),
+  );
+
   const [isLoadingCounts, setIsLoadingCounts] = useState(true);
 
   // Завантаження реальних count з БД (залишаємо без змін)
@@ -1304,9 +1630,8 @@ function Filters({
           const { data: jobs, error } = await supabase
             .from("jobs")
             .select(
-              "city, tags, schedule, experience, housing, remote, work_type, contract_type, language, industry",
+              "city, tags, schedule, experience, housing, remote, work_type, contract_type, language, industry, medical_insurance, advances, gender_audience",
             );
-
           if (error) throw error;
           data = jobs || [];
         } else {
@@ -1469,6 +1794,27 @@ function Filters({
           });
         }
 
+        const insuranceCounts = { yes: 0, no: 0 };
+        const advancesCounts = { yes: 0, no: 0 };
+        const genderAudienceCounts = { male: 0, female: 0, all: 0 };
+
+        if (listingType === "vacancy") {
+          data.forEach((item) => {
+            if (item.medical_insurance === true) insuranceCounts.yes += 1;
+            if (item.medical_insurance === false) insuranceCounts.no += 1;
+
+            if (item.advances === true) advancesCounts.yes += 1;
+            if (item.advances === false) advancesCounts.no += 1;
+
+            if (
+              item.gender_audience &&
+              genderAudienceCounts[item.gender_audience] !== undefined
+            ) {
+              genderAudienceCounts[item.gender_audience] += 1;
+            }
+          });
+        }
+
         setCitiesData(
           CITIES_BASE.map((city) => ({
             ...city,
@@ -1501,6 +1847,26 @@ function Filters({
               count: housingCounts[housing.id] || 0,
             })),
           );
+          setInsuranceData(
+            INSURANCE_OPTIONS_BASE.map((item) => ({
+              ...item,
+              count: insuranceCounts[item.id] || 0,
+            })),
+          );
+
+          setAdvancesData(
+            ADVANCES_OPTIONS_BASE.map((item) => ({
+              ...item,
+              count: advancesCounts[item.id] || 0,
+            })),
+          );
+
+          setGenderAudienceData(
+            GENDER_AUDIENCE_OPTIONS.map((item) => ({
+              ...item,
+              count: genderAudienceCounts[item.id] || 0,
+            })),
+          );
         } else {
           setIndustriesData(
             INDUSTRIES_BASE.map((industry) => ({ ...industry, count: 0 })),
@@ -1513,6 +1879,15 @@ function Filters({
           );
           setHousingData(
             HOUSING_OPTIONS_BASE.map((housing) => ({ ...housing, count: 0 })),
+          );
+          setInsuranceData(
+            INSURANCE_OPTIONS_BASE.map((item) => ({ ...item, count: 0 })),
+          );
+          setAdvancesData(
+            ADVANCES_OPTIONS_BASE.map((item) => ({ ...item, count: 0 })),
+          );
+          setGenderAudienceData(
+            GENDER_AUDIENCE_OPTIONS.map((item) => ({ ...item, count: 0 })),
           );
         }
 
@@ -1556,6 +1931,9 @@ function Filters({
       setSelectedEmployment([]);
       setSelectedExperience([]);
       setSelectedHousing([]);
+      setSelectedInsurance([]);
+      setSelectedAdvances([]);
+      setSelectedGenderAudience([]);
       setRemoteWork(null);
       onFilterChange({
         cities: [],
@@ -1566,6 +1944,9 @@ function Filters({
         employment: [],
         experience: [],
         housing: [],
+        insurance: [],
+        advances: [],
+        genderAudience: [],
         remote: null,
       });
     }
@@ -1580,6 +1961,9 @@ function Filters({
     selectedEmployment.length +
     selectedExperience.length +
     selectedHousing.length +
+    selectedInsurance.length +
+    selectedAdvances.length +
+    selectedGenderAudience.length +
     (remoteWork !== null ? 1 : 0);
 
   const handleApplyFilters = useCallback(
@@ -1597,6 +1981,9 @@ function Filters({
           employment: appliedFilters.employment,
           experience: appliedFilters.experience,
           housing: appliedFilters.housing,
+          insurance: appliedFilters.insurance,
+          advances: appliedFilters.advances,
+          genderAudience: appliedFilters.genderAudience,
           remote: appliedFilters.remote,
         });
       } else {
@@ -1610,6 +1997,9 @@ function Filters({
           employment: selectedEmployment,
           experience: selectedExperience,
           housing: selectedHousing,
+          insurance: selectedInsurance,
+          advances: selectedAdvances,
+          genderAudience: selectedGenderAudience,
           remote: remoteWork,
         });
       }
@@ -1624,6 +2014,9 @@ function Filters({
       selectedEmployment,
       selectedExperience,
       selectedHousing,
+      selectedInsurance,
+      selectedAdvances,
+      selectedGenderAudience,
       remoteWork,
       onFilterChange,
     ],
@@ -1638,6 +2031,9 @@ function Filters({
     setSelectedEmployment([]);
     setSelectedExperience([]);
     setSelectedHousing([]);
+    setSelectedInsurance([]);
+    setSelectedAdvances([]);
+    setSelectedGenderAudience([]);
     setRemoteWork(null);
     onFilterChange({
       cities: [],
@@ -1648,6 +2044,9 @@ function Filters({
       employment: [],
       experience: [],
       housing: [],
+      insurance: [],
+      advances: [],
+      genderAudience: [],
       remote: null,
     });
     setIsMobileFilterOpen(false);
@@ -1675,6 +2074,12 @@ function Filters({
           setSelectedExperience={setSelectedExperience}
           selectedHousing={selectedHousing}
           setSelectedHousing={setSelectedHousing}
+          selectedInsurance={selectedInsurance}
+          setSelectedInsurance={setSelectedInsurance}
+          selectedAdvances={selectedAdvances}
+          setSelectedAdvances={setSelectedAdvances}
+          selectedGenderAudience={selectedGenderAudience}
+          setSelectedGenderAudience={setSelectedGenderAudience}
           remoteWork={remoteWork}
           setRemoteWork={setRemoteWork}
           onFilterChange={onFilterChange}
@@ -1686,6 +2091,9 @@ function Filters({
           employmentData={employmentData}
           experienceData={experienceData}
           housingData={housingData}
+          insuranceData={insuranceData}
+          advancesData={advancesData}
+          genderAudienceData={genderAudienceData}
           isLoadingCounts={isLoadingCounts}
           onResetFilters={handleResetFilters}
           activeFiltersCount={activeFiltersCount}
@@ -1724,6 +2132,12 @@ function Filters({
           setSelectedExperience={setSelectedExperience}
           selectedHousing={selectedHousing}
           setSelectedHousing={setSelectedHousing}
+          selectedInsurance={selectedInsurance}
+          setSelectedInsurance={setSelectedInsurance}
+          selectedAdvances={selectedAdvances}
+          setSelectedAdvances={setSelectedAdvances}
+          selectedGenderAudience={selectedGenderAudience}
+          setSelectedGenderAudience={setSelectedGenderAudience}
           remoteWork={remoteWork}
           setRemoteWork={setRemoteWork}
           onReset={handleResetFilters}
@@ -1736,6 +2150,9 @@ function Filters({
           employmentData={employmentData}
           experienceData={experienceData}
           housingData={housingData}
+          insuranceData={insuranceData}
+          advancesData={advancesData}
+          genderAudienceData={genderAudienceData}
           isLoadingCounts={isLoadingCounts}
         />
       </div>

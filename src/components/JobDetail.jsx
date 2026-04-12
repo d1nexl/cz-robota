@@ -410,6 +410,53 @@ function JobDetail({ onLoginClick }) {
     return options[type] || type;
   };
 
+  const getGenderAudienceLabel = (value) => {
+    switch (value) {
+      case "male":
+        return "Для чоловіків";
+      case "female":
+        return "Для жінок";
+      case "all":
+        return "Для всіх";
+      default:
+        return value || "";
+    }
+  };
+
+  const getBooleanLabel = (value, yes = "Є", no = "Немає") => {
+    if (value === true) return yes;
+    if (value === false) return no;
+    return "";
+  };
+
+  const detailPriorityTags = [
+    job?.housing === "provide" && { label: "Житло", color: "green" },
+    job?.medical_insurance === true && {
+      label: "Медстраховка",
+      color: "green",
+    },
+    job?.advances === true && { label: "Є аванси", color: "amber" },
+    job?.gender_audience === "male" && { label: "Для чоловіків", color: null },
+    job?.gender_audience === "female" && { label: "Для жінок", color: null },
+    job?.gender_audience === "all" && { label: "Для всіх", color: null },
+  ].filter(Boolean);
+
+  const detailTags = [
+    ...detailPriorityTags,
+    ...(job?.tags || []).map((tag) =>
+      typeof tag === "object"
+        ? { label: tag.label, color: tag.color || null }
+        : { label: tag, color: null },
+    ),
+  ].filter(
+    (tag, index, arr) =>
+      arr.findIndex(
+        (item) =>
+          (item.label || "").trim().toLowerCase() ===
+          (tag.label || "").trim().toLowerCase(),
+      ) === index,
+  );
+
   const formatDate = (dateString) => {
     if (!dateString) return null;
     const date = new Date(dateString);
@@ -515,18 +562,14 @@ function JobDetail({ onLoginClick }) {
               </div>
 
               <div className="detail-tags">
-                {job.tags?.map((tag, i) => {
-                  const tagLabel = typeof tag === "object" ? tag.label : tag;
-                  const tagColor = typeof tag === "object" ? tag.color : null;
-                  return (
-                    <span
-                      key={i}
-                      className={`detail-tag ${tagColor ? `tag--${tagColor}` : ""}`}
-                    >
-                      {tagLabel}
-                    </span>
-                  );
-                })}
+                {detailTags.map((tag, i) => (
+                  <span
+                    key={`${tag.label}-${i}`}
+                    className={`detail-tag ${tag.color ? `tag--${tag.color}` : ""}`}
+                  >
+                    {tag.label}
+                  </span>
+                ))}
               </div>
 
               <div className="detail-info-section">
@@ -535,21 +578,27 @@ function JobDetail({ onLoginClick }) {
                   <h3>Деталі вакансії</h3>
                 </div>
                 <div className="detail-info-grid">
-                  {job.contractType && (
+                  {(job.contractType || job.contract_type) && (
                     <div className="detail-info-row">
                       <Shield size={16} />
                       <span>
                         Тип контракту:{" "}
-                        <strong>{getContractLabel(job.contractType)}</strong>
+                        <strong>
+                          {getContractLabel(
+                            job.contractType || job.contract_type,
+                          )}
+                        </strong>
                       </span>
                     </div>
                   )}
-                  {job.workType && (
+                  {(job.workType || job.work_type) && (
                     <div className="detail-info-row">
                       <Building2 size={16} />
                       <span>
                         Тип роботодавця:{" "}
-                        <strong>{getWorkTypeLabel(job.workType)}</strong>
+                        <strong>
+                          {getWorkTypeLabel(job.workType || job.work_type)}
+                        </strong>
                       </span>
                     </div>
                   )}
@@ -578,6 +627,48 @@ function JobDetail({ onLoginClick }) {
                       </span>
                     </div>
                   )}
+
+                  {job.medical_insurance !== null &&
+                    job.medical_insurance !== undefined && (
+                      <div className="detail-info-row">
+                        <Shield size={16} />
+                        <span>
+                          Медстраховка:{" "}
+                          <strong>
+                            {getBooleanLabel(
+                              job.medical_insurance,
+                              "Є",
+                              "Немає",
+                            )}
+                          </strong>
+                        </span>
+                      </div>
+                    )}
+
+                  {job.advances !== null && job.advances !== undefined && (
+                    <div className="detail-info-row">
+                      <DollarSign size={16} />
+                      <span>
+                        Аванси:{" "}
+                        <strong>
+                          {getBooleanLabel(job.advances, "Є", "Немає")}
+                        </strong>
+                      </span>
+                    </div>
+                  )}
+
+                  {job.gender_audience && (
+                    <div className="detail-info-row">
+                      <Users size={16} />
+                      <span>
+                        Для кого:{" "}
+                        <strong>
+                          {getGenderAudienceLabel(job.gender_audience)}
+                        </strong>
+                      </span>
+                    </div>
+                  )}
+
                   {job.remote && (
                     <div className="detail-info-row">
                       <Globe size={16} />

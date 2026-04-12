@@ -338,6 +338,32 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
       });
     }
 
+    if (filters.insurance && filters.insurance.length > 0) {
+      result = result.filter((job) => {
+        return filters.insurance.some((insuranceId) => {
+          if (insuranceId === "yes") return job.medical_insurance === true;
+          if (insuranceId === "no") return job.medical_insurance === false;
+          return false;
+        });
+      });
+    }
+
+    if (filters.advances && filters.advances.length > 0) {
+      result = result.filter((job) => {
+        return filters.advances.some((advancesId) => {
+          if (advancesId === "yes") return job.advances === true;
+          if (advancesId === "no") return job.advances === false;
+          return false;
+        });
+      });
+    }
+
+    if (filters.genderAudience && filters.genderAudience.length > 0) {
+      result = result.filter((job) => {
+        return filters.genderAudience.includes(job.gender_audience);
+      });
+    }
+
     if (filters.remote !== null && filters.remote !== undefined) {
       result = result.filter((job) => job.remote === filters.remote);
     }

@@ -150,6 +150,44 @@ function JobCard({ job, onLoginClick }) {
 
   const jobContacts = job.contacts || [];
 
+  const extraBadges = [
+    job.housing === "provide" && { label: "Житло", color: "green" },
+    job.medical_insurance === true && { label: "Медстраховка", color: "green" },
+    job.advances === true && { label: "Є аванси", color: "amber" },
+    job.gender_audience === "male" && { label: "Для чоловіків" },
+    job.gender_audience === "female" && { label: "Для жінок" },
+    job.gender_audience === "all" && { label: "Для всіх" },
+  ].filter(Boolean);
+
+  const priorityTags = [
+    job.housing === "provide" && { label: "Житло", color: "green" },
+    job.medical_insurance === true && { label: "Медстраховка", color: "green" },
+    job.advances === true && { label: "Є аванси", color: "amber" },
+    job.gender_audience === "male" && { label: "Для чоловіків", color: null },
+    job.gender_audience === "female" && { label: "Для жінок", color: null },
+    job.gender_audience === "all" && { label: "Для всіх", color: null },
+  ].filter(Boolean);
+
+  const normalizedJobTags = (job.tags || []).map((tag) =>
+    typeof tag === "object"
+      ? { label: tag.label, color: tag.color || null }
+      : { label: tag, color: null },
+  );
+
+  const combinedTags = [...priorityTags, ...normalizedJobTags];
+
+  const uniqueTags = combinedTags.filter(
+    (tag, index, arr) =>
+      arr.findIndex(
+        (item) =>
+          (item.label || "").trim().toLowerCase() ===
+          (tag.label || "").trim().toLowerCase(),
+      ) === index,
+  );
+
+  const visibleTags = uniqueTags.slice(0, 4);
+  const hiddenCount = uniqueTags.length - visibleTags.length;
+
   return (
     <div
       className={`job-card ${job.isVip ? "job-card--vip" : ""}`}
@@ -172,19 +210,21 @@ function JobCard({ job, onLoginClick }) {
           </div>
 
           <div className="job-tags">
-            {job.tags?.map((tag, index) => {
-              const tagLabel = typeof tag === "object" ? tag.label : tag;
-              const tagColor = typeof tag === "object" ? tag.color : null;
+            {visibleTags.map((tag, index) => (
+              <span
+                key={`${tag.label}-${index}`}
+                className={`tag ${tag.color ? `tag--${tag.color}` : ""}`}
+                title={tag.label}
+              >
+                {tag.label}
+              </span>
+            ))}
 
-              return (
-                <span
-                  key={index}
-                  className={`tag ${tagColor ? `tag--${tagColor}` : ""}`}
-                >
-                  {tagLabel}
-                </span>
-              );
-            })}
+            {hiddenCount > 0 && (
+              <span className="tag tag--more" title={`Ще ${hiddenCount} тегів`}>
+                +{hiddenCount}
+              </span>
+            )}
           </div>
         </div>
 

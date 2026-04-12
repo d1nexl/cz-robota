@@ -167,6 +167,9 @@ function AppContent() {
     employment: [],
     experience: [],
     housing: [],
+    insurance: [],
+    advances: [],
+    genderAudience: [],
     remote: null,
   });
   const [isAdmin, setIsAdmin] = useState(false);

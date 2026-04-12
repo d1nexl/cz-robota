@@ -1295,6 +1295,59 @@ select.error {
   color: var(--text-muted);
 }
 
+.post-toggle-group {
+  display: flex;
+  gap: 8px;
+  background: var(--bg);
+  border-radius: 16px;
+  padding: 4px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.post-toggle-btn {
+  min-height: 42px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.post-toggle-btn:hover {
+  background: rgba(29, 158, 117, 0.08);
+  color: var(--text-primary);
+}
+
+.post-toggle-btn.active {
+  background: var(--bg-card);
+  color: var(--green);
+  box-shadow: 0 1px 8px rgba(15, 23, 42, 0.08);
+  border: 1px solid rgba(29, 158, 117, 0.16);
+}
+
+.post-toggle-reset {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: var(--border);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+
+.post-toggle-reset:hover {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
 /* Адаптив */
 @media (min-width: 601px) {
   .post-custom-select-hint {
