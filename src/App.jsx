@@ -503,6 +503,7 @@ function AppContent() {
                     filters={filters}
                     searchQuery={searchQuery}
                     onLoginClick={() => setIsLoginOpen(true)}
+                    onAddPostClick={() => setIsPostModalOpen(true)}
                   />
                 )}
               </main>

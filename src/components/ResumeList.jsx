@@ -5,13 +5,14 @@ import {
   TrendingUp,
   DollarSign,
   Search,
+  Plus,
   ChevronDown,
 } from "lucide-react";
 import ResumeCard from "./ResumeCard";
 import { useResumes } from "../components/contexts/ResumesContext";
 import "./ResumeList.css";
 
-function ResumeList({ filters, searchQuery = "" }) {
+function ResumeList({ filters, searchQuery = "", onAddPostClick }) {
   const { resumes } = useResumes();
 
   const [sort, setSort] = useState("newest");
@@ -258,6 +259,15 @@ function ResumeList({ filters, searchQuery = "" }) {
             )}
           </div>
         </div>
+      </div>
+
+      <div className="list-add-cta">
+        <button className="list-add-btn" onClick={onAddPostClick}>
+          <span className="list-add-btn-icon">
+            <Plus size={16} />
+          </span>
+          <span className="list-add-btn-text">Додати оголошення</span>
+        </button>
       </div>
 
       {displayedResumes.length === 0 ? (

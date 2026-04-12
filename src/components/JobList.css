@@ -288,6 +288,53 @@
   color: var(--text-secondary);
 }
 
+.list-add-cta {
+  margin-bottom: 1rem;
+}
+
+.list-add-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 0 18px;
+  border: 1px solid rgba(29, 158, 117, 0.18);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(255,255,255,0.9));
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.22s ease;
+  box-shadow:
+    0 10px 24px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 rgba(255,255,255,0.75);
+}
+
+.list-add-btn:hover {
+  border-color: rgba(29, 158, 117, 0.32);
+  background: rgba(29, 158, 117, 0.05);
+  transform: translateY(-1px);
+}
+
+.list-add-btn-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(29, 158, 117, 0.1);
+  flex-shrink: 0;
+}
+
+.list-add-btn-text {
+  line-height: 1;
+}
+
 /* GRID тільки від 600px */
 @media (min-width: 600px) {
   .jobs-list.grid-view {
@@ -313,26 +360,29 @@
     gap: 0.625rem;
   }
 
+  .job-list {
+    margin-top: -8px;
+  }
+
   .job-list-header {
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 1rem;
+    margin-bottom: 0.6rem;
+    padding: 9px 9px;
+    border-radius: 16px;
   }
 
   .job-list-count {
-    font-size: 13px;
-    padding: 5px 12px;
-    gap: 6px;
+    font-size: 11px;
+    padding: 5px 9px;
   }
 
   .job-list-count strong {
-    font-size: 14px;
+    font-size: 13px;
   }
 
   .job-list-controls {
     margin-left: auto;
-    gap: 8px;
+    flex-shrink: 0;
+    gap: 6px;
   }
 
   .view-toggle {
@@ -340,13 +390,15 @@
   }
 
   .sort-trigger {
-  min-width: 44px;
-  width: 44px;
-  justify-content: center;
-  padding: 0;
-  gap: 0;
-  border-radius: 30px;
-}
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+    justify-content: center;
+    padding: 0;
+    gap: 0;
+    border-radius: 999px;
+  }
 
   .sort-text {
     display: none;
@@ -364,9 +416,33 @@
     font-size: 13px;
     border-radius: 12px;
   }
+
+  .list-add-cta {
+    margin-bottom: 0.75rem;
+  }
+
+  .list-add-btn {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 15px;
+    font-size: 13px;
+  }
+
+  .list-add-btn-icon {
+    width: 20px;
+    height: 20px;
+  }
 }
 
 /* ТЕЛЕФОН */
+
+@media (max-width: 600px) {
+  .job-list {
+    margin-top: -6px;
+  }
+
+}
+
 @media (max-width: 480px) {
   .btn-add-post {
     font-size: 13px;

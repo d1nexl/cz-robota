@@ -266,7 +266,7 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 0.35rem;
+  margin-top: 0.5rem;
   padding: 8px 14px;
   border-radius: 999px;
   background: rgba(255,255,255,0.72);
@@ -537,42 +537,42 @@
 
 /* Маленькі телефони (до 480px) */
 @media (max-width: 480px) {
-  .hero {
-    padding: 1.25rem 0.875rem 1rem;
-  }
+   .hero {
+  padding: 1.15rem 0.875rem 0.8rem;
+}
 
   .hero-badge {
-    font-size: 11px;
-    padding: 3px 12px;
-    margin-bottom: 0.75rem;
+    font-size: 10px;
+    padding: 4px 10px;
+    margin-bottom: 0.45rem;
   }
 
   .hero-title {
-    font-size: 20px;
-    margin-bottom: 0.25rem;
-  }
-
-  .hero-subtitle {
-    font-size: 12px;
-    margin-bottom: 1rem;
-  }
-
-.search-bar {
-  display: flex;
-  align-items: center;
-  padding: 8px;
-  gap: 8px;
-  background: rgba(255,255,255,0.92);
-  border: 1px solid rgba(226, 232, 240, 0.92);
-  border-radius: 20px;
-  box-shadow:
-    0 10px 22px rgba(15, 23, 42, 0.05),
-    inset 0 1px 0 rgba(255,255,255,0.75);
+  font-size: 21px;
+  margin-bottom: 0.3rem;
+  line-height: 1.1;
 }
 
+   .hero-subtitle {
+  font-size: 12px;
+  line-height: 1.5;
+  margin-bottom: 0.8rem;
+}
+
+  .hero-search-wrapper {
+    gap: 0.45rem;
+  }
+
+  .search-bar {
+    padding: 6px;
+    gap: 8px;
+    min-height: 58px;
+    border-radius: 18px;
+  }
+
   .search-icon {
-    width: 30px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
   }
 
   .search-icon svg {
@@ -580,12 +580,12 @@
     height: 14px;
   }
 
- .search-input {
-  flex: 1;
-  min-width: 0;
-  padding: 10px 0;
-  font-size: 15px;
-}
+  .search-input {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 0;
+    font-size: 16px;
+  }
 
   .search-input::placeholder {
     overflow: hidden;
@@ -594,19 +594,18 @@
   }
 
   .hero-search-btn {
-    width: auto;
-    flex-shrink: 0;
-    padding: 10px 14px;
+    min-height: 40px;
+    padding: 0 14px;
     font-size: 13px;
-    border-radius: 11px;
+    border-radius: 12px;
   }
 
-   .hero-stats {
-    width: 100%;
-    margin-top: 0.8rem;
-    padding: 10px 12px;
-    border-radius: 18px;
+.hero-stats {
+    margin-top: 0.35rem;
+    padding: 8px 10px;
+    border-radius: 16px;
   }
+
 
   .hero-stat-divider {
     display: none;
@@ -630,38 +629,61 @@
 
   .search-reset-btn {
     font-size: 10px;
-    padding: 3px 8px;
-    margin-top: 4px;
+    padding: 2px 8px;
+    margin-top: 0;
   }
 
   .hero-add-wrapper {
-    margin-top: 0.9rem;
-    max-width: 100%;
-  }
+  margin-top: 0.75rem;
+  max-width: 100%;
+}
 
   .hero-add-btn {
-    width: 100%;
-    justify-content: center;
-    padding: 11px 16px;
-    font-size: 14px;
-    font-weight: 700;
-    gap: 8px;
-    min-height: 46px;
-    border-radius: 18px;
-    background: linear-gradient(135deg, #1d9e75 0%, #16956b 100%);
-    color: #ffffff;
-    border: 1px solid rgba(29, 158, 117, 0.18);
-    box-shadow:
-      0 8px 18px rgba(29, 158, 117, 0.16),
-      inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  }
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  min-height: 44px;
+  border-radius: 16px;
+  font-size: 13px;
+  font-weight: 700;
+  gap: 10px;
+  background: linear-gradient(135deg, #1d9e75 0%, #16956b 100%);
+  color: #ffffff;
+  border: 1px solid rgba(29, 158, 117, 0.18);
+  box-shadow:
+    0 6px 14px rgba(29, 158, 117, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
 
-  .hero-add-btn:hover {
-    transform: none;
-    box-shadow:
-      0 8px 18px rgba(29, 158, 117, 0.16),
-      inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  }
+.hero-add-btn:hover {
+  transform: none;
+  box-shadow:
+    0 6px 14px rgba(29, 158, 117, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.hero-add-btn > svg:first-child {
+  width: 16px;
+  height: 16px;
+  padding: 6px;
+  box-sizing: content-box;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  flex-shrink: 0;
+}
+
+.hero-add-btn .arrow-icon {
+  width: 14px;
+  height: 14px;
+  opacity: 0.9;
+  flex-shrink: 0;
+}
+
+.hero-add-btn span {
+  flex: 1;
+  text-align: center;
+}
 
   .hero-add-hint {
     font-size: 11px;
@@ -672,11 +694,29 @@
     display: none;
   }
 
-   .hero-stats-cities {
-    margin-top: 0;
-    font-size: 12px;
-    text-align: center;
-    line-height: 1.45;
+ .hero-stats-cities {
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+.hero-badge {
+  font-size: 10px;
+  padding: 4px 10px;
+  margin-bottom: 0.6rem;
+}
+}
+
+@media (min-width: 390px) and (max-width: 480px) {
+  .hero {
+    padding: 1.15rem 0.9rem 0.85rem;
+  }
+
+  .hero-title {
+    font-size: 21px;
+  }
+
+  .hero-subtitle {
+    margin-bottom: 0.8rem;
   }
 }
 
@@ -699,7 +739,7 @@
     min-width: 0;
     width: auto;
     padding: 10px 0;
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .hero-search-btn {

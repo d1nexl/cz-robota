@@ -902,6 +902,47 @@ body.modal-open {
   }
 }
 
+@media (max-width: 599px) {
+  .mobile-filters {
+    margin-bottom: 0.55rem;
+    padding: 5px;
+    border-radius: 16px;
+  }
+
+  .mobile-listing-switch {
+    padding: 3px;
+    border-radius: 13px;
+  }
+
+  .mobile-listing-btn {
+    min-height: 40px;
+    padding: 0 10px;
+    font-size: 12px;
+    border-radius: 11px;
+  }
+
+  .mobile-filter-btn {
+    min-height: 40px;
+    padding: 0 12px;
+    gap: 8px;
+    border-radius: 13px;
+    font-size: 13px;
+  }
+
+  .mobile-filter-btn svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .filter-badge {
+    top: -6px;
+    right: -6px;
+    min-width: 20px;
+    font-size: 10px;
+    padding: 2px 6px;
+  }
+}
+
 @media (max-width: 480px) {
   .mobile-filters {
     gap: 8px;

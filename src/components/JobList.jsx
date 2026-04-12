@@ -485,6 +485,15 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
         </div>
       </div>
 
+      <div className="list-add-cta">
+        <button className="list-add-btn" onClick={onAddPostClick}>
+          <span className="list-add-btn-icon">
+            <Plus size={16} />
+          </span>
+          <span className="list-add-btn-text">Додати оголошення</span>
+        </button>
+      </div>
+
       {displayedJobs.length === 0 ? (
         <div className="empty-state">
           <div className="empty-state-icon">
@@ -494,20 +503,13 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
           <p>Спробуйте змінити параметри фільтрації або пошуку</p>
         </div>
       ) : (
-        <>
-          <div
-            className={`jobs-list ${viewMode === "grid" ? "grid-view" : "list-view"}`}
-          >
-            {displayedJobs.map((job) => (
-              <JobCard key={job.id} job={job} />
-            ))}
-          </div>
-
-          <button className="btn-add-post" onClick={onAddPostClick}>
-            <Plus size={16} />
-            Додати своє оголошення
-          </button>
-        </>
+        <div
+          className={`jobs-list ${viewMode === "grid" ? "grid-view" : "list-view"}`}
+        >
+          {displayedJobs.map((job) => (
+            <JobCard key={job.id} job={job} />
+          ))}
+        </div>
       )}
     </div>
   );
