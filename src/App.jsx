@@ -150,7 +150,7 @@ function AppContent() {
     setIsRoleModalOpen,
     logout,
     getUserRole,
-    setShowEmailConfirmationMessage,
+    // setShowEmailConfirmationMessage,
     currentUser,
   } = useAuth();
 
@@ -282,64 +282,64 @@ function AppContent() {
   }, [user?.id]);
 
   // Обробка підтвердження email
-  useEffect(() => {
-    const handleEmailConfirmation = async () => {
-      const hashParams = new URLSearchParams(window.location.hash.substring(1));
-      const accessToken = hashParams.get("access_token");
-      const refreshToken = hashParams.get("refresh_token");
-      const type = hashParams.get("type");
+  // useEffect(() => {
+  //   const handleEmailConfirmation = async () => {
+  //     const hashParams = new URLSearchParams(window.location.hash.substring(1));
+  //     const accessToken = hashParams.get("access_token");
+  //     const refreshToken = hashParams.get("refresh_token");
+  //     const type = hashParams.get("type");
 
-      const searchParams = new URLSearchParams(window.location.search);
-      const code = searchParams.get("code");
+  //     const searchParams = new URLSearchParams(window.location.search);
+  //     const code = searchParams.get("code");
 
-      if (accessToken && type === "email_confirmation") {
-        try {
-          const { data, error } = await supabase.auth.setSession({
-            access_token: accessToken,
-            refresh_token: refreshToken || "",
-          });
-          if (error) throw error;
-          window.history.replaceState(
-            {},
-            document.title,
-            window.location.pathname,
-          );
-          showToast(
-            "✅ Email успішно підтверджено! Тепер ви можете увійти.",
-            "success",
-            6000,
-          );
-          setShowEmailConfirmationMessage(false);
-          setTimeout(() => setIsLoginOpen(true), 500);
-        } catch (error) {
-          showToast(
-            "Помилка підтвердження email. Спробуйте знову.",
-            "error",
-            5000,
-          );
-        }
-        return;
-      }
+  //     if (accessToken && type === "email_confirmation") {
+  //       try {
+  //         const { data, error } = await supabase.auth.setSession({
+  //           access_token: accessToken,
+  //           refresh_token: refreshToken || "",
+  //         });
+  //         if (error) throw error;
+  //         window.history.replaceState(
+  //           {},
+  //           document.title,
+  //           window.location.pathname,
+  //         );
+  //         showToast(
+  //           "✅ Email успішно підтверджено! Тепер ви можете увійти.",
+  //           "success",
+  //           6000,
+  //         );
+  //         setShowEmailConfirmationMessage(false);
+  //         setTimeout(() => setIsLoginOpen(true), 500);
+  //       } catch (error) {
+  //         showToast(
+  //           "Помилка підтвердження email. Спробуйте знову.",
+  //           "error",
+  //           5000,
+  //         );
+  //       }
+  //       return;
+  //     }
 
-      if (code && !accessToken) {
-        setTimeout(() => {
-          showToast(
-            "✅ Email успішно підтверджено! Тепер ви можете увійти.",
-            "success",
-            6000,
-          );
-          setShowEmailConfirmationMessage(false);
-          window.history.replaceState(
-            {},
-            document.title,
-            window.location.pathname,
-          );
-          setTimeout(() => setIsLoginOpen(true), 300);
-        }, 1000);
-      }
-    };
-    handleEmailConfirmation();
-  }, [setShowEmailConfirmationMessage, setIsLoginOpen, showToast]);
+  //     if (code && !accessToken) {
+  //       setTimeout(() => {
+  //         showToast(
+  //           "✅ Email успішно підтверджено! Тепер ви можете увійти.",
+  //           "success",
+  //           6000,
+  //         );
+  //         setShowEmailConfirmationMessage(false);
+  //         window.history.replaceState(
+  //           {},
+  //           document.title,
+  //           window.location.pathname,
+  //         );
+  //         setTimeout(() => setIsLoginOpen(true), 300);
+  //       }, 1000);
+  //     }
+  //   };
+  //   handleEmailConfirmation();
+  // }, [setShowEmailConfirmationMessage, setIsLoginOpen, showToast]);
 
   // Автоматичне перемикання типу
   // useEffect(() => {

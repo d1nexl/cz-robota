@@ -21,9 +21,9 @@ export function AuthProvider({ children }) {
   const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true); // тільки для стартової ініціалізації auth
   const [isAuthActionLoading, setIsAuthActionLoading] = useState(false); // для login/register/update role
-  const [showEmailConfirmationMessage, setShowEmailConfirmationMessage] =
-    useState(false);
-  const [lastRegisteredEmail, setLastRegisteredEmail] = useState("");
+  // const [showEmailConfirmationMessage, setShowEmailConfirmationMessage] =
+  //   useState(false);
+  // const [lastRegisteredEmail, setLastRegisteredEmail] = useState("");
 
   const userRef = useRef(user);
   const initDoneRef = useRef(false);
@@ -150,7 +150,6 @@ export function AuthProvider({ children }) {
         }));
         setIsLoginOpen(false);
         setIsRegisterOpen(false);
-        setShowEmailConfirmationMessage(false);
         finishLoading();
       } else if (event === "SIGNED_OUT") {
         setUser(null);
@@ -271,8 +270,6 @@ export function AuthProvider({ children }) {
       if (error) throw error;
 
       console.log("✅ Registration successful");
-      setLastRegisteredEmail(email);
-      setShowEmailConfirmationMessage(true);
       setIsRegisterOpen(false);
 
       return data.user;
@@ -331,16 +328,6 @@ export function AuthProvider({ children }) {
     await supabase.auth.signOut();
   };
 
-  const resendConfirmation = async () => {
-    if (!lastRegisteredEmail) throw new Error("Email не знайдено");
-    const { error } = await supabase.auth.resend({
-      type: "signup",
-      email: lastRegisteredEmail,
-    });
-    if (error) throw error;
-    return true;
-  };
-
   const getUserRole = () => user?.role || null;
 
   return (
@@ -353,18 +340,14 @@ export function AuthProvider({ children }) {
         isRoleModalOpen,
         isLoading,
         isAuthActionLoading,
-        showEmailConfirmationMessage,
-        lastRegisteredEmail,
         setIsLoginOpen,
         setIsRegisterOpen,
         setIsRoleModalOpen,
-        setShowEmailConfirmationMessage,
         login,
         register,
         logout,
         updateUserRole,
         getUserRole,
-        resendConfirmation,
       }}
     >
       {children}

@@ -68,8 +68,6 @@ function LoginModal() {
       let errorMessage = "";
       if (err.message.includes("Invalid login")) {
         errorMessage = "Невірний email або пароль";
-      } else if (err.message.includes("Email not confirmed")) {
-        errorMessage = "Будь ласка, підтвердіть email перед входом";
       } else {
         errorMessage = err.message;
       }
