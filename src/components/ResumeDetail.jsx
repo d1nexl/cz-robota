@@ -31,6 +31,7 @@ import { useToast } from "./ToastContainer";
 import { formatRelativeDate } from "../utils/dateUtils";
 import { supabase } from "../lib/supabase";
 import "./ResumeDetail.css";
+import { getVisitorId } from "../utils/visitorId";
 
 function ResumeDetail({ onLoginClick }) {
   const { id } = useParams();
@@ -44,42 +45,35 @@ function ResumeDetail({ onLoginClick }) {
   const [loading, setLoading] = useState(true);
 
   const incrementViewCount = async (id, type) => {
-    // Перевіряємо, чи користувач авторизований
-    if (!user?.id) {
-      console.log("Користувач не авторизований, перегляд не враховується");
-      return;
-    }
-
     try {
-      // Перевіряємо, чи вже був перегляд від цього користувача
+      const visitorId = getVisitorId();
+
       const { data: existingView, error: checkError } = await supabase
         .from("unique_views")
         .select("id")
-        .eq("user_id", user.id)
+        .eq("visitor_id", visitorId)
         .eq("item_id", id)
         .eq("item_type", type)
         .maybeSingle();
 
       if (checkError) throw checkError;
 
-      // Якщо перегляд вже був - не збільшуємо лічильник
       if (existingView) {
-        console.log("Користувач вже переглядав це резюме");
+        console.log("Цей браузер вже переглядав це резюме");
         return;
       }
 
-      // Додаємо запис про перегляд
       const { error: insertError } = await supabase
         .from("unique_views")
         .insert({
-          user_id: user.id,
+          user_id: user?.id || null,
+          visitor_id: visitorId,
           item_id: id,
           item_type: type,
         });
 
       if (insertError) throw insertError;
 
-      // Збільшуємо лічильник переглядів в основній таблиці
       const { error: incrementError } = await supabase.rpc("increment_views", {
         table_name: type,
         row_id: id,
@@ -87,7 +81,7 @@ function ResumeDetail({ onLoginClick }) {
 
       if (incrementError) throw incrementError;
 
-      console.log("Перегляд зараховано +1");
+      console.log("Унікальний перегляд зараховано +1");
     } catch (error) {
       console.error("Error incrementing view count:", error);
     }
@@ -96,14 +90,12 @@ function ResumeDetail({ onLoginClick }) {
   useEffect(() => {
     const fetchResume = async () => {
       if (id) {
-        // або resumeId - дивись як називається параметр
         await incrementViewCount(id, "resumes");
       }
 
       const foundResume = await getResumeById(id);
       setResume(foundResume || null);
 
-      // Отримуємо дані про кандидата
       if (foundResume?.user_id) {
         const { data: profileData, error } = await supabase
           .from("profiles")
@@ -112,7 +104,6 @@ function ResumeDetail({ onLoginClick }) {
           .single();
 
         if (!error && profileData) {
-          // Отримуємо рейтинг з відгуків
           const { data: reviewsData } = await supabase
             .from("profile_reviews")
             .select("rating")

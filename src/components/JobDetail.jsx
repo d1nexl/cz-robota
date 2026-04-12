@@ -40,6 +40,7 @@ import { useJobs } from "../components/contexts/JobsContext";
 import { formatRelativeDate } from "../utils/dateUtils";
 import { supabase } from "../lib/supabase";
 import "./JobDetail.css";
+import { getVisitorId } from "../utils/visitorId";
 
 function JobDetail({ onLoginClick }) {
   const { id } = useParams();
@@ -62,42 +63,35 @@ function JobDetail({ onLoginClick }) {
   const [applicantProfile, setApplicantProfile] = useState(null);
 
   const incrementViewCount = async (id, type) => {
-    // Перевіряємо, чи користувач авторизований
-    if (!user?.id) {
-      console.log("Користувач не авторизований, перегляд не враховується");
-      return;
-    }
-
     try {
-      // Перевіряємо, чи вже був перегляд від цього користувача
+      const visitorId = getVisitorId();
+
       const { data: existingView, error: checkError } = await supabase
         .from("unique_views")
         .select("id")
-        .eq("user_id", user.id)
+        .eq("visitor_id", visitorId)
         .eq("item_id", id)
         .eq("item_type", type)
         .maybeSingle();
 
       if (checkError) throw checkError;
 
-      // Якщо перегляд вже був - не збільшуємо лічильник
       if (existingView) {
-        console.log("Користувач вже переглядав це оголошення");
+        console.log("Цей браузер вже переглядав оголошення");
         return;
       }
 
-      // Додаємо запис про перегляд
       const { error: insertError } = await supabase
         .from("unique_views")
         .insert({
-          user_id: user.id,
+          user_id: user?.id || null,
+          visitor_id: visitorId,
           item_id: id,
           item_type: type,
         });
 
       if (insertError) throw insertError;
 
-      // Збільшуємо лічильник переглядів в основній таблиці
       const { error: incrementError } = await supabase.rpc("increment_views", {
         table_name: type,
         row_id: id,
@@ -105,7 +99,7 @@ function JobDetail({ onLoginClick }) {
 
       if (incrementError) throw incrementError;
 
-      console.log("Перегляд зараховано +1");
+      console.log("Унікальний перегляд зараховано +1");
     } catch (error) {
       console.error("Error incrementing view count:", error);
     }
@@ -120,27 +114,16 @@ function JobDetail({ onLoginClick }) {
       }
 
       const foundJob = await getJobById(id);
-      console.log("📦 JobDetail: Отримано job:", foundJob);
-      console.log("👤 JobDetail: user_id у вакансії:", foundJob?.user_id);
       setJob(foundJob || null);
 
       if (foundJob?.user_id) {
-        console.log(
-          "🔍 JobDetail: Шукаємо профіль для user_id:",
-          foundJob.user_id,
-        );
-
         const { data: profileData, error } = await supabase
           .from("profiles")
           .select("*")
           .eq("id", foundJob.user_id)
           .single();
 
-        console.log("📦 JobDetail: Профіль з БД:", profileData);
-        console.log("❌ JobDetail: Помилка отримання профілю:", error);
-
         if (!error && profileData) {
-          // Отримуємо рейтинг з відгуків
           const { data: reviewsData } = await supabase
             .from("profile_reviews")
             .select("rating")
@@ -161,11 +144,9 @@ function JobDetail({ onLoginClick }) {
             reviews_count: reviewsData?.length || 0,
           });
         } else {
-          // Якщо профілю немає в БД, показуємо базову інформацію з ID
-          // ВАЖЛИВО: НЕ використовуємо поточного authUser!
           setEmployer({
             id: foundJob.user_id,
-            name: `Користувач ${foundJob.user_id.slice(0, 8)}`, // Показуємо частину ID
+            name: `Користувач ${foundJob.user_id.slice(0, 8)}`,
             avatar_url: null,
             joined_date: null,
             rating: 0,
