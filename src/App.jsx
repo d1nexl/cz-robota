@@ -521,6 +521,16 @@ function AppContent() {
         />
 
         <Route
+          path="/tg-outjob"
+          element={
+            <Navigate
+              to="/?campaign=telegram_t_me_outjob_eujob_674852"
+              replace
+            />
+          }
+        />
+
+        <Route
           path="/job/:id"
           element={<JobDetail onLoginClick={() => setIsLoginOpen(true)} />}
         />
