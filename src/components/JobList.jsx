@@ -364,6 +364,10 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
       });
     }
 
+    if (filters.couples !== null && filters.couples !== undefined) {
+      result = result.filter((job) => job.couples === filters.couples);
+    }
+
     if (filters.remote !== null && filters.remote !== undefined) {
       result = result.filter((job) => job.remote === filters.remote);
     }

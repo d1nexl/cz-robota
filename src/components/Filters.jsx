@@ -14,6 +14,7 @@ import {
   Factory,
   Shield,
   Users,
+  HeartHandshake,
 } from "lucide-react";
 
 // Початкові масиви без count
@@ -391,6 +392,8 @@ function DesktopFilters({
   setSelectedAdvances,
   selectedGenderAudience,
   setSelectedGenderAudience,
+  selectedCouples,
+  setSelectedCouples,
   remoteWork,
   setRemoteWork,
   onFilterChange,
@@ -416,6 +419,9 @@ function DesktopFilters({
     workType: false,
     contracts: false,
     housing: false,
+    insurance: false,
+    advances: false,
+    couples: false,
     remote: false,
     employment: false,
     experience: false,
@@ -444,6 +450,7 @@ function DesktopFilters({
         insurance: selectedInsurance,
         advances: selectedAdvances,
         genderAudience: selectedGenderAudience,
+        couples: selectedCouples,
         remote: remoteWork,
       });
     },
@@ -479,6 +486,7 @@ function DesktopFilters({
         insurance: selectedInsurance,
         advances: selectedAdvances,
         genderAudience: selectedGenderAudience,
+        couples: selectedCouples,
         remote: remoteWork,
       });
     },
@@ -514,6 +522,7 @@ function DesktopFilters({
         insurance: selectedInsurance,
         advances: selectedAdvances,
         genderAudience: selectedGenderAudience,
+        couples: selectedCouples,
         remote: remoteWork,
       });
     },
@@ -549,6 +558,7 @@ function DesktopFilters({
         insurance: selectedInsurance,
         advances: selectedAdvances,
         genderAudience: selectedGenderAudience,
+        couples: selectedCouples,
         remote: remoteWork,
       });
     },
@@ -584,6 +594,7 @@ function DesktopFilters({
         insurance: selectedInsurance,
         advances: selectedAdvances,
         genderAudience: selectedGenderAudience,
+        couples: selectedCouples,
         remote: remoteWork,
       });
     },
@@ -619,6 +630,7 @@ function DesktopFilters({
         insurance: selectedInsurance,
         advances: selectedAdvances,
         genderAudience: selectedGenderAudience,
+        couples: selectedCouples,
         remote: remoteWork,
       });
     },
@@ -654,6 +666,7 @@ function DesktopFilters({
         insurance: selectedInsurance,
         advances: selectedAdvances,
         genderAudience: selectedGenderAudience,
+        couples: selectedCouples,
         remote: remoteWork,
       });
     },
@@ -689,6 +702,7 @@ function DesktopFilters({
         insurance: selectedInsurance,
         advances: selectedAdvances,
         genderAudience: selectedGenderAudience,
+        couples: selectedCouples,
         remote: remoteWork,
       });
     },
@@ -724,6 +738,7 @@ function DesktopFilters({
         insurance: newInsurance,
         advances: selectedAdvances,
         genderAudience: selectedGenderAudience,
+        couples: selectedCouples,
         remote: remoteWork,
       });
     },
@@ -759,6 +774,7 @@ function DesktopFilters({
         insurance: selectedInsurance,
         advances: newAdvances,
         genderAudience: selectedGenderAudience,
+        couples: selectedCouples,
         remote: remoteWork,
       });
     },
@@ -794,6 +810,7 @@ function DesktopFilters({
         insurance: selectedInsurance,
         advances: selectedAdvances,
         genderAudience: newGenderAudience,
+        couples: selectedCouples,
         remote: remoteWork,
       });
     },
@@ -814,6 +831,77 @@ function DesktopFilters({
     ],
   );
 
+  const handleCouplesChange = useCallback(
+    (newCouples) => {
+      setSelectedCouples(newCouples);
+      onFilterChange({
+        cities: selectedCities,
+        industries: selectedIndustries,
+        languages: selectedLanguages,
+        workType: selectedWorkType,
+        contracts: selectedContracts,
+        employment: selectedEmployment,
+        experience: selectedExperience,
+        housing: selectedHousing,
+        insurance: selectedInsurance,
+        advances: selectedAdvances,
+        genderAudience: selectedGenderAudience,
+        couples: newCouples,
+        remote: remoteWork,
+      });
+    },
+    [
+      selectedCities,
+      selectedIndustries,
+      selectedLanguages,
+      selectedWorkType,
+      selectedContracts,
+      selectedEmployment,
+      selectedExperience,
+      selectedHousing,
+      selectedInsurance,
+      selectedAdvances,
+      selectedGenderAudience,
+      remoteWork,
+      setSelectedCouples,
+      onFilterChange,
+    ],
+  );
+
+  const handleCouplesReset = useCallback(() => {
+    setSelectedCouples(null);
+    onFilterChange({
+      cities: selectedCities,
+      industries: selectedIndustries,
+      languages: selectedLanguages,
+      workType: selectedWorkType,
+      contracts: selectedContracts,
+      employment: selectedEmployment,
+      experience: selectedExperience,
+      housing: selectedHousing,
+      insurance: selectedInsurance,
+      advances: selectedAdvances,
+      genderAudience: selectedGenderAudience,
+      couples: null,
+      remote: remoteWork,
+    });
+  }, [
+    selectedCities,
+    selectedIndustries,
+    selectedLanguages,
+    selectedWorkType,
+    selectedContracts,
+    selectedEmployment,
+    selectedExperience,
+    selectedHousing,
+    selectedInsurance,
+    selectedAdvances,
+    selectedGenderAudience,
+    remoteWork,
+    setSelectedCouples,
+    onFilterChange,
+  ]);
+
   const handleRemoteChange = useCallback(
     (newRemote) => {
       setRemoteWork(newRemote);
@@ -829,6 +917,7 @@ function DesktopFilters({
         insurance: selectedInsurance,
         advances: selectedAdvances,
         genderAudience: selectedGenderAudience,
+        couples: selectedCouples,
         remote: newRemote,
       });
     },
@@ -863,6 +952,7 @@ function DesktopFilters({
       insurance: selectedInsurance,
       advances: selectedAdvances,
       genderAudience: selectedGenderAudience,
+      couples: selectedCouples,
       remote: null,
     });
   }, [
@@ -877,6 +967,7 @@ function DesktopFilters({
     selectedInsurance,
     selectedAdvances,
     selectedGenderAudience,
+    selectedCouples,
     setRemoteWork,
     onFilterChange,
   ]);
@@ -1059,6 +1150,22 @@ function DesktopFilters({
           </FilterSection>
 
           <FilterSection
+            sectionKey="couples"
+            title="Сімейні пари"
+            icon={<HeartHandshake size={16} />}
+            count={selectedCouples !== null ? 1 : 0}
+            openSections={openSections}
+            toggleSection={toggleSection}
+          >
+            <ToggleSwitch
+              label="Підходить для сімейних пар"
+              value={selectedCouples}
+              onChange={handleCouplesChange}
+              onReset={handleCouplesReset}
+            />
+          </FilterSection>
+
+          <FilterSection
             sectionKey="remote"
             title="Віддалена робота"
             icon={<Laptop size={16} />}
@@ -1200,6 +1307,8 @@ function MobileFilterModal({
   setSelectedAdvances,
   selectedGenderAudience,
   setSelectedGenderAudience,
+  selectedCouples,
+  setSelectedCouples,
   setSelectedHousing,
   remoteWork,
   setRemoteWork,
@@ -1234,6 +1343,7 @@ function MobileFilterModal({
     selectedGenderAudience,
   );
   const [localRemote, setLocalRemote] = useState(remoteWork);
+  const [localCouples, setLocalCouples] = useState(selectedCouples);
 
   // Синхронізація локального стану з пропсами при відкритті модалки
   useEffect(() => {
@@ -1250,6 +1360,7 @@ function MobileFilterModal({
       setLocalInsurance([...selectedInsurance]);
       setLocalAdvances([...selectedAdvances]);
       setLocalGenderAudience([...selectedGenderAudience]);
+      setLocalCouples(selectedCouples);
       setLocalRemote(remoteWork);
     }
   }, [
@@ -1266,6 +1377,7 @@ function MobileFilterModal({
     selectedInsurance,
     selectedAdvances,
     selectedGenderAudience,
+    selectedCouples,
     remoteWork,
   ]);
 
@@ -1307,6 +1419,7 @@ function MobileFilterModal({
     setLocalInsurance([]);
     setLocalAdvances([]);
     setLocalGenderAudience([]);
+    setLocalCouples(null);
     setLocalRemote(null);
   };
 
@@ -1315,6 +1428,7 @@ function MobileFilterModal({
     if (localListingType !== listingType) {
       onListingTypeChange(localListingType);
     }
+
     setSelectedCities(localCities);
     setSelectedIndustries(localIndustries);
     setSelectedLanguages(localLanguages);
@@ -1326,7 +1440,9 @@ function MobileFilterModal({
     setSelectedInsurance(localInsurance);
     setSelectedAdvances(localAdvances);
     setSelectedGenderAudience(localGenderAudience);
+    setSelectedCouples(localCouples);
     setRemoteWork(localRemote);
+
     onApply({
       cities: localCities,
       industries: localIndustries,
@@ -1339,6 +1455,7 @@ function MobileFilterModal({
       insurance: localInsurance,
       advances: localAdvances,
       genderAudience: localGenderAudience,
+      couples: localCouples,
       remote: localRemote,
       listingType: localListingType,
     });
@@ -1357,6 +1474,7 @@ function MobileFilterModal({
     localInsurance.length +
     localAdvances.length +
     localGenderAudience.length +
+    (localCouples !== null ? 1 : 0) +
     (localRemote !== null ? 1 : 0);
 
   if (!isOpen) return null;
@@ -1497,6 +1615,19 @@ function MobileFilterModal({
 
               <div className="mobile-filter-section">
                 <div className="filter-title">
+                  <HeartHandshake size={16} className="section-icon" />
+                  Сімейні пари
+                </div>
+                <ToggleSwitch
+                  label="Підходить для сімейних пар"
+                  value={localCouples}
+                  onChange={setLocalCouples}
+                  onReset={() => setLocalCouples(null)}
+                />
+              </div>
+
+              <div className="mobile-filter-section">
+                <div className="filter-title">
                   <Laptop size={16} className="section-icon" />
                   Віддалена робота
                 </div>
@@ -1583,6 +1714,7 @@ function Filters({
   const [selectedInsurance, setSelectedInsurance] = useState([]);
   const [selectedAdvances, setSelectedAdvances] = useState([]);
   const [selectedGenderAudience, setSelectedGenderAudience] = useState([]);
+  const [selectedCouples, setSelectedCouples] = useState(null);
 
   const [citiesData, setCitiesData] = useState(
     CITIES_BASE.map((c) => ({ ...c, count: 0 })),
@@ -1937,7 +2069,9 @@ function Filters({
       setSelectedInsurance([]);
       setSelectedAdvances([]);
       setSelectedGenderAudience([]);
+      setSelectedCouples(null);
       setRemoteWork(null);
+
       onFilterChange({
         cities: [],
         industries: [],
@@ -1950,6 +2084,7 @@ function Filters({
         insurance: [],
         advances: [],
         genderAudience: [],
+        couples: null,
         remote: null,
       });
     }
@@ -1967,6 +2102,7 @@ function Filters({
     selectedInsurance.length +
     selectedAdvances.length +
     selectedGenderAudience.length +
+    (selectedCouples !== null ? 1 : 0) +
     (remoteWork !== null ? 1 : 0);
 
   const handleApplyFilters = useCallback(
@@ -1987,6 +2123,7 @@ function Filters({
           insurance: appliedFilters.insurance,
           advances: appliedFilters.advances,
           genderAudience: appliedFilters.genderAudience,
+          couples: appliedFilters.couples,
           remote: appliedFilters.remote,
         });
       } else {
@@ -2003,6 +2140,7 @@ function Filters({
           insurance: selectedInsurance,
           advances: selectedAdvances,
           genderAudience: selectedGenderAudience,
+          couples: selectedCouples,
           remote: remoteWork,
         });
       }
@@ -2037,7 +2175,9 @@ function Filters({
     setSelectedInsurance([]);
     setSelectedAdvances([]);
     setSelectedGenderAudience([]);
+    setSelectedCouples(null);
     setRemoteWork(null);
+
     onFilterChange({
       cities: [],
       industries: [],
@@ -2050,8 +2190,10 @@ function Filters({
       insurance: [],
       advances: [],
       genderAudience: [],
+      couples: null,
       remote: null,
     });
+
     setIsMobileFilterOpen(false);
   }, [onFilterChange]);
 
@@ -2083,6 +2225,8 @@ function Filters({
           setSelectedAdvances={setSelectedAdvances}
           selectedGenderAudience={selectedGenderAudience}
           setSelectedGenderAudience={setSelectedGenderAudience}
+          selectedCouples={selectedCouples}
+          setSelectedCouples={setSelectedCouples}
           remoteWork={remoteWork}
           setRemoteWork={setRemoteWork}
           onFilterChange={onFilterChange}
@@ -2142,6 +2286,8 @@ function Filters({
         setSelectedAdvances={setSelectedAdvances}
         selectedGenderAudience={selectedGenderAudience}
         setSelectedGenderAudience={setSelectedGenderAudience}
+        selectedCouples={selectedCouples}
+        setSelectedCouples={setSelectedCouples}
         remoteWork={remoteWork}
         setRemoteWork={setRemoteWork}
         onReset={handleResetFilters}

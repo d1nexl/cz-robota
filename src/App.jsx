@@ -170,6 +170,7 @@ function AppContent() {
     insurance: [],
     advances: [],
     genderAudience: [],
+    couples: null,
     remote: null,
   });
   const [isAdmin, setIsAdmin] = useState(false);
@@ -379,6 +380,7 @@ function AppContent() {
       insurance: [],
       advances: [],
       genderAudience: [],
+      couples: null,
       remote: null,
     });
     showToast("Всі фільтри та пошук скинуто", "info", 2000);

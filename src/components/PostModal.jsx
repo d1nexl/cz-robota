@@ -265,6 +265,7 @@ function PostModal({ isOpen, onClose, onSuccess }) {
     housing: "",
     medicalInsurance: null,
     advances: null,
+    couples: null,
     genderAudience: "",
     description: "",
     tags: [],
@@ -351,6 +352,7 @@ function PostModal({ isOpen, onClose, onSuccess }) {
         housing: "",
         medicalInsurance: null,
         advances: null,
+        couples: null,
         genderAudience: "",
         description: "",
         tags: [],
@@ -648,6 +650,7 @@ function PostModal({ isOpen, onClose, onSuccess }) {
           housing: formData.housing,
           medical_insurance: formData.medicalInsurance,
           advances: formData.advances,
+          couples: formData.couples,
           gender_audience: formData.genderAudience || null,
           remote: formData.remote,
           image_url: imageUrl,
@@ -923,6 +926,37 @@ function PostModal({ isOpen, onClose, onSuccess }) {
               type="button"
               className="post-toggle-reset"
               onClick={() => handleBooleanFieldChange("advances", null)}
+            >
+              ✕
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="post-form-group">
+        <label>Для сімейних пар</label>
+        <div className="post-toggle-group">
+          <button
+            type="button"
+            className={`post-toggle-btn ${formData.couples === true ? "active" : ""}`}
+            onClick={() => handleBooleanFieldChange("couples", true)}
+          >
+            Так
+          </button>
+
+          <button
+            type="button"
+            className={`post-toggle-btn ${formData.couples === false ? "active" : ""}`}
+            onClick={() => handleBooleanFieldChange("couples", false)}
+          >
+            Ні
+          </button>
+
+          {formData.couples !== null && (
+            <button
+              type="button"
+              className="post-toggle-reset"
+              onClick={() => handleBooleanFieldChange("couples", null)}
             >
               ✕
             </button>
