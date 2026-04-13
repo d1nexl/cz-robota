@@ -22,7 +22,12 @@ export function JobsProvider({ children }) {
     try {
       const { data, error } = await supabase
         .from("jobs")
-        .select("*")
+        .select(
+          `
+        *,
+        profiles(name)
+      `,
+        )
         .order("created_at", { ascending: false });
 
       if (error) {
@@ -38,51 +43,37 @@ export function JobsProvider({ children }) {
         return;
       }
 
-      const transformedJobs = [];
-      for (const job of data) {
-        try {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("name")
-            .eq("id", job.user_id)
-            .maybeSingle();
-
-          transformedJobs.push({
-            id: job.id,
-            title: job.title,
-            company: job.company,
-            city: job.city,
-            salary: job.salary,
-            schedule: job.schedule,
-            tags: job.tags || [],
-            contacts: job.contacts || [],
-            description: job.description || "",
-            contractType: job.contract_type,
-            workType: job.work_type,
-            experience: job.experience,
-            language: job.language,
-            housing: job.housing,
-            medical_insurance: job.medical_insurance,
-            advances: job.advances,
-            couples: job.couples,
-            gender_audience: job.gender_audience,
-            remote: job.remote,
-            industry: job.industry,
-            image_url: job.image_url || null,
-            isVip: job.is_vip || false,
-            date:
-              job.date || new Date(job.created_at).toLocaleDateString("uk-UA"),
-            created_at: job.created_at,
-            user_id: job.user_id,
-            employerId: job.user_id,
-            employerName: profile?.name || job.company,
-            employerRating: 4.5,
-            employerJoined: job.created_at,
-          });
-        } catch (err) {
-          console.error("Error transforming job:", job.id, err);
-        }
-      }
+      const transformedJobs = data.map((job) => ({
+        id: job.id,
+        title: job.title,
+        company: job.company,
+        city: job.city,
+        salary: job.salary,
+        schedule: job.schedule,
+        tags: job.tags || [],
+        contacts: job.contacts || [],
+        description: job.description || "",
+        contractType: job.contract_type,
+        workType: job.work_type,
+        experience: job.experience,
+        language: job.language,
+        housing: job.housing,
+        medical_insurance: job.medical_insurance,
+        advances: job.advances,
+        couples: job.couples,
+        gender_audience: job.gender_audience,
+        remote: job.remote,
+        industry: job.industry,
+        image_url: job.image_url || null,
+        isVip: job.is_vip || false,
+        date: job.date || new Date(job.created_at).toLocaleDateString("uk-UA"),
+        created_at: job.created_at,
+        user_id: job.user_id,
+        employerId: job.user_id,
+        employerName: job.profiles?.name || job.company,
+        employerRating: 4.5,
+        employerJoined: job.created_at,
+      }));
 
       setJobs(transformedJobs);
       console.log(
@@ -155,25 +146,22 @@ export function JobsProvider({ children }) {
 
   const getJobById = async (id) => {
     try {
-      // Спочатку шукаємо в локальному стані (без parseInt)
       const localJob = jobs.find((job) => job.id === id);
       if (localJob) return localJob;
 
-      // Якщо немає - запит до БД
       const { data, error } = await supabase
         .from("jobs")
-        .select("*")
-        .eq("id", id) // id вже рядок, не треба parseInt
+        .select(
+          `
+        *,
+        profiles(name)
+      `,
+        )
+        .eq("id", id)
         .maybeSingle();
 
       if (error) throw error;
       if (!data) return null;
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("name")
-        .eq("id", data.user_id)
-        .maybeSingle();
 
       return {
         id: data.id,
@@ -202,7 +190,7 @@ export function JobsProvider({ children }) {
         created_at: data.created_at,
         user_id: data.user_id,
         employerId: data.user_id,
-        employerName: profile?.name || data.company,
+        employerName: data.profiles?.name || data.company,
         employerRating: 4.5,
         employerJoined: data.created_at,
       };

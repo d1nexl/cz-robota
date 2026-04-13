@@ -401,7 +401,29 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
     return sorted;
   };
 
-  const displayedJobs = getSortedJobs();
+  const displayedJobs = useMemo(() => {
+    if (!filteredJobs || !Array.isArray(filteredJobs)) return [];
+
+    const sorted = [...filteredJobs];
+
+    if (sort === "newest") {
+      const order = {
+        Сьогодні: 1,
+        "1 день тому": 2,
+        "2 дні тому": 3,
+        "3 дні тому": 4,
+        "4 дні тому": 5,
+      };
+      sorted.sort((a, b) => (order[a?.date] || 99) - (order[b?.date] || 99));
+    } else if (sort === "salary") {
+      sorted.sort((a, b) => {
+        const getNumber = (str) => parseInt(str?.replace(/[^0-9]/g, "")) || 0;
+        return getNumber(b?.salary) - getNumber(a?.salary);
+      });
+    }
+
+    return sorted;
+  }, [filteredJobs, sort]);
 
   const sortOptions = [
     {
