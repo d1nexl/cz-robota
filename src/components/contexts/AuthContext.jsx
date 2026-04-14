@@ -28,6 +28,33 @@ export function AuthProvider({ children }) {
   const userRef = useRef(user);
   const initDoneRef = useRef(false);
 
+  const updatePresence = async (userId, isOnline) => {
+    if (!userId) return;
+
+    try {
+      const payload = isOnline
+        ? {
+            is_online: true,
+            last_seen: new Date().toISOString(),
+          }
+        : {
+            is_online: false,
+            last_seen: new Date().toISOString(),
+          };
+
+      const { error } = await supabase
+        .from("profiles")
+        .update(payload)
+        .eq("id", userId);
+
+      if (error) {
+        console.error("Presence update error:", error);
+      }
+    } catch (err) {
+      console.error("Presence update failed:", err);
+    }
+  };
+
   useEffect(() => {
     userRef.current = user;
   }, [user]);
@@ -148,10 +175,17 @@ export function AuthProvider({ children }) {
             session.user.user_metadata?.name ||
             session.user.email?.split("@")[0],
         }));
+
+        updatePresence(session.user.id, true);
+
         setIsLoginOpen(false);
         setIsRegisterOpen(false);
         finishLoading();
       } else if (event === "SIGNED_OUT") {
+        if (userRef.current?.id) {
+          updatePresence(userRef.current.id, false);
+        }
+
         setUser(null);
         setIsRoleModalOpen(false);
         finishLoading();
@@ -325,10 +359,41 @@ export function AuthProvider({ children }) {
 
   const logout = async () => {
     console.log("🚪 LOGOUT");
+
+    if (user?.id) {
+      await updatePresence(user.id, false);
+    }
+
     await supabase.auth.signOut();
   };
 
   const getUserRole = () => user?.role || null;
+
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      if (!userRef.current?.id) return;
+
+      const url = `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/profiles?id=eq.${userRef.current.id}`;
+
+      const body = JSON.stringify({
+        is_online: false,
+        last_seen: new Date().toISOString(),
+      });
+
+      navigator.sendBeacon?.(
+        url,
+        new Blob([body], {
+          type: "application/json",
+        }),
+      );
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, []);
 
   return (
     <AuthContext.Provider

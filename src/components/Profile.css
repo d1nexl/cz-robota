@@ -226,6 +226,17 @@
   border-radius: 50%;
 }
 
+.profile-last-seen-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.375rem 0.75rem;
+  background: #f8fafc;
+  border-radius: 2rem;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
 /* Info Section */
 .profile-info-section {
   text-align: center;

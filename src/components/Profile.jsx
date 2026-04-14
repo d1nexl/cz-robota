@@ -89,6 +89,47 @@ const handleEmailClick = (email) => {
   window.location.href = `mailto:${email}`;
 };
 
+function isUserOnline(profile) {
+  if (!profile?.isOnline || !profile?.lastSeen) return false;
+
+  const lastSeenTime = new Date(profile.lastSeen).getTime();
+  const now = Date.now();
+  const diffMs = now - lastSeenTime;
+
+  return diffMs <= 2 * 60 * 1000;
+}
+
+function formatLastSeen(lastSeen) {
+  if (!lastSeen) return "був у мережі давно";
+
+  const date = new Date(lastSeen);
+  const now = new Date();
+
+  const diffMs = now - date;
+  const diffMinutes = Math.floor(diffMs / (1000 * 60));
+
+  if (diffMinutes < 1) return "в мережі зараз";
+  if (diffMinutes < 60) return `був у мережі ${diffMinutes} хв тому`;
+
+  const isToday = date.toDateString() === now.toDateString();
+
+  if (isToday) {
+    return `був у мережі сьогодні о ${date.toLocaleTimeString("uk-UA", {
+      hour: "2-digit",
+      minute: "2-digit",
+    })}`;
+  }
+
+  return `був у мережі ${date.toLocaleDateString("uk-UA", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  })} о ${date.toLocaleTimeString("uk-UA", {
+    hour: "2-digit",
+    minute: "2-digit",
+  })}`;
+}
+
 function Profile({ onNavigate, onAddPostClick, onSettingsClick, profileData }) {
   const { userId } = useParams();
   const navigate = useNavigate();
@@ -323,6 +364,8 @@ function Profile({ onNavigate, onAddPostClick, onSettingsClick, profileData }) {
             isAdmin: isAdmin,
             avatarUrl: profileData.avatar_url || null,
             socialLinks: profileData.social_links || {},
+            isOnline: profileData.is_online || false,
+            lastSeen: profileData.last_seen || null,
             stats: {
               jobsPosted: userPostsCount,
               responses: profileData.responses || 0,
@@ -359,6 +402,8 @@ function Profile({ onNavigate, onAddPostClick, onSettingsClick, profileData }) {
             isAdmin: false,
             avatarUrl: null,
             socialLinks: {},
+            isOnline: false,
+            lastSeen: null,
             stats: {
               jobsPosted: 0,
               responses: 0,
@@ -727,6 +772,9 @@ function Profile({ onNavigate, onAddPostClick, onSettingsClick, profileData }) {
     setTempPrivacySettings((prev) => ({ ...prev, [field]: value }));
   };
 
+  const showOnlineIndicator = isUserOnline(profile);
+  const lastSeenLabel = formatLastSeen(profile?.lastSeen);
+
   if (isLoading) {
     return (
       <div className="profile-loading">
@@ -825,7 +873,9 @@ function Profile({ onNavigate, onAddPostClick, onSettingsClick, profileData }) {
                         <Camera size={20} />
                       </div>
                     )}
-                    <div className="profile-online-indicator" />
+                    {showOnlineIndicator && (
+                      <div className="profile-online-indicator" />
+                    )}
                   </div>
 
                   <input
@@ -885,6 +935,13 @@ function Profile({ onNavigate, onAddPostClick, onSettingsClick, profileData }) {
                           year: "numeric",
                         },
                       )}
+                    </span>
+                  </div>
+
+                  <div className="profile-last-seen-box">
+                    <Clock size={14} />
+                    <span>
+                      {showOnlineIndicator ? "в мережі зараз" : lastSeenLabel}
                     </span>
                   </div>
 
