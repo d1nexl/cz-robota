@@ -27,38 +27,76 @@ export async function findMatchingSubscribers(job) {
     return []
   }
 
+  console.log('JOB CHECK', {
+  id: job.id,
+  city: job.city,
+  industry: job.industry,
+  housing: job.housing,
+  salary: job.salary,
+  couples: job.couples,
+  advances: job.advances,
+  medical_insurance: job.medical_insurance
+})
+
+const normalizedJob = {
+  ...job,
+  city: job.city?.trim(),
+  industry: job.industry?.trim(),
+  housing:
+    job.housing === 'Надається житло' ? 'provide' :
+    job.housing === 'Допомога з пошуком' ? 'help' :
+    job.housing === 'Без житла' ? 'not' :
+    job.housing,
+  couples: job.couples === 'true' ? true : job.couples === 'false' ? false : job.couples,
+  advances: job.advances === 'true' ? true : job.advances === 'false' ? false : job.advances,
+  medical_insurance: job.medical_insurance === 'true' ? true : job.medical_insurance === 'false' ? false : job.medical_insurance
+}
+
   return (subs || []).filter((sub) => {
-    const cityMatch =
-      !sub.city ||
-      sub.city.toLowerCase().trim() === String(job.city || '').toLowerCase().trim()
+  const cityMatch =
+    !sub.city ||
+    sub.city.toLowerCase().trim() === String(normalizedJob.city || '').toLowerCase().trim()
 
-    const industryMatch =
-      !sub.industry ||
-      sub.industry.toLowerCase().trim() === String(job.industry || '').toLowerCase().trim()
+  const industryMatch =
+    !sub.industry ||
+    sub.industry.toLowerCase().trim() === String(normalizedJob.industry || '').toLowerCase().trim()
 
-    const housingMatch =
-      !sub.housing || sub.housing === job.housing
+  const housingMatch =
+    !sub.housing || sub.housing === normalizedJob.housing
 
-    const salaryMatch =
-      !sub.salary_min || parseSalaryNumber(job.salary) >= sub.salary_min
+  const salaryMatch =
+    !sub.salary_min || parseSalaryNumber(normalizedJob.salary) >= sub.salary_min
 
-    const couplesMatch =
-      sub.couples === null || sub.couples === job.couples
+  const couplesMatch =
+    sub.couples === null || sub.couples === normalizedJob.couples
 
-    const advancesMatch =
-      sub.advances === null || sub.advances === job.advances
+  const advancesMatch =
+    sub.advances === null || sub.advances === normalizedJob.advances
 
-    const insuranceMatch =
-      sub.medical_insurance === null || sub.medical_insurance === job.medical_insurance
+  const insuranceMatch =
+    sub.medical_insurance === null || sub.medical_insurance === normalizedJob.medical_insurance
 
-    return (
-      cityMatch &&
-      industryMatch &&
-      housingMatch &&
-      salaryMatch &&
-      couplesMatch &&
-      advancesMatch &&
-      insuranceMatch
-    )
+  console.log('SUB MATCH', {
+    chat_id: sub.chat_id,
+    sub,
+    normalizedJob,
+    cityMatch,
+    industryMatch,
+    housingMatch,
+    salaryMatch,
+    couplesMatch,
+    advancesMatch,
+    insuranceMatch
   })
+
+  return (
+    cityMatch &&
+    industryMatch &&
+    housingMatch &&
+    salaryMatch &&
+    couplesMatch &&
+    advancesMatch &&
+    insuranceMatch
+  )
+})
 }

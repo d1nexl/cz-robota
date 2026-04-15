@@ -44,15 +44,15 @@ export async function pollNewJobs(bot) {
   try {
     const result = await sendFilteredJob(bot, job)
 
-    // позначаємо як processed тільки після успішної обробки
-    // можна навіть завжди, але краще логувати result
-    const { error: insertError } = await supabase
-      .from('telegram_processed_jobs')
-      .insert({ job_id: job.id })
+    if (result.sent > 0 || result.matched > 0) {
+      const { error: insertError } = await supabase
+        .from('telegram_processed_jobs')
+        .insert({ job_id: job.id })
 
-    if (insertError) {
-      console.error(`Error marking job ${job.id} as processed:`, insertError)
-      continue
+      if (insertError) {
+        console.error(`Error marking job ${job.id} as processed:`, insertError)
+        continue
+      }
     }
 
     console.log(`Processed job ${job.id}`, result)
