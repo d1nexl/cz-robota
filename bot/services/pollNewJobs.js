@@ -41,21 +41,23 @@ export async function pollNewJobs(bot) {
   newJobs.sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
 
   for (const job of newJobs) {
-    try {
-      await sendFilteredJob(bot, job)
+  try {
+    const result = await sendFilteredJob(bot, job)
 
-      const { error: insertError } = await supabase
-        .from('telegram_processed_jobs')
-        .insert({ job_id: job.id })
+    // позначаємо як processed тільки після успішної обробки
+    // можна навіть завжди, але краще логувати result
+    const { error: insertError } = await supabase
+      .from('telegram_processed_jobs')
+      .insert({ job_id: job.id })
 
-      if (insertError) {
-        console.error(`Error marking job ${job.id} as processed:`, insertError)
-        continue
-      }
-
-      console.log(`Processed job ${job.id}`)
-    } catch (err) {
-      console.error(`Error processing job ${job.id}:`, err)
+    if (insertError) {
+      console.error(`Error marking job ${job.id} as processed:`, insertError)
+      continue
     }
+
+    console.log(`Processed job ${job.id}`, result)
+  } catch (err) {
+    console.error(`Error processing job ${job.id}:`, err)
   }
+}
 }

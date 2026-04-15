@@ -6,10 +6,11 @@ export async function sendFilteredJob(bot, job) {
 
   if (!matchedUsers.length) {
     console.log('No matching subscribers for this job')
-    return
+    return { matched: 0, sent: 0 }
   }
 
   const text = formatJobMessage(job)
+  let sent = 0
 
   for (const user of matchedUsers) {
     try {
@@ -20,14 +21,7 @@ export async function sendFilteredJob(bot, job) {
         .eq('chat_id', user.chat_id)
         .maybeSingle()
 
-      if (existsError) {
-        console.error('Check existing notification error:', existsError)
-        continue
-      }
-
-      if (exists) {
-        continue
-      }
+      if (existsError || exists) continue
 
       await bot.sendMessage(user.chat_id, text, {
         parse_mode: 'HTML',
@@ -41,11 +35,13 @@ export async function sendFilteredJob(bot, job) {
           chat_id: user.chat_id
         })
 
-      console.log(`Job sent to ${user.chat_id}`)
+      sent++
     } catch (error) {
       console.error(`Failed to send job to ${user.chat_id}:`, error.message)
     }
   }
+
+  return { matched: matchedUsers.length, sent }
 }
 
 function formatJobMessage(job) {
