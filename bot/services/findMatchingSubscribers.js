@@ -41,7 +41,11 @@ export async function findMatchingSubscribers(job) {
 const normalizedJob = {
   ...job,
   city: job.city?.trim(),
-  industry: job.industry?.trim(),
+  industry:
+    job.industry === 'sklad' ? 'Склад' :
+    job.industry === 'zavod' ? 'Завод' :
+    job.industry === 'budivnyctvo' ? 'Будівництво' :
+    job.industry?.trim(),
   housing:
     job.housing === 'Надається житло' ? 'provide' :
     job.housing === 'Допомога з пошуком' ? 'help' :
@@ -54,27 +58,27 @@ const normalizedJob = {
 
   return (subs || []).filter((sub) => {
   const cityMatch =
-    !sub.city ||
-    sub.city.toLowerCase().trim() === String(normalizedJob.city || '').toLowerCase().trim()
+  !sub.city ||
+  sub.city.toLowerCase().trim() === String(normalizedJob.city || '').toLowerCase().trim()
 
-  const industryMatch =
-    !sub.industry ||
-    sub.industry.toLowerCase().trim() === String(normalizedJob.industry || '').toLowerCase().trim()
+const industryMatch =
+  !sub.industry ||
+  sub.industry.toLowerCase().trim() === String(normalizedJob.industry || '').toLowerCase().trim()
 
-  const housingMatch =
-    !sub.housing || sub.housing === normalizedJob.housing
+const housingMatch =
+  !sub.housing || sub.housing === normalizedJob.housing
 
-  const salaryMatch =
-    !sub.salary_min || parseSalaryNumber(normalizedJob.salary) >= sub.salary_min
+const salaryMatch =
+  !sub.salary_min || parseSalaryNumber(normalizedJob.salary) >= sub.salary_min
 
-  const couplesMatch =
-    sub.couples === null || sub.couples === normalizedJob.couples
+const couplesMatch =
+  sub.couples === null || sub.couples === normalizedJob.couples
 
-  const advancesMatch =
-    sub.advances === null || sub.advances === normalizedJob.advances
+const advancesMatch =
+  sub.advances === null || sub.advances === normalizedJob.advances
 
-  const insuranceMatch =
-    sub.medical_insurance === null || sub.medical_insurance === normalizedJob.medical_insurance
+const insuranceMatch =
+  sub.medical_insurance === null || sub.medical_insurance === normalizedJob.medical_insurance
 
   console.log('SUB MATCH', {
     chat_id: sub.chat_id,
