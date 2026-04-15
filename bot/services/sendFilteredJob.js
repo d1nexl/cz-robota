@@ -50,7 +50,14 @@ function formatJobMessage(job) {
   const city = job.city || 'Не вказано'
   const salary = job.salary || 'Не вказано'
   const schedule = job.schedule || 'Не вказано'
-  const industry = job.industry || 'Не вказано'
+
+  const industryMap = {
+    sklad: 'Склад',
+    zavod: 'Завод',
+    budivnyctvo: 'Будівництво'
+  }
+
+  const industry = industryMap[job.industry] || job.industry || 'Не вказано'
 
   const housingMap = {
     provide: 'Надається житло',
