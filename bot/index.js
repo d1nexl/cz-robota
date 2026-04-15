@@ -1,11 +1,18 @@
 import TelegramBot from 'node-telegram-bot-api'
+import express from 'express'
 import { supabase } from './supabase.js'
 import { pollNewJobs } from './services/pollNewJobs.js'
+
 const officialChannel = process.env.TELEGRAM_CHANNEL_USERNAME
-
 const token = process.env.TELEGRAM_BOT_TOKEN
-const bot = new TelegramBot(token, { polling: true })
+const PORT = process.env.PORT || 3000
 
+if (!token) {
+  console.error('❌ TELEGRAM_BOT_TOKEN is missing')
+  process.exit(1)
+}
+
+const bot = new TelegramBot(token, { polling: false })
 const userState = new Map()
 
 function getMainMenu(isActive = true) {
@@ -40,12 +47,6 @@ function getBooleanFilterLabel(value) {
   if (value === true) return 'Так'
   if (value === false) return 'Ні'
   return 'Не важливо'
-}
-
-function parseSalaryNumber(salary) {
-  if (!salary) return 0
-  const match = String(salary).match(/\d+/)
-  return match ? parseInt(match[0], 10) : 0
 }
 
 async function loadExistingFilters(chatId) {
@@ -217,17 +218,21 @@ async function saveSubscription(chatId, current) {
   const cityValue = current.city === 'any' ? null : current.city
   const industryValue = current.industry === 'any' ? null : current.industry
   const housingValue = current.housing === 'any' ? null : current.housing
-  const salaryMinValue = current.salary_min === 'any' || current.salary_min == null
-    ? null
-    : Number(current.salary_min)
+  const salaryMinValue =
+    current.salary_min === 'any' || current.salary_min == null
+      ? null
+      : Number(current.salary_min)
+
   const couplesValue =
     current.couples === 'any' || current.couples == null
       ? null
       : current.couples === 'true'
+
   const advancesValue =
     current.advances === 'any' || current.advances == null
       ? null
       : current.advances === 'true'
+
   const insuranceValue =
     current.medical_insurance === 'any' || current.medical_insurance == null
       ? null
@@ -281,62 +286,10 @@ async function showSavedFilters(chatId) {
   await bot.sendMessage(chatId, buildFiltersText(filters), getMainMenu(filters.is_active))
 }
 
-bot.onText(/\/start/, async (msg) => {
-  const chatId = msg.chat.id
-  const username = msg.from.username || null
-  const telegramUserId = msg.from.id
-
-  await supabase
-    .from('telegram_users')
-    .upsert({
-      chat_id: chatId,
-      username
-    })
-
-  userState.set(chatId, {})
-  const subscribed = await isUserSubscribed(telegramUserId)
-
-  if (!subscribed) {
-    await sendSubscriptionGate(chatId)
-    return
-  }
-
-  await sendCityStep(chatId)
-})
-
-bot.onText(/\/myfilters/, async (msg) => {
-  await showSavedFilters(msg.chat.id)
-})
-
-bot.onText(/\/stop/, async (msg) => {
-  const chatId = msg.chat.id
-
-  const { error } = await supabase
-    .from('telegram_subscriptions')
-    .update({
-      is_active: false,
-      updated_at: new Date().toISOString()
-    })
-    .eq('chat_id', chatId)
-
-  if (error) {
-    console.error('Error disabling notifications:', error)
-    await bot.sendMessage(chatId, '❌ Не вдалося вимкнути сповіщення')
-    return
-  }
-
-  await bot.sendMessage(
-    chatId,
-    '🔕 Сповіщення вимкнено.',
-    getMainMenu(false)
-  )
-})
-
 async function isUserSubscribed(userId) {
   try {
     const member = await bot.getChatMember(officialChannel, userId)
     const allowedStatuses = ['member', 'administrator', 'creator']
-
     return allowedStatuses.includes(member.status)
   } catch (error) {
     console.error('Subscription check error:', error.message)
@@ -380,32 +333,76 @@ async function sendSubscriptionGate(chatId, messageId = null, mode = 'send') {
   })
 }
 
+bot.onText(/\/start/, async (msg) => {
+  const chatId = msg.chat.id
+  const username = msg.from.username || null
+  const telegramUserId = msg.from.id
+
+  await supabase.from('telegram_users').upsert({
+    chat_id: chatId,
+    username
+  })
+
+  userState.set(chatId, {})
+  const subscribed = await isUserSubscribed(telegramUserId)
+
+  if (!subscribed) {
+    await sendSubscriptionGate(chatId)
+    return
+  }
+
+  await sendCityStep(chatId)
+})
+
+bot.onText(/\/myfilters/, async (msg) => {
+  await showSavedFilters(msg.chat.id)
+})
+
+bot.onText(/\/stop/, async (msg) => {
+  const chatId = msg.chat.id
+
+  const { error } = await supabase
+    .from('telegram_subscriptions')
+    .update({
+      is_active: false,
+      updated_at: new Date().toISOString()
+    })
+    .eq('chat_id', chatId)
+
+  if (error) {
+    console.error('Error disabling notifications:', error)
+    await bot.sendMessage(chatId, '❌ Не вдалося вимкнути сповіщення')
+    return
+  }
+
+  await bot.sendMessage(chatId, '🔕 Сповіщення вимкнено.', getMainMenu(false))
+})
+
 bot.on('callback_query', async (query) => {
   const chatId = query.message.chat.id
   const data = query.data
   const messageId = query.message.message_id
 
   try {
-
     if (data === 'check_subscription') {
-  const telegramUserId = query.from.id
-  const subscribed = await isUserSubscribed(telegramUserId)
+      const telegramUserId = query.from.id
+      const subscribed = await isUserSubscribed(telegramUserId)
 
-  if (!subscribed) {
-    await bot.answerCallbackQuery(query.id, {
-      text: 'Спочатку підпишись на канал',
-      show_alert: true
-    })
-    return
-  }
+      if (!subscribed) {
+        await bot.answerCallbackQuery(query.id, {
+          text: 'Спочатку підпишись на канал',
+          show_alert: true
+        })
+        return
+      }
 
-  userState.set(chatId, {})
-  await sendCityStep(chatId, messageId, 'edit')
-  await bot.answerCallbackQuery(query.id, {
-    text: 'Підписку підтверджено'
-  })
-  return
-}
+      userState.set(chatId, {})
+      await sendCityStep(chatId, messageId, 'edit')
+      await bot.answerCallbackQuery(query.id, {
+        text: 'Підписку підтверджено'
+      })
+      return
+    }
 
     if (!userState.has(chatId)) {
       userState.set(chatId, {})
@@ -519,7 +516,6 @@ bot.on('callback_query', async (query) => {
     if (data.startsWith('city_')) {
       current.city = data.replace('city_', '')
       userState.set(chatId, current)
-
       await sendIndustryStep(chatId, messageId, current.city)
       await bot.answerCallbackQuery(query.id)
       return
@@ -528,7 +524,6 @@ bot.on('callback_query', async (query) => {
     if (data.startsWith('industry_')) {
       current.industry = data.replace('industry_', '')
       userState.set(chatId, current)
-
       await sendHousingStep(chatId, messageId, current)
       await bot.answerCallbackQuery(query.id)
       return
@@ -537,7 +532,6 @@ bot.on('callback_query', async (query) => {
     if (data.startsWith('housing_')) {
       current.housing = data.replace('housing_', '')
       userState.set(chatId, current)
-
       await sendSalaryStep(chatId, messageId, current)
       await bot.answerCallbackQuery(query.id)
       return
@@ -546,7 +540,6 @@ bot.on('callback_query', async (query) => {
     if (data.startsWith('salary_')) {
       current.salary_min = data.replace('salary_', '')
       userState.set(chatId, current)
-
       await sendCouplesStep(chatId, messageId, current)
       await bot.answerCallbackQuery(query.id)
       return
@@ -555,7 +548,6 @@ bot.on('callback_query', async (query) => {
     if (data.startsWith('couples_')) {
       current.couples = data.replace('couples_', '')
       userState.set(chatId, current)
-
       await sendAdvancesStep(chatId, messageId, current)
       await bot.answerCallbackQuery(query.id)
       return
@@ -564,7 +556,6 @@ bot.on('callback_query', async (query) => {
     if (data.startsWith('advances_')) {
       current.advances = data.replace('advances_', '')
       userState.set(chatId, current)
-
       await sendInsuranceStep(chatId, messageId, current)
       await bot.answerCallbackQuery(query.id)
       return
@@ -622,24 +613,87 @@ ${buildFiltersText({ ...savedFilters, is_active: true })}
   }
 })
 
+async function startBot() {
+  try {
+    console.log('🚀 Starting bot...')
+    console.log('TELEGRAM_BOT_TOKEN exists:', Boolean(process.env.TELEGRAM_BOT_TOKEN))
+    console.log('TELEGRAM_CHANNEL_USERNAME:', officialChannel || 'missing')
+
+    const webhookInfo = await bot.getWebHookInfo()
+    console.log('Current webhook info:', webhookInfo)
+
+    if (webhookInfo?.url) {
+      console.log('🧹 Removing existing webhook...')
+      await bot.deleteWebHook()
+      console.log('✅ Webhook removed')
+    }
+
+    await bot.startPolling({
+      restart: true,
+      polling: {
+        interval: 1000,
+        autoStart: false,
+        params: {
+          timeout: 10
+        }
+      }
+    })
+
+    console.log('✅ Telegram polling started successfully')
+  } catch (error) {
+    console.error('❌ Failed to start Telegram polling:', error.message)
+    console.error(error)
+  }
+}
+
 setInterval(async () => {
   try {
     await pollNewJobs(bot)
   } catch (error) {
-    console.error('Polling error:', error)
+    console.error('Polling jobs error:', error)
   }
 }, 30000)
 
-import express from 'express'
-
 const app = express()
 
-app.get('/', (req, res) => {
+app.get('/', async (req, res) => {
   res.send('🤖 Bot is running')
 })
 
-const PORT = process.env.PORT || 3000
+app.get('/health', async (req, res) => {
+  try {
+    const webhookInfo = await bot.getWebHookInfo()
+    res.json({
+      ok: true,
+      polling: bot.isPolling(),
+      webhook: webhookInfo,
+      uptime: process.uptime()
+    })
+  } catch (error) {
+    res.status(500).json({
+      ok: false,
+      error: error.message
+    })
+  }
+})
 
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
   console.log(`Server running on port ${PORT}`)
+  await startBot()
+})
+
+process.on('SIGINT', async () => {
+  console.log('SIGINT received, stopping bot...')
+  try {
+    await bot.stopPolling()
+  } catch {}
+  process.exit(0)
+})
+
+process.on('SIGTERM', async () => {
+  console.log('SIGTERM received, stopping bot...')
+  try {
+    await bot.stopPolling()
+  } catch {}
+  process.exit(0)
 })
