@@ -448,6 +448,38 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
 
   return (
     <div className="job-list">
+      <div className="telegram-bot-block">
+        <div className="tg-block-content">
+          <div className="tg-block-text">
+            <strong>🚀 Не пропускай нові вакансії</strong>
+            <p>
+              Отримуй вакансії прямо в Telegram по своїх фільтрах (місто,
+              зарплата, житло, для пар і т.д.)
+            </p>
+          </div>
+
+          <a
+            href="https://t.me/robotacz1_bot"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="tg-block-btn"
+          >
+            <span className="tg-btn-icon">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M9.04 15.46l-.38 5.35c.54 0 .77-.23 1.05-.5l2.52-2.4 5.23 3.82c.96.53 1.64.25 1.9-.89l3.44-16.13c.32-1.5-.54-2.08-1.48-1.73L1.4 9.6c-1.46.57-1.44 1.39-.25 1.76l4.93 1.54L17.3 6.1c.53-.33 1.01-.15.61.18" />
+              </svg>
+            </span>
+
+            <span>Увімкнути вакансії в Telegram</span>
+          </a>
+        </div>
+      </div>
       <div className="job-list-header">
         <div className="job-list-count">
           <LayoutList size={14} />

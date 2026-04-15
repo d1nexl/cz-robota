@@ -335,6 +335,182 @@
   line-height: 1;
 }
 
+.telegram-bot-block {
+  margin-bottom: 1rem;
+}
+
+.tg-block-content {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px 22px;
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at top right, rgba(56, 189, 248, 0.16), transparent 35%),
+    linear-gradient(135deg, rgba(239, 246, 255, 0.96), rgba(248, 250, 252, 0.98));
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  box-shadow:
+    0 14px 34px rgba(14, 165, 233, 0.10),
+    inset 0 1px 0 rgba(255,255,255,0.75);
+}
+
+.tg-block-content::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: linear-gradient(180deg, #38bdf8, #0ea5e9);
+  opacity: 0.95;
+}
+
+.tg-block-badge {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #0369a1;
+  background: rgba(255,255,255,0.72);
+  border: 1px solid rgba(56, 189, 248, 0.18);
+  border-radius: 999px;
+  padding: 6px 10px;
+}
+
+.tg-block-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  flex: 1;
+}
+
+.tg-block-icon-wrap {
+  flex-shrink: 0;
+}
+
+.tg-block-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+  color: white;
+  box-shadow: 0 12px 24px rgba(14, 165, 233, 0.22);
+}
+
+.tg-block-text {
+  min-width: 0;
+}
+
+.tg-block-text strong {
+  display: block;
+  font-size: 22px;
+  line-height: 1.15;
+  margin-bottom: 6px;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+}
+
+.tg-block-text p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #475569;
+  max-width: 700px;
+}
+
+.tg-block-features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.tg-feature-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.85);
+  border: 1px solid rgba(56, 189, 248, 0.16);
+  color: #0369a1;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tg-block-btn {
+  flex-shrink: 0;
+  min-width: 210px;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+  color: #fff;
+  font-weight: 800;
+  font-size: 14px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 12px 24px rgba(14, 165, 233, 0.22);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.tg-block-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 30px rgba(14, 165, 233, 0.28);
+}
+
+/* іконка */
+.tg-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tg-btn-icon svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+@media (max-width: 900px) {
+  .tg-block-content {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 18px;
+  }
+
+  .tg-block-main {
+    align-items: flex-start;
+  }
+
+  .tg-block-badge {
+    position: static;
+    align-self: flex-start;
+    margin-bottom: 6px;
+  }
+
+  .tg-block-btn {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .tg-block-text strong {
+    font-size: 19px;
+  }
+}
+
 /* GRID тільки від 600px */
 @media (min-width: 600px) {
   .jobs-list.grid-view {
@@ -431,6 +607,46 @@
   .list-add-btn-icon {
     width: 20px;
     height: 20px;
+  }
+
+  .telegram-bot-block {
+    margin-bottom: 0.75rem;
+  }
+
+  .tg-block-content {
+    padding: 16px;
+    border-radius: 18px;
+    gap: 14px;
+  }
+
+  .tg-block-main {
+    gap: 12px;
+  }
+
+  .tg-block-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+  }
+
+  .tg-block-text strong {
+    font-size: 17px;
+  }
+
+  .tg-block-text p {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .tg-feature-pill {
+    font-size: 11px;
+    min-height: 28px;
+    padding: 0 10px;
+  }
+
+  .tg-block-btn {
+    min-height: 44px;
+    font-size: 13px;
   }
 }
 
