@@ -34,6 +34,7 @@ import { JobsProvider } from "../src/components/contexts/JobsContext";
 import { ResumesProvider } from "../src/components/contexts/ResumesContext";
 import { ToastProvider, useToast } from "./components/ToastContainer";
 import CampaignTracker from "./components/CampaignTracker";
+import TelegramSubscribePopup from "./components/TelegramSubscribePopup";
 import "./App.css";
 
 // Компонент завантаження
@@ -474,6 +475,8 @@ function AppContent() {
         onSettingsClick={() => setIsSettingsOpen(true)}
         isAdmin={isAdmin}
       />
+
+      <TelegramSubscribePopup />
 
       <Routes>
         <Route

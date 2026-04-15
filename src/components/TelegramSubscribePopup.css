@@ -1,0 +1,118 @@
+.tg-popup-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 16, 30, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 16px;
+}
+
+.tg-popup {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 28px 22px 22px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.22);
+  text-align: center;
+  animation: tgPopupShow 0.25s ease;
+}
+
+@keyframes tgPopupShow {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.tg-popup-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  border: none;
+  background: transparent;
+  font-size: 26px;
+  cursor: pointer;
+  color: #667085;
+  line-height: 1;
+}
+
+.tg-popup-icon {
+  font-size: 42px;
+  margin-bottom: 10px;
+}
+
+.tg-popup h3 {
+  margin: 0 0 10px;
+  font-size: 24px;
+  color: #111827;
+}
+
+.tg-popup p {
+  margin: 0 0 20px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #4b5563;
+}
+
+.tg-popup-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.tg-popup-primary,
+.tg-popup-secondary {
+  border: none;
+  border-radius: 12px;
+  padding: 12px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tg-popup-primary {
+  background: #229ed9;
+  color: #fff;
+}
+
+.tg-popup-secondary {
+  background: #f3f4f6;
+  color: #111827;
+}
+
+.tg-popup-primary:hover {
+  opacity: 0.92;
+}
+
+.tg-popup-secondary:hover {
+  background: #e5e7eb;
+}
+
+@media (max-width: 480px) {
+  .tg-popup {
+    padding: 24px 18px 18px;
+    border-radius: 16px;
+  }
+
+  .tg-popup h3 {
+    font-size: 21px;
+  }
+
+  .tg-popup-actions {
+    flex-direction: column;
+  }
+
+  .tg-popup-primary,
+  .tg-popup-secondary {
+    width: 100%;
+  }
+}

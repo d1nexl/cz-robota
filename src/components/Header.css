@@ -823,6 +823,25 @@
   color: var(--green);
 }
 
+.tg-header-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #229ed9;
+  color: white;
+  transition: all 0.2s ease;
+  text-decoration: none;
+  box-shadow: 0 6px 16px rgba(34, 158, 217, 0.25);
+}
+
+.tg-header-btn:hover {
+  transform: translateY(-2px) scale(1.05);
+  background: #1b8ec4;
+}
+
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -942,6 +961,11 @@
 
   .mobile-menu-logo-text {
     font-size: 1.2rem;
+  }
+
+  .tg-header-btn {
+    width: 30px;
+    height: 30px;
   }
 }
 

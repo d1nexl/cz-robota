@@ -765,6 +765,15 @@ function JobDetail({ onLoginClick }) {
                   <p className="detail-contacts-note">
                     Натисніть на контакт для зв'язку
                   </p>
+                  <a
+                    href="https://t.me/robotacz_cz"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="detail-telegram-btn"
+                  >
+                    <Send size={16} />
+                    <span>Більше вакансій в Telegram</span>
+                  </a>
                 </>
               ) : (
                 <p className="detail-no-contacts">Контакти не додані</p>
