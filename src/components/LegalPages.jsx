@@ -178,7 +178,7 @@ function LegalPages({ page }) {
           <section>
             <h2>7. Контакти</h2>
             <p>
-              З питань конфіденційності: <strong>privacy@robota-cz.com</strong>
+              З питань конфіденційності: <strong>support@robota-cz.cz</strong>
             </p>
           </section>
         </>
