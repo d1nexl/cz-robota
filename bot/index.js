@@ -43,6 +43,23 @@ function truncate(value, maxLength = 22) {
   return `${str.slice(0, maxLength - 1)}…`
 }
 
+function buildTelegramProfileLink(user) {
+  if (user?.username) {
+    return `https://t.me/${user.username}`
+  }
+
+  if (user?.chat_id) {
+    return `tg://user?id=${user.chat_id}`
+  }
+
+  return null
+}
+
+function buildFullName(user) {
+  const parts = [user?.first_name, user?.last_name].filter(Boolean)
+  return parts.length ? parts.join(' ') : 'Без імені'
+}
+
 function formatDate(value) {
   if (!value) return '—'
 
@@ -433,7 +450,7 @@ async function getAdminUsersText(page = 0) {
 
   const { data, count, error } = await supabase
     .from('telegram_users')
-    .select('chat_id, username', { count: 'exact' })
+    .select('chat_id, username, first_name, last_name', { count: 'exact' })
     .order('chat_id', { ascending: false })
     .range(from, to)
 
@@ -463,13 +480,20 @@ async function getAdminUsersText(page = 0) {
       const subscription = subscriptionsMap.get(user.chat_id)
       const status = subscription?.is_active ? '✅' : subscription ? '🔕' : '—'
       const username = user.username ? `@${escapeHtml(user.username)}` : 'без username'
+      const fullName = escapeHtml(buildFullName(user))
       const city = subscription?.city ? escapeHtml(subscription.city) : 'будь-яке'
       const industry = subscription?.industry ? escapeHtml(subscription.industry) : 'будь-яка'
       const updatedAt = formatDate(subscription?.updated_at)
+      const profileLink = buildTelegramProfileLink(user)
+
+      const idLine = profileLink
+        ? `${from + index + 1}. <a href="${escapeHtml(profileLink)}"><b>${user.chat_id}</b></a> ${status}`
+        : `${from + index + 1}. <b>${user.chat_id}</b> ${status}`
 
       lines.push(
         '',
-        `${from + index + 1}. <b>${user.chat_id}</b> ${status}`,
+        idLine,
+        `🪪 ${fullName}`,
         `👤 ${username}`,
         `📍 ${truncate(city, 18)} | 🏭 ${truncate(industry, 18)}`,
         `🕒 ${escapeHtml(updatedAt)}`
@@ -510,7 +534,7 @@ async function getAdminSubscriptionsText(page = 0) {
   if (chatIds.length) {
     const { data: users } = await supabase
       .from('telegram_users')
-      .select('chat_id, username')
+      .select('chat_id, username, first_name, last_name')
       .in('chat_id', chatIds)
 
     usersMap = new Map((users || []).map((item) => [item.chat_id, item]))
@@ -524,10 +548,17 @@ async function getAdminSubscriptionsText(page = 0) {
     rows.forEach((item, index) => {
       const user = usersMap.get(item.chat_id)
       const username = user?.username ? `@${escapeHtml(user.username)}` : 'без username'
+      const fullName = escapeHtml(buildFullName(user))
+      const profileLink = buildTelegramProfileLink(user)
+
+      const idLine = profileLink
+        ? `${from + index + 1}. <a href="${escapeHtml(profileLink)}"><b>${item.chat_id}</b></a>`
+        : `${from + index + 1}. <b>${item.chat_id}</b>`
 
       lines.push(
         '',
-        `${from + index + 1}. <b>${item.chat_id}</b>`,
+        idLine,
+        `🪪 ${fullName}`,
         `👤 ${username}`,
         `📍 ${escapeHtml(item.city || 'будь-яке')}`,
         `🏭 ${escapeHtml(item.industry || 'будь-яка')}`,
@@ -545,6 +576,83 @@ async function getAdminSubscriptionsText(page = 0) {
   return {
     text: lines.join('\n'),
     hasMore
+  }
+}
+
+async function getAdminUserDetailsText(targetChatId) {
+  const { data: user, error: userError } = await supabase
+    .from('telegram_users')
+    .select('chat_id, username, first_name, last_name')
+    .eq('chat_id', targetChatId)
+    .maybeSingle()
+
+  if (userError) {
+    throw userError
+  }
+
+  if (!user) {
+    return {
+      text: `❌ <b>Користувача не знайдено</b>\n\nID: <code>${targetChatId}</code>`,
+      reply_markup: getAdminBackKeyboard()
+    }
+  }
+
+  const { data: subscription, error: subError } = await supabase
+    .from('telegram_subscriptions')
+    .select('*')
+    .eq('chat_id', targetChatId)
+    .maybeSingle()
+
+  if (subError) {
+    throw subError
+  }
+
+  const fullName = escapeHtml(buildFullName(user))
+  const username = user.username ? `@${escapeHtml(user.username)}` : 'без username'
+  const profileLink = buildTelegramProfileLink(user)
+  const profileLine = profileLink
+    ? `<a href="${escapeHtml(profileLink)}">Відкрити профіль</a>`
+    : '—'
+
+  const status = subscription
+    ? subscription.is_active
+      ? '✅ Активна'
+      : '🔕 Вимкнена'
+    : '— Немає підписки'
+
+  const text = [
+    '👤 <b>Деталі користувача</b>',
+    '',
+    `🆔 <code>${user.chat_id}</code>`,
+    `🪪 ${fullName}`,
+    `👤 ${username}`,
+    `🔗 ${profileLine}`,
+    '',
+    `🔔 Статус: <b>${status}</b>`,
+    `📍 Місто: ${escapeHtml(subscription?.city || 'Будь-яке')}`,
+    `🏭 Галузь: ${escapeHtml(subscription?.industry || 'Будь-яка')}`,
+    `🏠 Житло: ${escapeHtml(getHousingLabel(subscription?.housing))}`,
+    `💰 Зарплата: ${escapeHtml(getSalaryLabel(subscription?.salary_min))}`,
+    `👫 Для пар: ${escapeHtml(getBooleanFilterLabel(subscription?.couples))}`,
+    `💸 Аванси: ${escapeHtml(getBooleanFilterLabel(subscription?.advances))}`,
+    `🏥 Медстраховка: ${escapeHtml(getBooleanFilterLabel(subscription?.medical_insurance))}`,
+    `🕒 Оновлено: ${escapeHtml(formatDate(subscription?.updated_at))}`
+  ].join('\n')
+
+  return {
+    text,
+    reply_markup: {
+      inline_keyboard: [
+        [
+          {
+            text: '⬅️ Назад до користувачів',
+            callback_data: 'admin_users_0'
+          }
+        ],
+        [{ text: '🏠 В меню', callback_data: 'admin_home' }],
+        [{ text: '❌ Закрити', callback_data: 'admin_close' }]
+      ]
+    }
   }
 }
 
@@ -578,11 +686,15 @@ async function sendAdminPanel(chatId, messageId = null, mode = 'send') {
 bot.onText(/\/start/, async (msg) => {
   const chatId = msg.chat.id
   const username = msg.from.username || null
+  const firstName = msg.from.first_name || null
+  const lastName = msg.from.last_name || null
   const telegramUserId = msg.from.id
 
   await supabase.from('telegram_users').upsert({
     chat_id: chatId,
-    username
+    username,
+    first_name: firstName,
+    last_name: lastName
   })
 
   userState.set(chatId, {})
@@ -598,6 +710,39 @@ bot.onText(/\/start/, async (msg) => {
 
 bot.onText(/\/myfilters/, async (msg) => {
   await showSavedFilters(msg.chat.id)
+})
+
+bot.onText(/\/admin_user (.+)/, async (msg, match) => {
+  const chatId = msg.chat.id
+
+  if (!isAdminChat(chatId)) {
+    await bot.sendMessage(chatId, '⛔ У тебе немає доступу до адмін-панелі.')
+    return
+  }
+
+  const rawValue = match?.[1]?.trim()
+  const targetChatId = Number(rawValue)
+
+  if (!rawValue || !Number.isFinite(targetChatId)) {
+    await bot.sendMessage(
+      chatId,
+      '❌ Неправильний формат.\n\nПриклад:\n<code>/admin_user 8617486394</code>',
+      { parse_mode: 'HTML' }
+    )
+    return
+  }
+
+  try {
+    const { text, reply_markup } = await getAdminUserDetailsText(targetChatId)
+
+    await bot.sendMessage(chatId, text, {
+      parse_mode: 'HTML',
+      reply_markup
+    })
+  } catch (error) {
+    console.error('Admin user details error:', error)
+    await bot.sendMessage(chatId, '❌ Не вдалося отримати дані користувача.')
+  }
 })
 
 bot.onText(/\/admin/, async (msg) => {
