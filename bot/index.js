@@ -368,6 +368,52 @@ async function isUserSubscribed(userId) {
   }
 }
 
+async function deactivateSubscription(chatId) {
+  const { error } = await supabase
+    .from('telegram_subscriptions')
+    .update({
+      is_active: false,
+      updated_at: new Date().toISOString()
+    })
+    .eq('chat_id', chatId)
+
+  if (error) {
+    console.error('Deactivate subscription error:', error)
+  }
+}
+
+async function ensureChannelAccess(chatId, telegramUserId, options = {}) {
+  const subscribed = await isUserSubscribed(telegramUserId)
+
+  if (subscribed) {
+    return true
+  }
+
+  await deactivateSubscription(chatId)
+  userState.delete(chatId)
+
+  if (!options.silent) {
+    try {
+      await bot.sendMessage(
+        chatId,
+        '❗ Ви більше не підписані на офіційний канал.\n\nЩоб знову отримувати вакансії за фільтрами, спочатку підпишіться і підтвердіть підписку.',
+        {
+          reply_markup: {
+            inline_keyboard: [
+              [{ text: '📢 Підписатися на канал', url: 'https://t.me/robotacz_cz' }],
+              [{ text: '✅ Перевірити підписку', callback_data: 'check_subscription' }]
+            ]
+          }
+        }
+      )
+    } catch (error) {
+      console.error('Failed to send re-subscribe message:', error.message)
+    }
+  }
+
+  return false
+}
+
 async function sendSubscriptionGate(chatId, messageId = null, mode = 'send') {
   const text = `👋 Привіт!\n\nЯ бот Robota-CZ, який надсилає нові вакансії саме за твоїми фільтрами.\n\nЩо я вмію:\n📍 вакансії по місту\n🏭 по галузі\n🏠 з житлом або без\n💰 по зарплаті\n👫 для пар\n💸 з авансами\n🏥 з медстраховкою\n\nСпочатку підпишись на наш офіційний Telegram-канал, а потім натисни "Перевірити підписку".`
 
@@ -860,8 +906,30 @@ bot.on('callback_query', async (query) => {
         return
       }
 
-      userState.set(chatId, {})
-      await sendCityStep(chatId, messageId, 'edit')
+      const existingFilters = await loadExistingFilters(chatId)
+
+await supabase
+  .from('telegram_subscriptions')
+  .update({
+    is_active: true,
+    updated_at: new Date().toISOString(),
+    channel_gate_sent_at: null
+  })
+  .eq('chat_id', chatId)
+
+if (existingFilters) {
+  await bot.editMessageText(
+    `✅ Підписку підтверджено.\n\n${buildFiltersText({ ...existingFilters, is_active: true })}`,
+    {
+      chat_id: chatId,
+      message_id: messageId,
+      reply_markup: getMainMenu(true).reply_markup
+    }
+  )
+} else {
+  userState.set(chatId, {})
+  await sendCityStep(chatId, messageId, 'edit')
+}
       await bot.answerCallbackQuery(query.id, {
         text: 'Підписку підтверджено'
       })
@@ -941,41 +1009,52 @@ bot.on('callback_query', async (query) => {
     }
 
     if (data === 'enable_notifications') {
-      const { error } = await supabase
-        .from('telegram_subscriptions')
-        .update({
-          is_active: true,
-          updated_at: new Date().toISOString()
-        })
-        .eq('chat_id', chatId)
+  const telegramUserId = query.from.id
+  const hasAccess = await ensureChannelAccess(chatId, telegramUserId)
 
-      if (error) {
-        console.error(error)
-        await bot.answerCallbackQuery(query.id, {
-          text: 'Не вдалося увімкнути сповіщення'
-        })
-        return
-      }
+  if (!hasAccess) {
+    await bot.answerCallbackQuery(query.id, {
+      text: 'Спочатку підпишіться на канал',
+      show_alert: true
+    })
+    return
+  }
 
-      const filters = await loadExistingFilters(chatId)
+  const { error } = await supabase
+    .from('telegram_subscriptions')
+    .update({
+      is_active: true,
+      updated_at: new Date().toISOString()
+    })
+    .eq('chat_id', chatId)
 
-      if (!filters) {
-        await sendCityStep(chatId, messageId, 'edit')
-        await bot.answerCallbackQuery(query.id, { text: 'Спочатку налаштуй фільтри' })
-        return
-      }
+  if (error) {
+    console.error(error)
+    await bot.answerCallbackQuery(query.id, {
+      text: 'Не вдалося увімкнути сповіщення'
+    })
+    return
+  }
 
-      await bot.editMessageText(buildFiltersText({ ...filters, is_active: true }), {
-        chat_id: chatId,
-        message_id: messageId,
-        reply_markup: getMainMenu(true).reply_markup
-      })
+  const filters = await loadExistingFilters(chatId)
 
-      await bot.answerCallbackQuery(query.id, {
-        text: 'Сповіщення увімкнено'
-      })
-      return
-    }
+  if (!filters) {
+    await sendCityStep(chatId, messageId, 'edit')
+    await bot.answerCallbackQuery(query.id, { text: 'Спочатку налаштуй фільтри' })
+    return
+  }
+
+  await bot.editMessageText(buildFiltersText({ ...filters, is_active: true }), {
+    chat_id: chatId,
+    message_id: messageId,
+    reply_markup: getMainMenu(true).reply_markup
+  })
+
+  await bot.answerCallbackQuery(query.id, {
+    text: 'Сповіщення увімкнено'
+  })
+  return
+}
 
     if (data.startsWith('city_')) {
       current.city = data.replace('city_', '')
