@@ -1666,7 +1666,7 @@ function AdminPanel() {
         todayJobs,
         todayResumes,
         todayVisits,
-        uniqueVisitorsData,
+        uniqueVisitorsResult,
       ] = await Promise.all([
         supabase.from("profiles").select("*", { count: "exact", head: true }),
         supabase.from("jobs").select("*", { count: "exact", head: true }),
@@ -1698,12 +1698,14 @@ function AdminPanel() {
           .select("*", { count: "exact", head: true })
           .gte("created_at", today),
 
-        supabase.from("page_visits").select("visitor_id"),
+        supabase.rpc("get_unique_visitors_count"),
       ]);
 
-      const uniqueVisitors = new Set(
-        (uniqueVisitorsData.data || []).map((item) => item.visitor_id),
-      ).size;
+      if (uniqueVisitorsResult.error) {
+        throw uniqueVisitorsResult.error;
+      }
+
+      const uniqueVisitors = Number(uniqueVisitorsResult.data || 0);
 
       const weekly = [];
       for (let i = 6; i >= 0; i--) {
@@ -1729,7 +1731,7 @@ function AdminPanel() {
         resumes: resumesCount.count || 0,
         reviews: reviewsCount.count || 0,
         visits: visitsCount.count || 0,
-        uniqueVisitors,
+        uniqueVisitors: uniqueVisitors,
         todayUsers: todayUsers.count || 0,
         todayJobs: todayJobs.count || 0,
         todayResumes: todayResumes.count || 0,
