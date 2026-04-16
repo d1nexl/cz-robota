@@ -603,8 +603,11 @@ bot.onText(/\/myfilters/, async (msg) => {
 bot.onText(/\/admin/, async (msg) => {
   const chatId = msg.chat.id
 
+  console.log('ADMIN CHECK => chatId:', chatId)
+  console.log('ADMIN CHECK => ADMIN_CHAT_IDS:', [...ADMIN_CHAT_IDS])
+
   if (!isAdminChat(chatId)) {
-    await bot.sendMessage(chatId, '⛔ У тебе немає доступу до адмін-панелі.')
+    await bot.sendMessage(chatId, `⛔ Немає доступу.\nchatId: ${chatId}`)
     return
   }
 
