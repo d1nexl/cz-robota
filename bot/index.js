@@ -6,6 +6,14 @@ import { pollNewJobs } from './services/pollNewJobs.js'
 const officialChannel = process.env.TELEGRAM_CHANNEL_USERNAME
 const token = process.env.TELEGRAM_BOT_TOKEN
 const PORT = process.env.PORT || 3000
+const ADMIN_CHAT_IDS = new Set(
+  (process.env.ADMIN_CHAT_IDS || '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .map((value) => Number(value))
+    .filter((value) => Number.isFinite(value))
+)
 
 if (!token) {
   console.error('❌ TELEGRAM_BOT_TOKEN is missing')
@@ -14,6 +22,41 @@ if (!token) {
 
 const bot = new TelegramBot(token, { polling: false })
 const userState = new Map()
+const ADMIN_USERS_PAGE_SIZE = 8
+const ADMIN_SUBS_PAGE_SIZE = 8
+
+function isAdminChat(chatId) {
+  return ADMIN_CHAT_IDS.has(Number(chatId))
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+function truncate(value, maxLength = 22) {
+  const str = String(value ?? '')
+  if (str.length <= maxLength) return str
+  return `${str.slice(0, maxLength - 1)}…`
+}
+
+function formatDate(value) {
+  if (!value) return '—'
+
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+
+  return date.toLocaleString('uk-UA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+}
 
 function getMainMenu(isActive = true) {
   return {
@@ -28,6 +71,51 @@ function getMainMenu(isActive = true) {
         ]
       ]
     }
+  }
+}
+
+function getAdminPanelKeyboard() {
+  return {
+    inline_keyboard: [
+      [
+        { text: '📊 Статистика', callback_data: 'admin_stats' },
+        { text: '👥 Користувачі', callback_data: 'admin_users_0' }
+      ],
+      [
+        { text: '🔔 Активні підписки', callback_data: 'admin_subs_0' },
+        { text: '🔄 Оновити', callback_data: 'admin_refresh' }
+      ],
+      [{ text: '❌ Закрити', callback_data: 'admin_close' }]
+    ]
+  }
+}
+
+function getAdminBackKeyboard() {
+  return {
+    inline_keyboard: [
+      [{ text: '⬅️ Назад', callback_data: 'admin_home' }],
+      [{ text: '❌ Закрити', callback_data: 'admin_close' }]
+    ]
+  }
+}
+
+function getAdminPaginationKeyboard(prefix, page, hasMore) {
+  const row = []
+
+  if (page > 0) {
+    row.push({ text: '⬅️ Назад', callback_data: `${prefix}_${page - 1}` })
+  }
+
+  if (hasMore) {
+    row.push({ text: '➡️ Далі', callback_data: `${prefix}_${page + 1}` })
+  }
+
+  return {
+    inline_keyboard: [
+      row,
+      [{ text: '🏠 В меню', callback_data: 'admin_home' }],
+      [{ text: '❌ Закрити', callback_data: 'admin_close' }]
+    ].filter((buttons) => buttons.length > 0)
   }
 }
 
@@ -104,10 +192,7 @@ async function sendIndustryStep(chatId, messageId, cityValue) {
 
 async function sendHousingStep(chatId, messageId, current) {
   return bot.editMessageText(
-    `✅ Місто: ${current.city === 'any' ? 'Будь-яке' : current.city}
-✅ Галузь: ${current.industry === 'any' ? 'Будь-яка' : current.industry}
-
-Чи потрібне житло?`,
+    `✅ Місто: ${current.city === 'any' ? 'Будь-яке' : current.city}\n✅ Галузь: ${current.industry === 'any' ? 'Будь-яка' : current.industry}\n\nЧи потрібне житло?`,
     {
       chat_id: chatId,
       message_id: messageId,
@@ -125,11 +210,7 @@ async function sendHousingStep(chatId, messageId, current) {
 
 async function sendSalaryStep(chatId, messageId, current) {
   return bot.editMessageText(
-    `✅ Місто: ${current.city === 'any' ? 'Будь-яке' : current.city}
-✅ Галузь: ${current.industry === 'any' ? 'Будь-яка' : current.industry}
-✅ Житло: ${getHousingLabel(current.housing === 'any' ? null : current.housing)}
-
-Оберіть мінімальну зарплату:`,
+    `✅ Місто: ${current.city === 'any' ? 'Будь-яке' : current.city}\n✅ Галузь: ${current.industry === 'any' ? 'Будь-яка' : current.industry}\n✅ Житло: ${getHousingLabel(current.housing === 'any' ? null : current.housing)}\n\nОберіть мінімальну зарплату:`,
     {
       chat_id: chatId,
       message_id: messageId,
@@ -147,12 +228,7 @@ async function sendSalaryStep(chatId, messageId, current) {
 
 async function sendCouplesStep(chatId, messageId, current) {
   return bot.editMessageText(
-    `✅ Місто: ${current.city === 'any' ? 'Будь-яке' : current.city}
-✅ Галузь: ${current.industry === 'any' ? 'Будь-яка' : current.industry}
-✅ Житло: ${getHousingLabel(current.housing === 'any' ? null : current.housing)}
-✅ Зарплата: ${getSalaryLabel(current.salary_min)}
-
-Чи потрібні вакансії для пар?`,
+    `✅ Місто: ${current.city === 'any' ? 'Будь-яке' : current.city}\n✅ Галузь: ${current.industry === 'any' ? 'Будь-яка' : current.industry}\n✅ Житло: ${getHousingLabel(current.housing === 'any' ? null : current.housing)}\n✅ Зарплата: ${getSalaryLabel(current.salary_min)}\n\nЧи потрібні вакансії для пар?`,
     {
       chat_id: chatId,
       message_id: messageId,
@@ -169,13 +245,7 @@ async function sendCouplesStep(chatId, messageId, current) {
 
 async function sendAdvancesStep(chatId, messageId, current) {
   return bot.editMessageText(
-    `✅ Місто: ${current.city === 'any' ? 'Будь-яке' : current.city}
-✅ Галузь: ${current.industry === 'any' ? 'Будь-яка' : current.industry}
-✅ Житло: ${getHousingLabel(current.housing === 'any' ? null : current.housing)}
-✅ Зарплата: ${getSalaryLabel(current.salary_min)}
-✅ Для пар: ${getBooleanFilterLabel(current.couples === 'any' ? null : current.couples === 'true')}
-
-Чи потрібні вакансії з авансами?`,
+    `✅ Місто: ${current.city === 'any' ? 'Будь-яке' : current.city}\n✅ Галузь: ${current.industry === 'any' ? 'Будь-яка' : current.industry}\n✅ Житло: ${getHousingLabel(current.housing === 'any' ? null : current.housing)}\n✅ Зарплата: ${getSalaryLabel(current.salary_min)}\n✅ Для пар: ${getBooleanFilterLabel(current.couples === 'any' ? null : current.couples === 'true')}\n\nЧи потрібні вакансії з авансами?`,
     {
       chat_id: chatId,
       message_id: messageId,
@@ -192,14 +262,7 @@ async function sendAdvancesStep(chatId, messageId, current) {
 
 async function sendInsuranceStep(chatId, messageId, current) {
   return bot.editMessageText(
-    `✅ Місто: ${current.city === 'any' ? 'Будь-яке' : current.city}
-✅ Галузь: ${current.industry === 'any' ? 'Будь-яка' : current.industry}
-✅ Житло: ${getHousingLabel(current.housing === 'any' ? null : current.housing)}
-✅ Зарплата: ${getSalaryLabel(current.salary_min)}
-✅ Для пар: ${getBooleanFilterLabel(current.couples === 'any' ? null : current.couples === 'true')}
-✅ Аванси: ${getBooleanFilterLabel(current.advances === 'any' ? null : current.advances === 'true')}
-
-Чи потрібна медстраховка?`,
+    `✅ Місто: ${current.city === 'any' ? 'Будь-яке' : current.city}\n✅ Галузь: ${current.industry === 'any' ? 'Будь-яка' : current.industry}\n✅ Житло: ${getHousingLabel(current.housing === 'any' ? null : current.housing)}\n✅ Зарплата: ${getSalaryLabel(current.salary_min)}\n✅ Для пар: ${getBooleanFilterLabel(current.couples === 'any' ? null : current.couples === 'true')}\n✅ Аванси: ${getBooleanFilterLabel(current.advances === 'any' ? null : current.advances === 'true')}\n\nЧи потрібна медстраховка?`,
     {
       chat_id: chatId,
       message_id: messageId,
@@ -260,16 +323,7 @@ async function saveSubscription(chatId, current) {
 function buildFiltersText(filters) {
   const status = filters.is_active ? 'Увімкнені' : 'Вимкнені'
 
-  return `📋 Твої фільтри:
-
-📍 Місто: ${filters.city || 'Будь-яке'}
-🏭 Галузь: ${filters.industry || 'Будь-яка'}
-🏠 Житло: ${getHousingLabel(filters.housing)}
-💰 Зарплата: ${getSalaryLabel(filters.salary_min)}
-👫 Для пар: ${getBooleanFilterLabel(filters.couples)}
-💸 Аванси: ${getBooleanFilterLabel(filters.advances)}
-🏥 Медстраховка: ${getBooleanFilterLabel(filters.medical_insurance)}
-🔔 Сповіщення: ${status}`
+  return `📋 Твої фільтри:\n\n📍 Місто: ${filters.city || 'Будь-яке'}\n🏭 Галузь: ${filters.industry || 'Будь-яка'}\n🏠 Житло: ${getHousingLabel(filters.housing)}\n💰 Зарплата: ${getSalaryLabel(filters.salary_min)}\n👫 Для пар: ${getBooleanFilterLabel(filters.couples)}\n💸 Аванси: ${getBooleanFilterLabel(filters.advances)}\n🏥 Медстраховка: ${getBooleanFilterLabel(filters.medical_insurance)}\n🔔 Сповіщення: ${status}`
 }
 
 async function showSavedFilters(chatId) {
@@ -298,20 +352,7 @@ async function isUserSubscribed(userId) {
 }
 
 async function sendSubscriptionGate(chatId, messageId = null, mode = 'send') {
-  const text = `👋 Привіт!
-
-Я бот Robota-CZ, який надсилає нові вакансії саме за твоїми фільтрами.
-
-Що я вмію:
-📍 вакансії по місту
-🏭 по галузі
-🏠 з житлом або без
-💰 по зарплаті
-👫 для пар
-💸 з авансами
-🏥 з медстраховкою
-
-Спочатку підпишись на наш офіційний Telegram-канал, а потім натисни "Перевірити підписку".`
+  const text = `👋 Привіт!\n\nЯ бот Robota-CZ, який надсилає нові вакансії саме за твоїми фільтрами.\n\nЩо я вмію:\n📍 вакансії по місту\n🏭 по галузі\n🏠 з житлом або без\n💰 по зарплаті\n👫 для пар\n💸 з авансами\n🏥 з медстраховкою\n\nСпочатку підпишись на наш офіційний Telegram-канал, а потім натисни "Перевірити підписку".`
 
   const replyMarkup = {
     inline_keyboard: [
@@ -330,6 +371,207 @@ async function sendSubscriptionGate(chatId, messageId = null, mode = 'send') {
 
   return bot.sendMessage(chatId, text, {
     reply_markup: replyMarkup
+  })
+}
+
+async function getAdminStatsText() {
+  const [
+    usersTotal,
+    usersWithUsername,
+    subscriptionsTotal,
+    activeSubscriptions,
+    inactiveSubscriptions,
+    cityLeaders,
+    industryLeaders
+  ] = await Promise.all([
+    supabase.from('telegram_users').select('*', { count: 'exact', head: true }),
+    supabase.from('telegram_users').select('*', { count: 'exact', head: true }).not('username', 'is', null),
+    supabase.from('telegram_subscriptions').select('*', { count: 'exact', head: true }),
+    supabase.from('telegram_subscriptions').select('*', { count: 'exact', head: true }).eq('is_active', true),
+    supabase.from('telegram_subscriptions').select('*', { count: 'exact', head: true }).eq('is_active', false),
+    supabase
+      .from('telegram_subscriptions')
+      .select('city')
+      .not('city', 'is', null)
+      .limit(300),
+    supabase
+      .from('telegram_subscriptions')
+      .select('industry')
+      .not('industry', 'is', null)
+      .limit(300)
+  ])
+
+  const topValue = (rows, key) => {
+    const counts = new Map()
+    for (const row of rows?.data || []) {
+      const value = row?.[key]
+      if (!value) continue
+      counts.set(value, (counts.get(value) || 0) + 1)
+    }
+    const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1])
+    if (!sorted.length) return '—'
+    return `${sorted[0][0]} (${sorted[0][1]})`
+  }
+
+  return [
+    '📊 <b>Статистика бота</b>',
+    '',
+    `👥 Всього користувачів: <b>${usersTotal.count || 0}</b>`,
+    `🧾 З username: <b>${usersWithUsername.count || 0}</b>`,
+    `🔔 Всього підписок: <b>${subscriptionsTotal.count || 0}</b>`,
+    `✅ Активні підписки: <b>${activeSubscriptions.count || 0}</b>`,
+    `🔕 Неактивні підписки: <b>${inactiveSubscriptions.count || 0}</b>`,
+    '',
+    `🏙 Топ місто: <b>${escapeHtml(topValue(cityLeaders, 'city'))}</b>`,
+    `🏭 Топ галузь: <b>${escapeHtml(topValue(industryLeaders, 'industry'))}</b>`
+  ].join('\n')
+}
+
+async function getAdminUsersText(page = 0) {
+  const from = page * ADMIN_USERS_PAGE_SIZE
+  const to = from + ADMIN_USERS_PAGE_SIZE - 1
+
+  const { data, count, error } = await supabase
+    .from('telegram_users')
+    .select('chat_id, username', { count: 'exact' })
+    .order('chat_id', { ascending: false })
+    .range(from, to)
+
+  if (error) {
+    throw error
+  }
+
+  const rows = data || []
+  const chatIds = rows.map((row) => row.chat_id)
+
+  let subscriptionsMap = new Map()
+  if (chatIds.length) {
+    const { data: subscriptions } = await supabase
+      .from('telegram_subscriptions')
+      .select('chat_id, is_active, city, industry, updated_at')
+      .in('chat_id', chatIds)
+
+    subscriptionsMap = new Map((subscriptions || []).map((item) => [item.chat_id, item]))
+  }
+
+  const lines = [`👥 <b>Користувачі</b>`, '', `Сторінка: <b>${page + 1}</b>`]
+
+  if (!rows.length) {
+    lines.push('', 'Немає користувачів.')
+  } else {
+    rows.forEach((user, index) => {
+      const subscription = subscriptionsMap.get(user.chat_id)
+      const status = subscription?.is_active ? '✅' : subscription ? '🔕' : '—'
+      const username = user.username ? `@${escapeHtml(user.username)}` : 'без username'
+      const city = subscription?.city ? escapeHtml(subscription.city) : 'будь-яке'
+      const industry = subscription?.industry ? escapeHtml(subscription.industry) : 'будь-яка'
+      const updatedAt = formatDate(subscription?.updated_at)
+
+      lines.push(
+        '',
+        `${from + index + 1}. <b>${user.chat_id}</b> ${status}`,
+        `👤 ${username}`,
+        `📍 ${truncate(city, 18)} | 🏭 ${truncate(industry, 18)}`,
+        `🕒 ${escapeHtml(updatedAt)}`
+      )
+    })
+  }
+
+  const hasMore = typeof count === 'number' ? to + 1 < count : rows.length === ADMIN_USERS_PAGE_SIZE
+
+  return {
+    text: lines.join('\n'),
+    hasMore
+  }
+}
+
+async function getAdminSubscriptionsText(page = 0) {
+  const from = page * ADMIN_SUBS_PAGE_SIZE
+  const to = from + ADMIN_SUBS_PAGE_SIZE - 1
+
+  const { data, count, error } = await supabase
+    .from('telegram_subscriptions')
+    .select(
+      'chat_id, is_active, city, industry, housing, salary_min, couples, advances, medical_insurance, updated_at',
+      { count: 'exact' }
+    )
+    .eq('is_active', true)
+    .order('updated_at', { ascending: false })
+    .range(from, to)
+
+  if (error) {
+    throw error
+  }
+
+  const rows = data || []
+  const chatIds = rows.map((row) => row.chat_id)
+
+  let usersMap = new Map()
+  if (chatIds.length) {
+    const { data: users } = await supabase
+      .from('telegram_users')
+      .select('chat_id, username')
+      .in('chat_id', chatIds)
+
+    usersMap = new Map((users || []).map((item) => [item.chat_id, item]))
+  }
+
+  const lines = [`🔔 <b>Активні підписки</b>`, '', `Сторінка: <b>${page + 1}</b>`]
+
+  if (!rows.length) {
+    lines.push('', 'Немає активних підписок.')
+  } else {
+    rows.forEach((item, index) => {
+      const user = usersMap.get(item.chat_id)
+      const username = user?.username ? `@${escapeHtml(user.username)}` : 'без username'
+
+      lines.push(
+        '',
+        `${from + index + 1}. <b>${item.chat_id}</b>`,
+        `👤 ${username}`,
+        `📍 ${escapeHtml(item.city || 'будь-яке')}`,
+        `🏭 ${escapeHtml(item.industry || 'будь-яка')}`,
+        `🏠 ${escapeHtml(getHousingLabel(item.housing))}`,
+        `💰 ${escapeHtml(getSalaryLabel(item.salary_min))}`,
+        `👫 ${escapeHtml(getBooleanFilterLabel(item.couples))} | 💸 ${escapeHtml(getBooleanFilterLabel(item.advances))}`,
+        `🏥 ${escapeHtml(getBooleanFilterLabel(item.medical_insurance))}`,
+        `🕒 ${escapeHtml(formatDate(item.updated_at))}`
+      )
+    })
+  }
+
+  const hasMore = typeof count === 'number' ? to + 1 < count : rows.length === ADMIN_SUBS_PAGE_SIZE
+
+  return {
+    text: lines.join('\n'),
+    hasMore
+  }
+}
+
+async function sendAdminPanel(chatId, messageId = null, mode = 'send') {
+  const text = [
+    '🛠 <b>Адмін-панель</b>',
+    '',
+    'Тут можна подивитися:',
+    '• загальну статистику',
+    '• список користувачів',
+    '• список активних підписок'
+  ].join('\n')
+
+  const options = {
+    chat_id: chatId,
+    message_id: messageId,
+    parse_mode: 'HTML',
+    reply_markup: getAdminPanelKeyboard()
+  }
+
+  if (mode === 'edit' && messageId) {
+    return bot.editMessageText(text, options)
+  }
+
+  return bot.sendMessage(chatId, text, {
+    parse_mode: 'HTML',
+    reply_markup: getAdminPanelKeyboard()
   })
 }
 
@@ -358,6 +600,17 @@ bot.onText(/\/myfilters/, async (msg) => {
   await showSavedFilters(msg.chat.id)
 })
 
+bot.onText(/\/admin/, async (msg) => {
+  const chatId = msg.chat.id
+
+  if (!isAdminChat(chatId)) {
+    await bot.sendMessage(chatId, '⛔ У тебе немає доступу до адмін-панелі.')
+    return
+  }
+
+  await sendAdminPanel(chatId)
+})
+
 bot.onText(/\/stop/, async (msg) => {
   const chatId = msg.chat.id
 
@@ -384,6 +637,69 @@ bot.on('callback_query', async (query) => {
   const messageId = query.message.message_id
 
   try {
+    if (data.startsWith('admin_')) {
+      if (!isAdminChat(chatId)) {
+        await bot.answerCallbackQuery(query.id, {
+          text: 'Немає доступу',
+          show_alert: true
+        })
+        return
+      }
+
+      if (data === 'admin_home' || data === 'admin_refresh') {
+        await sendAdminPanel(chatId, messageId, 'edit')
+        await bot.answerCallbackQuery(query.id)
+        return
+      }
+
+      if (data === 'admin_close') {
+        await bot.editMessageText('✅ Адмін-панель закрито.', {
+          chat_id: chatId,
+          message_id: messageId
+        })
+        await bot.answerCallbackQuery(query.id)
+        return
+      }
+
+      if (data === 'admin_stats') {
+        const text = await getAdminStatsText()
+        await bot.editMessageText(text, {
+          chat_id: chatId,
+          message_id: messageId,
+          parse_mode: 'HTML',
+          reply_markup: getAdminBackKeyboard()
+        })
+        await bot.answerCallbackQuery(query.id)
+        return
+      }
+
+      if (data.startsWith('admin_users_')) {
+        const page = Number(data.replace('admin_users_', '')) || 0
+        const { text, hasMore } = await getAdminUsersText(page)
+        await bot.editMessageText(text, {
+          chat_id: chatId,
+          message_id: messageId,
+          parse_mode: 'HTML',
+          reply_markup: getAdminPaginationKeyboard('admin_users', page, hasMore)
+        })
+        await bot.answerCallbackQuery(query.id)
+        return
+      }
+
+      if (data.startsWith('admin_subs_')) {
+        const page = Number(data.replace('admin_subs_', '')) || 0
+        const { text, hasMore } = await getAdminSubscriptionsText(page)
+        await bot.editMessageText(text, {
+          chat_id: chatId,
+          message_id: messageId,
+          parse_mode: 'HTML',
+          reply_markup: getAdminPaginationKeyboard('admin_subs', page, hasMore)
+        })
+        await bot.answerCallbackQuery(query.id)
+        return
+      }
+    }
+
     if (data === 'check_subscription') {
       const telegramUserId = query.from.id
       const subscribed = await isUserSubscribed(telegramUserId)
@@ -583,11 +899,7 @@ bot.on('callback_query', async (query) => {
       const savedFilters = await loadExistingFilters(chatId)
 
       await bot.editMessageText(
-        `🔥 Готово!
-
-${buildFiltersText({ ...savedFilters, is_active: true })}
-
-Тепер я буду надсилати тільки відповідні вакансії.`,
+        `🔥 Готово!\n\n${buildFiltersText({ ...savedFilters, is_active: true })}\n\nТепер я буду надсилати тільки відповідні вакансії.`,
         {
           chat_id: chatId,
           message_id: messageId,
@@ -618,6 +930,7 @@ async function startBot() {
     console.log('🚀 Starting bot...')
     console.log('TELEGRAM_BOT_TOKEN exists:', Boolean(process.env.TELEGRAM_BOT_TOKEN))
     console.log('TELEGRAM_CHANNEL_USERNAME:', officialChannel || 'missing')
+    console.log('ADMIN_CHAT_IDS:', [...ADMIN_CHAT_IDS])
 
     const webhookInfo = await bot.getWebHookInfo()
     console.log('Current webhook info:', webhookInfo)
@@ -667,7 +980,8 @@ app.get('/health', async (req, res) => {
       ok: true,
       polling: bot.isPolling(),
       webhook: webhookInfo,
-      uptime: process.uptime()
+      uptime: process.uptime(),
+      admin_chat_ids_count: ADMIN_CHAT_IDS.size
     })
   } catch (error) {
     res.status(500).json({
