@@ -22,6 +22,7 @@ if (!token) {
 
 const bot = new TelegramBot(token, { polling: false })
 const userState = new Map()
+const adminState = new Map()
 const ADMIN_USERS_PAGE_SIZE = 8
 const ADMIN_SUBS_PAGE_SIZE = 8
 
@@ -100,6 +101,9 @@ function getAdminPanelKeyboard() {
       ],
       [
         { text: '🔔 Активні підписки', callback_data: 'admin_subs_0' },
+        { text: '📢 Розсилка', callback_data: 'admin_broadcast' }
+      ],
+      [
         { text: '🔄 Оновити', callback_data: 'admin_refresh' }
       ],
       [{ text: '❌ Закрити', callback_data: 'admin_close' }]
@@ -702,6 +706,39 @@ async function getAdminUserDetailsText(targetChatId) {
   }
 }
 
+async function sendBroadcastMessageToAllUsers(text) {
+  const { data: users, error } = await supabase
+    .from('telegram_users')
+    .select('chat_id')
+    .order('chat_id', { ascending: false })
+
+  if (error) {
+    throw error
+  }
+
+  let success = 0
+  let failed = 0
+
+  for (const user of users || []) {
+    try {
+      await bot.sendMessage(user.chat_id, text, {
+        parse_mode: 'HTML',
+        disable_web_page_preview: false
+      })
+      success++
+    } catch (error) {
+      failed++
+      console.error(`Broadcast failed for ${user.chat_id}:`, error.message)
+    }
+  }
+
+  return {
+    total: (users || []).length,
+    success,
+    failed
+  }
+}
+
 async function sendAdminPanel(chatId, messageId = null, mode = 'send') {
   const text = [
     '🛠 <b>Адмін-панель</b>',
@@ -757,6 +794,20 @@ bot.onText(/\/start/, async (msg) => {
 bot.onText(/\/myfilters/, async (msg) => {
   await showSavedFilters(msg.chat.id)
 })
+
+bot.onText(/\/cancel/, async (msg) => {
+  const chatId = msg.chat.id
+
+  if (adminState.has(chatId)) {
+    adminState.delete(chatId)
+    await bot.sendMessage(chatId, '❌ Дію скасовано.')
+    return
+  }
+
+  await bot.sendMessage(chatId, 'Немає активної дії для скасування.')
+})
+
+
 
 bot.onText(/\/admin_user (.+)/, async (msg, match) => {
   const chatId = msg.chat.id
@@ -825,6 +876,49 @@ bot.onText(/\/stop/, async (msg) => {
   await bot.sendMessage(chatId, '🔕 Сповіщення вимкнено.', getMainMenu(false))
 })
 
+bot.on('message', async (msg) => {
+  const chatId = msg.chat.id
+
+  if (!msg.text) return
+  if (msg.text.startsWith('/')) return
+  if (!isAdminChat(chatId)) return
+
+  const adminAction = adminState.get(chatId)
+
+  if (!adminAction) return
+
+  if (adminAction.mode === 'broadcast_waiting_text') {
+    const broadcastText = msg.text.trim()
+
+    if (!broadcastText) {
+      await bot.sendMessage(chatId, '❌ Текст розсилки порожній. Спробуй ще раз.')
+      return
+    }
+
+    adminState.set(chatId, {
+      mode: 'broadcast_confirm',
+      text: broadcastText
+    })
+
+    await bot.sendMessage(
+      chatId,
+      `📨 <b>Підтвердження розсилки</b>\n\nОсь текст, який буде надіслано всім користувачам:\n\n${broadcastText}`,
+      {
+        parse_mode: 'HTML',
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: '✅ Надіслати всім', callback_data: 'admin_broadcast_confirm' }],
+            [{ text: '✏️ Ввести інший текст', callback_data: 'admin_broadcast' }],
+            [{ text: '❌ Скасувати', callback_data: 'admin_broadcast_cancel' }]
+          ]
+        }
+      }
+    )
+
+    return
+  }
+})
+
 bot.on('callback_query', async (query) => {
   const chatId = query.message.chat.id
   const data = query.data
@@ -840,11 +934,88 @@ bot.on('callback_query', async (query) => {
         return
       }
 
+      if (data === 'admin_broadcast') {
+  adminState.set(chatId, {
+    mode: 'broadcast_waiting_text'
+  })
+
+  await bot.editMessageText(
+    '📢 <b>Розсилка</b>\n\nНадішли наступним повідомленням текст, який потрібно розіслати всім користувачам, що запускали бота через /start.\n\n<i>Підтримується HTML форматування Telegram.</i>\n\nЩоб скасувати — надішли /cancel',
+    {
+      chat_id: chatId,
+      message_id: messageId,
+      parse_mode: 'HTML',
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: '⬅️ Назад', callback_data: 'admin_home' }],
+          [{ text: '❌ Закрити', callback_data: 'admin_close' }]
+        ]
+      }
+    }
+  )
+
+  await bot.answerCallbackQuery(query.id)
+  return
+}
+
       if (data === 'admin_home' || data === 'admin_refresh') {
         await sendAdminPanel(chatId, messageId, 'edit')
         await bot.answerCallbackQuery(query.id)
         return
       }
+
+      if (data === 'admin_broadcast_cancel') {
+  adminState.delete(chatId)
+
+  await bot.editMessageText('❌ Розсилку скасовано.', {
+    chat_id: chatId,
+    message_id: messageId,
+    reply_markup: getAdminBackKeyboard()
+  })
+
+  await bot.answerCallbackQuery(query.id)
+  return
+}
+
+if (data === 'admin_broadcast_confirm') {
+  const adminAction = adminState.get(chatId)
+
+  if (!adminAction || adminAction.mode !== 'broadcast_confirm' || !adminAction.text) {
+    await bot.answerCallbackQuery(query.id, {
+      text: 'Немає тексту для розсилки',
+      show_alert: true
+    })
+    return
+  }
+
+  await bot.editMessageText('⏳ Починаю розсилку...', {
+    chat_id: chatId,
+    message_id: messageId
+  })
+
+  try {
+    const result = await sendBroadcastMessageToAllUsers(adminAction.text)
+
+    adminState.delete(chatId)
+
+    await bot.sendMessage(
+      chatId,
+      `✅ <b>Розсилку завершено</b>\n\n👥 Всього користувачів: <b>${result.total}</b>\n📨 Успішно надіслано: <b>${result.success}</b>\n❌ Помилок: <b>${result.failed}</b>`,
+      {
+        parse_mode: 'HTML',
+        reply_markup: getAdminPanelKeyboard()
+      }
+    )
+  } catch (error) {
+    console.error('Broadcast error:', error)
+    adminState.delete(chatId)
+
+    await bot.sendMessage(chatId, '❌ Помилка під час розсилки.')
+  }
+
+  await bot.answerCallbackQuery(query.id)
+  return
+}
 
       if (data === 'admin_close') {
         await bot.editMessageText('✅ Адмін-панель закрито.', {
