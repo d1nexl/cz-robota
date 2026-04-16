@@ -66,6 +66,7 @@ export function JobsProvider({ children }) {
         industry: job.industry,
         image_url: job.image_url || null,
         isVip: job.is_vip || false,
+        views: job.views ?? 0,
         date: job.date || new Date(job.created_at).toLocaleDateString("uk-UA"),
         created_at: job.created_at,
         user_id: job.user_id,
@@ -185,6 +186,7 @@ export function JobsProvider({ children }) {
         remote: data.remote,
         image_url: data.image_url || null,
         isVip: data.is_vip || false,
+        views: data.views ?? 0,
         date:
           data.date || new Date(data.created_at).toLocaleDateString("uk-UA"),
         created_at: data.created_at,

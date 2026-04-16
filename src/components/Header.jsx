@@ -14,6 +14,7 @@ import {
   MessageSquare,
   Edit,
   Send,
+  Briefcase,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useNavigate } from "react-router-dom";
@@ -84,6 +85,7 @@ function Header({
     else if (currentPage === "faq") setActiveLink("faq");
     else if (currentPage === "profile") setActiveLink("profile");
     else if (currentPage === "my-applications") setActiveLink("applications");
+    else if (currentPage === "my-jobs") setActiveLink("my-jobs");
     else if (currentPage === "admin") setActiveLink("admin");
     else if (currentPage === "settings") setActiveLink("settings");
     else if (currentPage === "terms") setActiveLink("terms");
@@ -204,6 +206,13 @@ function Header({
   const handleMyApplications = () => {
     setActiveLink("applications");
     navigate("/my-applications");
+    setIsProfileMenuOpen(false);
+    setIsMobileMenuOpen(false);
+  };
+
+  const handleMyJobs = () => {
+    setActiveLink("my-jobs");
+    navigate("/my-jobs");
     setIsProfileMenuOpen(false);
     setIsMobileMenuOpen(false);
   };
@@ -364,6 +373,14 @@ function Header({
                     >
                       <UserCheck size={16} />
                       <span>Мій профіль</span>
+                    </button>
+
+                    <button
+                      className="desktop-profile-menu-item"
+                      onClick={handleMyJobs}
+                    >
+                      <Briefcase size={16} />
+                      <span>Мої вакансії</span>
                     </button>
 
                     <button
@@ -561,6 +578,14 @@ function Header({
                 >
                   <UserCheck size={20} />
                   <span>Мій профіль</span>
+                </button>
+
+                <button
+                  className={`mobile-nav-link ${activeLink === "my-jobs" ? "active" : ""}`}
+                  onClick={handleMyJobs}
+                >
+                  <Briefcase size={20} />
+                  <span>Мої вакансії</span>
                 </button>
 
                 <button

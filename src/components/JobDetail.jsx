@@ -41,6 +41,7 @@ import { formatRelativeDate } from "../utils/dateUtils";
 import { supabase } from "../lib/supabase";
 import "./JobDetail.css";
 import { getVisitorId } from "../utils/visitorId";
+import JobCard from "./JobCard";
 
 function JobDetail({ onLoginClick }) {
   const { id } = useParams();
@@ -61,6 +62,7 @@ function JobDetail({ onLoginClick }) {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [applicantProfile, setApplicantProfile] = useState(null);
+  const [similarJobs, setSimilarJobs] = useState([]);
 
   const incrementViewCount = async (id, type) => {
     try {
@@ -78,7 +80,7 @@ function JobDetail({ onLoginClick }) {
 
       if (existingView) {
         console.log("Цей браузер вже переглядав оголошення");
-        return;
+        return false;
       }
 
       const { error: insertError } = await supabase
@@ -100,8 +102,10 @@ function JobDetail({ onLoginClick }) {
       if (incrementError) throw incrementError;
 
       console.log("Унікальний перегляд зараховано +1");
+      return true;
     } catch (error) {
       console.error("Error incrementing view count:", error);
+      return false;
     }
   };
 
@@ -109,12 +113,40 @@ function JobDetail({ onLoginClick }) {
     const fetchJob = async () => {
       console.log("🔍 JobDetail: Початок завантаження для id:", id);
 
+      let wasIncremented = false;
+
       if (id) {
-        await incrementViewCount(id, "jobs");
+        wasIncremented = await incrementViewCount(id, "jobs");
       }
 
       const foundJob = await getJobById(id);
-      setJob(foundJob || null);
+
+      if (!foundJob) {
+        setJob(null);
+        setLoading(false);
+        return;
+      }
+
+      const updatedJob = wasIncremented
+        ? { ...foundJob, views: (foundJob.views ?? 0) + 1 }
+        : foundJob;
+
+      setJob(updatedJob);
+
+      const { data: similarData, error: similarError } = await supabase
+        .from("jobs")
+        .select("*")
+        .neq("id", foundJob.id)
+        .eq("city", foundJob.city)
+        .order("isVip", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(4);
+
+      if (!similarError && similarData) {
+        setSimilarJobs(similarData);
+      } else {
+        setSimilarJobs([]);
+      }
 
       if (foundJob?.user_id) {
         const { data: profileData, error } = await supabase
@@ -159,7 +191,7 @@ function JobDetail({ onLoginClick }) {
     };
 
     fetchJob();
-  }, [id, getJobById]);
+  }, [id, getJobById, user?.id]);
 
   useEffect(() => {
     const fetchApplicantProfile = async () => {
@@ -239,6 +271,32 @@ function JobDetail({ onLoginClick }) {
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const formatJobDate = (dateString) => {
+    if (!dateString) return "";
+
+    const date = new Date(dateString);
+    const now = new Date();
+
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const jobDate = new Date(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate(),
+    );
+
+    const diffTime = today - jobDate;
+    const diffDays = diffTime / (1000 * 60 * 60 * 24);
+
+    if (diffDays === 0) return "Сьогодні";
+    if (diffDays === 1) return "Вчора";
+
+    // красивий формат типу "16 квітня"
+    return date.toLocaleDateString("uk-UA", {
+      day: "numeric",
+      month: "long",
+    });
   };
 
   const handleToggleSaved = () => {
@@ -505,12 +563,15 @@ function JobDetail({ onLoginClick }) {
                     </span>
                   )}
                 </div>
-                <button
-                  className={`detail-save-btn ${saved ? "saved" : ""}`}
-                  onClick={handleToggleSaved}
-                >
-                  <Heart size={20} fill={saved ? "currentColor" : "none"} />
-                </button>
+
+                <div className="detail-header-actions">
+                  <button
+                    className={`detail-save-btn ${saved ? "saved" : ""}`}
+                    onClick={handleToggleSaved}
+                  >
+                    <Heart size={20} fill={saved ? "currentColor" : "none"} />
+                  </button>
+                </div>
               </div>
 
               <div className="detail-company-row">
@@ -529,9 +590,22 @@ function JobDetail({ onLoginClick }) {
                   <Briefcase size={16} />
                   <span>{job.schedule}</span>
                 </div>
-                <div className="detail-meta-item">
-                  <Calendar size={16} />
-                  {getDateBadge()}
+                <div className="detail-meta-item detail-meta-item--date-views">
+                  <Calendar size={14} />
+                  <span
+                    className={
+                      formatJobDate(job.created_at) === "Сьогодні"
+                        ? "date-today"
+                        : formatJobDate(job.created_at) === "Вчора"
+                          ? "date-yesterday"
+                          : ""
+                    }
+                  >
+                    {formatJobDate(job.created_at)}
+                  </span>
+
+                  <Eye size={14} />
+                  <span>{job.views ?? 0}</span>
                 </div>
               </div>
 
@@ -826,6 +900,26 @@ function JobDetail({ onLoginClick }) {
           </div>
         </div>
       </div>
+
+      {similarJobs.length > 0 && (
+        <div className="detail-similar-section">
+          <div className="detail-similar-header">
+            <h2>Схожі вакансії</h2>
+            <p>Ще варіанти в цьому ж місті</p>
+          </div>
+
+          <div className="detail-similar-list">
+            {similarJobs.map((similarJob) => (
+              <JobCard
+                key={similarJob.id}
+                job={similarJob}
+                onLoginClick={onLoginClick}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Модалка відгуку */}
       {showApplyModal && (
         <div

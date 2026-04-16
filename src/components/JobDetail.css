@@ -187,6 +187,25 @@
   border: 1px solid rgba(15, 23, 42, 0.07);
 }
 
+.detail-meta-item--views {
+  color: #64748b;
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  border: 1px solid rgba(100, 116, 139, 0.12);
+  min-width: 72px;
+  justify-content: center;
+  padding: 7px 12px;
+  flex: 0 0 auto;
+}
+
+.detail-meta-item--views svg {
+  color: #94a3b8;
+}
+
+.detail-meta-item--views span {
+  font-weight: 700;
+  color: #64748b;
+}
+
 /* Salary */
 .detail-salary-card {
   display: inline-flex;
@@ -917,6 +936,76 @@
   box-shadow: 0 6px 20px rgba(34, 158, 217, 0.35);
 }
 
+.detail-similar-section {
+  margin-top: 1.5rem;
+}
+
+.detail-similar-header {
+  margin-bottom: 1rem;
+}
+
+.detail-similar-header h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.detail-similar-header p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.detail-similar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.detail-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.detail-meta-item--date-views svg:last-of-type {
+  opacity: 0.5;
+}
+
+.detail-meta-item--date-views span:last-of-type {
+  opacity: 0.8;
+}
+
+.detail-meta-item--date-views {
+  gap: 6px;
+  padding: 6px 10px;
+  opacity: 0.85;
+  font-size: 12px;
+}
+
+/* вертикальна лінія між датою і переглядами */
+.detail-meta-item--date-views span:nth-of-type(1)::after {
+  content: "";
+  display: inline-block;
+  width: 1px;
+  height: 12px;
+  background: rgba(100, 116, 139, 0.25);
+  margin: 0 8px;
+  position: relative;
+  top: 2px;
+}
+
+.date-today {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.date-yesterday {
+  color: var(--green-dark);
+}
+
 /* Responsive */
 @media (max-width: 900px) {
   .detail-grid {
@@ -1075,6 +1164,10 @@
   .detail-cover-image {
     height: 200px;
   }
+
+  .detail-header-actions {
+  gap: 8px;
+ }
 }
 
 @media (max-width: 420px) {
@@ -1105,6 +1198,21 @@
     justify-content: flex-start;
   }
 
+  .detail-meta-item--views {
+  width: auto;
+  min-width: 72px;
+  justify-content: center;
+  align-self: flex-start;
+}
+
+.detail-meta-grid {
+  gap: 10px;
+}
+
+.detail-meta-item--views {
+  margin-top: -2px;
+}
+
   .detail-method-buttons {
     gap: 8px;
   }
@@ -1114,4 +1222,10 @@
     justify-content: center;
     padding: 10px 14px;
   }
+
+  .detail-meta-item--date-views {
+  width: auto;
+  flex-wrap: nowrap;
+  align-items: center;
+}
 }

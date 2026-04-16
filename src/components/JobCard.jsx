@@ -250,9 +250,16 @@ function JobCard({ job, onLoginClick }) {
 
       <div className="job-card-bottom">
         <div className="job-meta">
-          <div className="meta-item">
-            <Clock size={12} />
-            <span>{job.schedule}</span>
+          {job.schedule && (
+            <div className="meta-item">
+              <Clock size={12} />
+              <span>{job.schedule}</span>
+            </div>
+          )}
+
+          <div className="meta-item meta-item--views">
+            <Eye size={12} />
+            <span>{job.views ?? 0}</span>
           </div>
         </div>
         <div className="job-bottom-buttons">

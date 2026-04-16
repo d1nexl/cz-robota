@@ -22,6 +22,7 @@ import FAQ from "./components/FAQ";
 import PostModal from "./components/PostModal";
 import Profile from "./components/Profile";
 import { DebugPanel } from "./components/DebugPanel";
+import MyJobs from "./components/MyJobs";
 import SupportPage from "./components/SupportPage"; // ✅ ДОДАНО
 import EmployerApplications from "../src/components/EmployerApplications";
 import LegalPages from "./components/LegalPages";
@@ -564,6 +565,7 @@ function AppContent() {
         />
 
         <Route path="/my-applications" element={<EmployerApplications />} />
+        <Route path="/my-jobs" element={<MyJobs />} />
         <Route path="/admin" element={<AdminPanel />} />
       </Routes>
 
