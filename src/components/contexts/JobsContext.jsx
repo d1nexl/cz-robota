@@ -66,6 +66,8 @@ export function JobsProvider({ children }) {
         industry: job.industry,
         image_url: job.image_url || null,
         isVip: job.is_vip || false,
+        is_top: job.is_top || false,
+        top_at: job.top_at || null,
         views: job.views ?? 0,
         date: job.date || new Date(job.created_at).toLocaleDateString("uk-UA"),
         created_at: job.created_at,
@@ -122,12 +124,14 @@ export function JobsProvider({ children }) {
         remote: jobData.remote || false,
         image_url: jobData.image_url || null,
         is_vip: jobData.is_vip || false,
+        is_top: false,
+        top_at: null,
         user_id: session.user.id,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       };
 
-      console.log("🔵 newJob object:", newJob); // ← ПЕРЕНЕСІТЬ СЮДИ
+      console.log("🔵 newJob object:", newJob);
 
       const { data, error } = await supabase
         .from("jobs")
@@ -186,6 +190,8 @@ export function JobsProvider({ children }) {
         remote: data.remote,
         image_url: data.image_url || null,
         isVip: data.is_vip || false,
+        is_top: data.is_top || false,
+        top_at: data.top_at || null,
         views: data.views ?? 0,
         date:
           data.date || new Date(data.created_at).toLocaleDateString("uk-UA"),

@@ -12,6 +12,7 @@ import JobCard from "./JobCard";
 import { useJobs } from "../components/contexts/JobsContext";
 import { useAuth } from "../components/contexts/AuthContext";
 import "./JobList.css";
+import ScrollToTop from "./ScrollToTop";
 
 function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
   const { getUserRole } = useAuth();
@@ -377,50 +378,37 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
     return result;
   }, [jobs, filters, searchQuery]);
 
-  const getSortedJobs = () => {
-    if (!filteredJobs || !Array.isArray(filteredJobs)) return [];
-
-    const sorted = [...filteredJobs];
-
-    if (sort === "newest") {
-      const order = {
-        Сьогодні: 1,
-        "1 день тому": 2,
-        "2 дні тому": 3,
-        "3 дні тому": 4,
-        "4 дні тому": 5,
-      };
-      sorted.sort((a, b) => (order[a?.date] || 99) - (order[b?.date] || 99));
-    } else if (sort === "salary") {
-      sorted.sort((a, b) => {
-        const getNumber = (str) => parseInt(str?.replace(/[^0-9]/g, "")) || 0;
-        return getNumber(b?.salary) - getNumber(a?.salary);
-      });
-    }
-
-    return sorted;
-  };
-
   const displayedJobs = useMemo(() => {
     if (!filteredJobs || !Array.isArray(filteredJobs)) return [];
 
     const sorted = [...filteredJobs];
 
-    if (sort === "newest") {
-      const order = {
-        Сьогодні: 1,
-        "1 день тому": 2,
-        "2 дні тому": 3,
-        "3 дні тому": 4,
-        "4 дні тому": 5,
-      };
-      sorted.sort((a, b) => (order[a?.date] || 99) - (order[b?.date] || 99));
-    } else if (sort === "salary") {
-      sorted.sort((a, b) => {
+    sorted.sort((a, b) => {
+      const aTop = a?.is_top ? 1 : 0;
+      const bTop = b?.is_top ? 1 : 0;
+
+      if (aTop !== bTop) {
+        return bTop - aTop;
+      }
+
+      if (aTop === 1 && bTop === 1) {
+        const aTopAt = a?.top_at ? new Date(a.top_at).getTime() : 0;
+        const bTopAt = b?.top_at ? new Date(b.top_at).getTime() : 0;
+
+        if (aTopAt !== bTopAt) {
+          return bTopAt - aTopAt;
+        }
+      }
+
+      if (sort === "salary") {
         const getNumber = (str) => parseInt(str?.replace(/[^0-9]/g, "")) || 0;
         return getNumber(b?.salary) - getNumber(a?.salary);
-      });
-    }
+      }
+
+      const aCreated = a?.created_at ? new Date(a.created_at).getTime() : 0;
+      const bCreated = b?.created_at ? new Date(b.created_at).getTime() : 0;
+      return bCreated - aCreated;
+    });
 
     return sorted;
   }, [filteredJobs, sort]);
@@ -569,6 +557,7 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
           ))}
         </div>
       )}
+      <ScrollToTop />
     </div>
   );
 }

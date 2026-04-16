@@ -1,10 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Briefcase, Trash2, Award, Eye, ArrowLeft } from "lucide-react";
+import {
+  Briefcase,
+  Trash2,
+  ArrowLeft,
+  Eye,
+  ChevronUp,
+  Calendar,
+  MapPin,
+  BadgeDollarSign,
+  Sparkles,
+} from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../components/contexts/AuthContext";
 import { useToast } from "../components/ToastContainer";
 import "./MyJobs.css";
+import ScrollToTop from "./ScrollToTop";
 
 function MyJobs() {
   const { user } = useAuth();
@@ -28,7 +39,8 @@ function MyJobs() {
       .from("jobs")
       .select("*")
       .eq("user_id", user.id)
-      .order("isVip", { ascending: false })
+      .order("is_top", { ascending: false })
+      .order("top_at", { ascending: false })
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -65,12 +77,16 @@ function MyJobs() {
     setProcessingId(null);
   };
 
-  const handlePromote = async (jobId, currentVip) => {
+  const handlePromote = async (jobId, currentTop) => {
     setProcessingId(jobId);
+
+    const payload = currentTop
+      ? { is_top: false, top_at: null }
+      : { is_top: true, top_at: new Date().toISOString() };
 
     const { error } = await supabase
       .from("jobs")
-      .update({ isVip: !currentVip })
+      .update(payload)
       .eq("id", jobId);
 
     if (error) {
@@ -80,18 +96,28 @@ function MyJobs() {
       setJobs((prev) =>
         prev
           .map((job) =>
-            job.id === jobId ? { ...job, isVip: !currentVip } : job,
+            job.id === jobId
+              ? { ...job, is_top: payload.is_top, top_at: payload.top_at }
+              : job,
           )
           .sort((a, b) => {
-            if (a.isVip === b.isVip) {
-              return new Date(b.created_at) - new Date(a.created_at);
+            const aTop = a.is_top ? 1 : 0;
+            const bTop = b.is_top ? 1 : 0;
+
+            if (aTop !== bTop) return bTop - aTop;
+
+            if (aTop === 1 && bTop === 1) {
+              const aTopAt = a.top_at ? new Date(a.top_at).getTime() : 0;
+              const bTopAt = b.top_at ? new Date(b.top_at).getTime() : 0;
+              if (aTopAt !== bTopAt) return bTopAt - aTopAt;
             }
-            return a.isVip ? -1 : 1;
+
+            return new Date(b.created_at) - new Date(a.created_at);
           }),
       );
 
       showToast(
-        !currentVip ? "Вакансію піднято в топ" : "Вакансію прибрано з топу",
+        !currentTop ? "Вакансію піднято в топ" : "Вакансію прибрано з топу",
         "success",
         2500,
       );
@@ -100,11 +126,49 @@ function MyJobs() {
     setProcessingId(null);
   };
 
+  const topCount = useMemo(
+    () => jobs.filter((job) => job.is_top).length,
+    [jobs],
+  );
+
+  const totalViews = useMemo(
+    () => jobs.reduce((sum, job) => sum + (job.views || 0), 0),
+    [jobs],
+  );
+
+  const formatDate = (dateString) => {
+    if (!dateString) return "Без дати";
+
+    const date = new Date(dateString);
+    const now = new Date();
+
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const itemDate = new Date(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate(),
+    );
+
+    const diffDays = Math.floor((today - itemDate) / (1000 * 60 * 60 * 24));
+
+    if (diffDays === 0) return "Сьогодні";
+    if (diffDays === 1) return "Вчора";
+
+    return date.toLocaleDateString("uk-UA", {
+      day: "numeric",
+      month: "long",
+    });
+  };
+
   if (!user) {
     return (
       <div className="my-jobs-page">
-        <div className="my-jobs-empty">
-          <h2>Спочатку увійдіть в акаунт</h2>
+        <div className="my-jobs-container">
+          <div className="my-jobs-empty">
+            <Briefcase size={42} />
+            <h2>Спочатку увійдіть в акаунт</h2>
+            <p>Щоб переглядати свої вакансії</p>
+          </div>
         </div>
       </div>
     );
@@ -121,7 +185,24 @@ function MyJobs() {
         <div className="my-jobs-header">
           <div>
             <h1>Мої вакансії</h1>
-            <p>Тут ви можете видаляти свої вакансії та піднімати їх в топ</p>
+            <p>
+              Тут ви можете керувати своїми вакансіями: піднімати їх в топ,
+              переглядати статистику та видаляти непотрібні.
+            </p>
+          </div>
+
+          <div className="my-jobs-summary">
+            <div className="my-summary-pill">
+              <Briefcase size={15} />
+              Всього: <strong>{jobs.length}</strong>
+            </div>
+            <div className="my-summary-pill">
+              <Sparkles size={15} />В топі: <strong>{topCount}</strong>
+            </div>
+            <div className="my-summary-pill">
+              <Eye size={15} />
+              Переглядів: <strong>{totalViews}</strong>
+            </div>
           </div>
         </div>
 
@@ -136,39 +217,61 @@ function MyJobs() {
         ) : (
           <div className="my-jobs-list">
             {jobs.map((job) => (
-              <div key={job.id} className="my-job-card">
+              <div
+                key={job.id}
+                className={`my-job-card ${job.is_top ? "my-job-card--top" : ""}`}
+              >
                 <div
                   className="my-job-main"
                   onClick={() => navigate(`/job/${job.id}`)}
                 >
                   <div className="my-job-top">
                     <h3>{job.title}</h3>
-                    {job.isVip && <span className="my-job-badge">В ТОП</span>}
+
+                    {job.is_top && (
+                      <span className="my-job-badge">
+                        <ChevronUp size={13} />В ТОП
+                      </span>
+                    )}
                   </div>
 
                   <div className="my-job-sub">
                     <span>{job.company || "Роботодавець"}</span>
-                    <span>•</span>
+                    <span className="my-job-sub-separator">•</span>
                     <span>{job.city || "Не вказано"}</span>
                   </div>
 
                   <div className="my-job-meta">
-                    <span>
+                    <span className="my-job-meta-pill">
                       <Eye size={14} />
                       {job.views || 0} переглядів
                     </span>
-                    <span>{job.salary || "Без зарплати"}</span>
+
+                    <span className="my-job-meta-pill">
+                      <Calendar size={14} />
+                      {formatDate(job.created_at)}
+                    </span>
+
+                    <span className="my-job-meta-pill">
+                      <MapPin size={14} />
+                      {job.city || "Без міста"}
+                    </span>
+
+                    <span className="my-job-meta-pill my-job-meta-pill--salary">
+                      <BadgeDollarSign size={14} />
+                      {job.salary || "Без зарплати"}
+                    </span>
                   </div>
                 </div>
 
                 <div className="my-job-actions">
                   <button
-                    className="my-job-btn promote"
+                    className={`my-job-btn promote ${job.is_top ? "active" : ""}`}
                     disabled={processingId === job.id}
-                    onClick={() => handlePromote(job.id, job.isVip)}
+                    onClick={() => handlePromote(job.id, job.is_top)}
                   >
-                    <Award size={16} />
-                    {job.isVip ? "Прибрати з топу" : "В топ"}
+                    <ChevronUp size={16} />
+                    {job.is_top ? "Прибрати з топу" : "Підняти в топ"}
                   </button>
 
                   <button
@@ -185,6 +288,7 @@ function MyJobs() {
           </div>
         )}
       </div>
+      <ScrollToTop />
     </div>
   );
 }
