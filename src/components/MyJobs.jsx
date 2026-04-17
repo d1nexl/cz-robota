@@ -118,7 +118,7 @@ function MyJobs() {
           }),
       );
 
-      refreshJobs(); // ← ДОДАТИ ЦЕ - оновлює JobsContext для головної сторінки
+      window.dispatchEvent(new CustomEvent("refresh-jobs"));
 
       if (!currentTop) {
         showToast(

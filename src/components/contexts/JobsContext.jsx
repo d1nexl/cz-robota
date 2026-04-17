@@ -93,6 +93,19 @@ export function JobsProvider({ children }) {
     }
   }, []);
 
+  useEffect(() => {
+    const handleRefreshJobs = () => {
+      console.log("🔄 Global refresh jobs event received");
+      fetchJobs();
+    };
+
+    window.addEventListener("refresh-jobs", handleRefreshJobs);
+
+    return () => {
+      window.removeEventListener("refresh-jobs", handleRefreshJobs);
+    };
+  }, [fetchJobs]);
+
   const addJob = async (jobData) => {
     console.log("🔵 addJob received industry:", jobData.industry);
 

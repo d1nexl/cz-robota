@@ -52,7 +52,7 @@ import {
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../ToastContainer";
 import { supabase } from "../../lib/supabase";
-import { useJobs } from "../components/contexts/JobsContext";
+import { useJobs } from "../contexts/JobsContext";
 import "./AdminPanel.css";
 
 // Компонент статистичної картки
@@ -2027,7 +2027,7 @@ function AdminPanel() {
 
       showToast("Вакансія додана в ТОП 🔥", "success");
       fetchJobsAndResumes(); // оновлює адмінку
-      refreshJobs(); // ← ДОДАТИ ЦЕ - оновлює JobsContext для головної сторінки
+      window.dispatchEvent(new CustomEvent("refresh-jobs"));
     } catch (error) {
       console.error(error);
       showToast("Помилка додавання в ТОП", "error");
@@ -2050,7 +2050,7 @@ function AdminPanel() {
 
       showToast("Вакансія знята з ТОПу ❌", "success");
       fetchJobsAndResumes(); // оновлює адмінку
-      refreshJobs(); // ← ДОДАТИ ЦЕ - оновлює JobsContext для головної сторінки
+      window.dispatchEvent(new CustomEvent("refresh-jobs"));
     } catch (error) {
       console.error(error);
       showToast("Помилка зняття з ТОПу", "error");
