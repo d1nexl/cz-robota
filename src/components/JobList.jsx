@@ -14,6 +14,8 @@ import { useAuth } from "../components/contexts/AuthContext";
 import "./JobList.css";
 import ScrollToTop from "./ScrollToTop";
 
+const TOP_DURATION = 3 * 24 * 60 * 60 * 1000;
+
 function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
   const { getUserRole } = useAuth();
   const { jobs } = useJobs();
@@ -384,13 +386,23 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
     const sorted = [...filteredJobs];
 
     sorted.sort((a, b) => {
-      const aTop = a?.is_top ? 1 : 0;
-      const bTop = b?.is_top ? 1 : 0;
+      const now = Date.now();
 
+      const aTopValid =
+        a?.top_at && now - new Date(a.top_at).getTime() < TOP_DURATION;
+
+      const bTopValid =
+        b?.top_at && now - new Date(b.top_at).getTime() < TOP_DURATION;
+
+      const aTop = aTopValid ? 1 : 0;
+      const bTop = bTopValid ? 1 : 0;
+
+      // 🔝 TOP вище
       if (aTop !== bTop) {
         return bTop - aTop;
       }
 
+      // 🔝 серед TOP — новіші вище
       if (aTop === 1 && bTop === 1) {
         const aTopAt = a?.top_at ? new Date(a.top_at).getTime() : 0;
         const bTopAt = b?.top_at ? new Date(b.top_at).getTime() : 0;
@@ -400,13 +412,16 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
         }
       }
 
+      // 💰 сортування по зарплаті
       if (sort === "salary") {
         const getNumber = (str) => parseInt(str?.replace(/[^0-9]/g, "")) || 0;
         return getNumber(b?.salary) - getNumber(a?.salary);
       }
 
+      // 🆕 стандарт — новіші
       const aCreated = a?.created_at ? new Date(a.created_at).getTime() : 0;
       const bCreated = b?.created_at ? new Date(b.created_at).getTime() : 0;
+
       return bCreated - aCreated;
     });
 

@@ -32,6 +32,8 @@ import {
   Users,
   ThumbsUp,
   Lock,
+  ChevronUp,
+  Flame,
 } from "lucide-react";
 import { useSavedJobs } from "../components/contexts/SavedJobsContext";
 import { useToast } from "./ToastContainer";
@@ -42,6 +44,7 @@ import { supabase } from "../lib/supabase";
 import "./JobDetail.css";
 import { getVisitorId } from "../utils/visitorId";
 import JobCard from "./JobCard";
+import { getJobTags } from "../components/utils/getJobTags";
 
 function JobDetail({ onLoginClick }) {
   const { id } = useParams();
@@ -468,33 +471,7 @@ function JobDetail({ onLoginClick }) {
     return "";
   };
 
-  const detailPriorityTags = [
-    job?.housing === "provide" && { label: "Житло", color: "green" },
-    job?.medical_insurance === true && {
-      label: "Медстраховка",
-      color: "green",
-    },
-    job?.advances === true && { label: "Є аванси", color: "amber" },
-    job?.gender_audience === "male" && { label: "Для чоловіків", color: null },
-    job?.gender_audience === "female" && { label: "Для жінок", color: null },
-    job?.gender_audience === "all" && { label: "Для всіх", color: null },
-  ].filter(Boolean);
-
-  const detailTags = [
-    ...detailPriorityTags,
-    ...(job?.tags || []).map((tag) =>
-      typeof tag === "object"
-        ? { label: tag.label, color: tag.color || null }
-        : { label: tag, color: null },
-    ),
-  ].filter(
-    (tag, index, arr) =>
-      arr.findIndex(
-        (item) =>
-          (item.label || "").trim().toLowerCase() ===
-          (tag.label || "").trim().toLowerCase(),
-      ) === index,
-  );
+  const detailTags = getJobTags(job);
 
   const formatDate = (dateString) => {
     if (!dateString) return null;
@@ -581,31 +558,48 @@ function JobDetail({ onLoginClick }) {
                 </span>
               </div>
 
-              <div className="detail-meta-grid">
-                <div className="detail-meta-item">
-                  <MapPin size={16} />
-                  <span>{job.city}</span>
-                </div>
-                <div className="detail-meta-item">
-                  <Briefcase size={16} />
-                  <span>{job.schedule}</span>
-                </div>
-                <div className="detail-meta-item detail-meta-item--date-views">
-                  <Calendar size={14} />
-                  <span
-                    className={
-                      formatJobDate(job.created_at) === "Сьогодні"
-                        ? "date-today"
-                        : formatJobDate(job.created_at) === "Вчора"
-                          ? "date-yesterday"
-                          : ""
-                    }
-                  >
-                    {formatJobDate(job.created_at)}
-                  </span>
+              <div className="detail-meta-row">
+                <div className="detail-meta-grid">
+                  <div className="detail-meta-item">
+                    <MapPin size={16} />
+                    <span>{job.city}</span>
+                  </div>
 
-                  <Eye size={14} />
-                  <span>{job.views ?? 0}</span>
+                  <div className="detail-meta-item">
+                    <Briefcase size={16} />
+                    <span>{job.schedule}</span>
+                  </div>
+
+                  <div className="detail-meta-item detail-meta-item--date-views">
+                    <Calendar size={14} />
+                    <span
+                      className={
+                        formatJobDate(job.created_at) === "Сьогодні"
+                          ? "date-today"
+                          : formatJobDate(job.created_at) === "Вчора"
+                            ? "date-yesterday"
+                            : ""
+                      }
+                    >
+                      {formatJobDate(job.created_at)}
+                    </span>
+                    <Eye size={14} />
+                    <span>{job.views ?? 0}</span>
+                  </div>
+
+                  {job.is_top && (
+                    <div className="detail-meta-item detail-meta-item--top-badge">
+                      <ChevronUp size={14} />
+                      <span>TOP</span>
+                    </div>
+                  )}
+
+                  {(job.views || 0) >= 350 && (
+                    <div className="detail-meta-item detail-meta-item--hot-badge">
+                      <Flame size={14} />
+                      <span>HOT</span>
+                    </div>
+                  )}
                 </div>
               </div>
 

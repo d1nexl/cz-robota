@@ -1011,10 +1011,36 @@ const MobilePostCard = ({ post, onView, onDelete }) => {
 };
 
 // Компонент таблиці оголошень (адаптивний)
-const PostsTable = ({ jobs, resumes, isLoading, onDelete, onView }) => {
+const PostsTable = ({
+  jobs,
+  resumes,
+  isLoading,
+  onDelete,
+  onView,
+  onAddToTop,
+  onRemoveFromTop,
+}) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
+
+  const TOP_DURATION = 3 * 24 * 60 * 60 * 1000;
+
+  const getTopRemaining = (top_at) => {
+    if (!top_at) return null;
+
+    const now = Date.now();
+    const end = new Date(top_at).getTime() + TOP_DURATION;
+    const diff = end - now;
+
+    if (diff <= 0) return "❌ TOP закінчився";
+
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+
+    if (days > 0) return `🔥 ${days} дн. в ТОПі`;
+    return `🔥 ${hours} год. в ТОПі`;
+  };
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth <= 768);
@@ -1137,6 +1163,13 @@ const PostsTable = ({ jobs, resumes, isLoading, onDelete, onView }) => {
                       >
                         {post.title}
                       </button>
+
+                      {/* 🔥 TOP статус */}
+                      {post.type === "job" && post.top_at && (
+                        <div className="admin-top-status">
+                          {getTopRemaining(post.top_at)}
+                        </div>
+                      )}
                     </td>
                     <td>{post.company || post.name || "—"}</td>
                     <td>
@@ -1168,6 +1201,26 @@ const PostsTable = ({ jobs, resumes, isLoading, onDelete, onView }) => {
                         >
                           <Eye size={16} />
                         </button>
+
+                        {post.type === "job" &&
+                          (post.top_at ? (
+                            <button
+                              className="action-btn warning"
+                              onClick={() => onRemoveFromTop(post.id)}
+                              title="Зняти з ТОПу"
+                            >
+                              ❌
+                            </button>
+                          ) : (
+                            <button
+                              className="action-btn success"
+                              onClick={() => onAddToTop(post.id)}
+                              title="Додати в ТОП"
+                            >
+                              🔥
+                            </button>
+                          ))}
+
                         <button
                           className="action-btn danger"
                           onClick={() => onDelete(post.id, post.type)}
@@ -1954,6 +2007,46 @@ function AdminPanel() {
     }
   };
 
+  const addToTop = async (jobId) => {
+    try {
+      const now = new Date().toISOString();
+
+      const { error } = await supabase
+        .from("jobs")
+        .update({ top_at: now })
+        .eq("id", jobId);
+
+      if (error) throw error;
+
+      await logAdminAction("Додано в ТОП", "job", jobId);
+
+      showToast("Вакансія додана в ТОП 🔥", "success");
+      fetchJobsAndResumes();
+    } catch (error) {
+      console.error(error);
+      showToast("Помилка додавання в ТОП", "error");
+    }
+  };
+
+  const removeFromTop = async (jobId) => {
+    try {
+      const { error } = await supabase
+        .from("jobs")
+        .update({ top_at: null })
+        .eq("id", jobId);
+
+      if (error) throw error;
+
+      await logAdminAction("Знято з ТОПу", "job", jobId);
+
+      showToast("Вакансія знята з ТОПу ❌", "success");
+      fetchJobsAndResumes();
+    } catch (error) {
+      console.error(error);
+      showToast("Помилка зняття з ТОПу", "error");
+    }
+  };
+
   // Support functions
   const fetchSupportTickets = async () => {
     setIsLoadingTickets(true);
@@ -2669,6 +2762,8 @@ function AdminPanel() {
               isLoading={isLoadingPosts}
               onDelete={deletePost}
               onView={handleViewPost}
+              onAddToTop={addToTop}
+              onRemoveFromTop={removeFromTop}
             />
           </div>
         )}

@@ -21,6 +21,8 @@ import {
   ChevronRight,
   Send,
   Lock,
+  Flame,
+  Crown,
 } from "lucide-react";
 import "./JobCard.css";
 
@@ -31,6 +33,9 @@ function JobCard({ job, onLoginClick }) {
   const { user } = useAuth();
   const saved = isSaved(job.id);
   const [showContacts, setShowContacts] = useState(false);
+
+  const isTopJob = job.is_top === true;
+  const isHotJob = (job.views || 0) >= 350;
 
   const handleCardClick = (e) => {
     if (
@@ -190,7 +195,10 @@ function JobCard({ job, onLoginClick }) {
 
   return (
     <div
-      className={`job-card ${job.isVip ? "job-card--vip" : ""}`}
+      className={`job-card 
+    ${job.isVip ? "job-card--vip" : ""} 
+    ${job.is_top ? "job-card--top" : ""} 
+    ${(job.views || 0) >= 350 ? "job-card--hot" : ""}`}
       onClick={handleCardClick}
       style={{ cursor: "pointer" }}
     >
@@ -201,6 +209,22 @@ function JobCard({ job, onLoginClick }) {
           <div className="job-title-row">
             <h2 className="job-title">{job.title}</h2>
           </div>
+
+          {(isTopJob || isHotJob) && (
+            <div className="job-status-badges">
+              {isTopJob && (
+                <span className="job-status-badge job-status-badge--top">
+                  В ТОПІ
+                </span>
+              )}
+
+              {isHotJob && (
+                <span className="job-status-badge job-status-badge--hot">
+                  🔥 Гаряча
+                </span>
+              )}
+            </div>
+          )}
 
           <div className="job-company-info">
             <Building2 size={14} />

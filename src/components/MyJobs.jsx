@@ -116,11 +116,15 @@ function MyJobs() {
           }),
       );
 
-      showToast(
-        !currentTop ? "Вакансію піднято в топ" : "Вакансію прибрано з топу",
-        "success",
-        2500,
-      );
+      if (!currentTop) {
+        showToast(
+          "🚀 Вакансія в ТОП на 3 дні. Більше переглядів гарантовано",
+          "success",
+          4500,
+        );
+      } else {
+        showToast("Вакансію прибрано з топу", "success", 2500);
+      }
     }
 
     setProcessingId(null);
@@ -271,7 +275,7 @@ function MyJobs() {
                     onClick={() => handlePromote(job.id, job.is_top)}
                   >
                     <ChevronUp size={16} />
-                    {job.is_top ? "Прибрати з топу" : "Підняти в топ"}
+                    {job.is_top ? "Прибрати з топу" : "🔥 Підняти в топ"}
                   </button>
 
                   <button

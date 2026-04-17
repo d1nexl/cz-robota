@@ -1006,6 +1006,168 @@
   color: var(--green-dark);
 }
 
+.detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.detail-tag {
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #f1f5f9;
+  color: #334155;
+}
+
+/* кольори */
+.tag--green {
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+}
+
+.tag--amber {
+  background: rgba(245, 158, 11, 0.12);
+  color: #d97706;
+}
+
+.detail-meta-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* TOP badge сучасний стиль */
+.detail-meta-item--top-badge {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  border: none;
+  color: white;
+  font-weight: 800;
+  gap: 6px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+  animation: topBadgeGlow 2s ease-in-out infinite;
+}
+
+.detail-meta-item--top-badge::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+  animation: topBadgeShine 3s ease-in-out infinite;
+}
+
+.detail-meta-item--top-badge svg {
+  color: white;
+  animation: topBadgeBounce 1s ease-in-out infinite;
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.5));
+}
+
+.detail-meta-item--top-badge span {
+  position: relative;
+  z-index: 1;
+  letter-spacing: 0.5px;
+}
+
+/* HOT badge сучасний стиль */
+.detail-meta-item--hot-badge {
+  background: linear-gradient(135deg, #f97316 0%, #ef4444 100%);
+  border: none;
+  color: white;
+  font-weight: 800;
+  gap: 6px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3);
+  animation: hotBadgePulse 1.5s ease-in-out infinite;
+}
+
+.detail-meta-item--hot-badge::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+  animation: hotBadgeShine 2s ease-in-out infinite;
+}
+
+.detail-meta-item--hot-badge svg {
+  color: white;
+  animation: hotBadgeFire 0.8s ease-in-out infinite;
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.5));
+}
+
+.detail-meta-item--hot-badge span {
+  position: relative;
+  z-index: 1;
+  letter-spacing: 0.5px;
+}
+
+@keyframes hotBadgePulse {
+  0%, 100% {
+    box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3);
+  }
+  50% {
+    box-shadow: 0 4px 20px rgba(249, 115, 22, 0.6);
+  }
+}
+
+@keyframes hotBadgeShine {
+  0% {
+    left: -100%;
+  }
+  20%, 100% {
+    left: 100%;
+  }
+}
+
+@keyframes hotBadgeFire {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+  }
+  25% {
+    transform: scale(1.1) rotate(-3deg);
+  }
+  75% {
+    transform: scale(1.05) rotate(3deg);
+  }
+}
+
+@keyframes topBadgeGlow {
+  0%, 100% {
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+  }
+  50% {
+    box-shadow: 0 4px 20px rgba(16, 185, 129, 0.6);
+  }
+}
+
+@keyframes topBadgeShine {
+  0% {
+    left: -100%;
+  }
+  20%, 100% {
+    left: 100%;
+  }
+}
+
+@keyframes topBadgeBounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
 /* Responsive */
 @media (max-width: 900px) {
   .detail-grid {
@@ -1037,11 +1199,52 @@
   .detail-cover-image {
     height: 260px;
   }
+
+  /* Обмеження ширини контейнера на планшетах */  .job-detail-container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 1rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .job-detail-container {
+    max-width: 100%;
+    padding: 0 0.75rem;
+  }
+  
+  .detail-meta-grid {
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+  }
+  
+  .detail-meta-item {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+
+  /* TOP та HOT бейджі на мобільних */
+  .detail-meta-item--top-badge,
+  .detail-meta-item--hot-badge {
+    padding: 7px 12px;
+  }
+  
+  .detail-meta-item--top-badge svg,
+  .detail-meta-item--hot-badge svg {
+    width: 12px;
+    height: 12px;
+  }
 }
 
 @media (max-width: 600px) {
- .job-detail-page {
-    padding: 5.3rem 0.75rem 1.25rem;
+  .job-detail-page {
+    padding: 5.3rem 0.5rem 1.25rem;
+  }
+
+  .job-detail-container {
+    max-width: 100%;
+    padding: 0 0.5rem;
   }
 
   .detail-card {
@@ -1068,7 +1271,7 @@
     height: 40px;
   }
 
-   .detail-company-row {
+  .detail-company-row {
     font-size: 14px;
     margin-bottom: 1rem;
     flex-wrap: wrap;
@@ -1086,8 +1289,21 @@
   }
   
   .detail-meta-item {
-    font-size: 12px;
-    padding: 7px 10px;
+    font-size: 11px;
+    padding: 6px 10px;
+  }
+
+  /* TOP та HOT бейджі - менший розмір */
+  .detail-meta-item--top-badge,
+  .detail-meta-item--hot-badge {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+  
+  .detail-meta-item--top-badge svg,
+  .detail-meta-item--hot-badge svg {
+    width: 11px;
+    height: 11px;
   }
   
   .detail-salary-value {
@@ -1116,7 +1332,7 @@
     border-radius: 16px;
   }
 
-   .detail-info-row {
+  .detail-info-row {
     font-size: 13px;
   }
 
@@ -1166,11 +1382,14 @@
   }
 
   .detail-header-actions {
-  gap: 8px;
- }
+    gap: 8px;
+  }
 }
+@media (max-width: 480px) {
+  .job-detail-container {
+    padding: 0 0.4rem;
+  }
 
-@media (max-width: 420px) {
   .detail-back-button {
     font-size: 13px;
     margin-bottom: 1rem;
@@ -1198,20 +1417,28 @@
     justify-content: flex-start;
   }
 
+  /* TOP та HOT бейджі на дуже малих екранах */
+  .detail-meta-item--top-badge,
+  .detail-meta-item--hot-badge {
+    width: auto;
+    min-width: 70px;
+    justify-content: center;
+  }
+
   .detail-meta-item--views {
-  width: auto;
-  min-width: 72px;
-  justify-content: center;
-  align-self: flex-start;
-}
+    width: auto;
+    min-width: 72px;
+    justify-content: center;
+    align-self: flex-start;
+  }
 
-.detail-meta-grid {
-  gap: 10px;
-}
+  .detail-meta-grid {
+    gap: 10px;
+  }
 
-.detail-meta-item--views {
-  margin-top: -2px;
-}
+  .detail-meta-item--views {
+    margin-top: -2px;
+  }
 
   .detail-method-buttons {
     gap: 8px;
@@ -1224,8 +1451,58 @@
   }
 
   .detail-meta-item--date-views {
-  width: auto;
-  flex-wrap: nowrap;
-  align-items: center;
+    width: auto;
+    flex-wrap: nowrap;
+    align-items: center;
+  }
 }
+
+@media (max-width: 380px) {
+  .job-detail-container {
+    padding: 0 0.3rem;
+  }
+
+  .detail-title {
+    font-size: 16px;
+  }
+
+  .detail-meta-item {
+    font-size: 10px;
+    padding: 5px 8px;
+  }
+
+  .detail-meta-item--top-badge,
+  .detail-meta-item--hot-badge {
+    padding: 5px 8px;
+    font-size: 10px;
+  }
+
+  .detail-meta-item--top-badge svg,
+  .detail-meta-item--hot-badge svg {
+    width: 10px;
+    height: 10px;
+  }
+
+  .detail-salary-value {
+    font-size: 16px;
+  }
+
+  .detail-salary-card {
+    padding: 8px 15px;
+  }
+
+  .detail-tag {
+    font-size: 9px;
+    padding: 3px 8px;
+  }
+
+  .detail-contact-btn {
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+
+  .detail-respond-btn {
+    padding: 11px;
+    font-size: 13px;
+  }
 }

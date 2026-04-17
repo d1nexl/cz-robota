@@ -573,11 +573,142 @@
   min-width: 10px;
 }
 
+/* ===== SUPER BADGES ===== */
+
+.job-status-badges {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+/* BASE */
+.job-status-badge {
+  position: relative;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: white;
+  z-index: 1;
+}
+
+/* GLOW EFFECT */
+.job-status-badge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  filter: blur(10px);
+  opacity: 0.6;
+  z-index: -1;
+}
+
+/* TOP */
+.job-status-badge--top {
+  background: linear-gradient(135deg, #10b981, #34d399, #10b981);
+  
+  box-shadow:
+    0 6px 18px rgba(16, 185, 129, 0.35),
+    0 0 0 1px rgba(16, 185, 129, 0.2) inset;
+
+  letter-spacing: 0.12em;
+}
+
+/* ✨ shimmer ефект */
+.job-status-badge--top::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+
+  background: linear-gradient(
+    120deg,
+    transparent 30%,
+    rgba(255,255,255,0.4),
+    transparent 70%
+  );
+
+  transform: translateX(-100%);
+  animation: topShimmer 2.5s infinite;
+}
+
+.job-status-badge--top::before {
+  background: linear-gradient(135deg, #10b981, #059669);
+}
+
+/* HOT */
+.job-status-badge--hot {
+  background: linear-gradient(135deg, #f97316, #ef4444);
+  box-shadow: 0 6px 18px rgba(249, 115, 22, 0.4);
+  animation: hotPulse 1.8s infinite;
+}
+
+.job-status-badge--hot::before {
+  background: linear-gradient(135deg, #f97316, #ef4444);
+}
+
+
+/* легка анімація */
+@keyframes hotIconFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes topShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* легкий pulse */
+@keyframes hotIconPulse {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(249,115,22,0.5);
+  }
+  70% {
+    transform: scale(1.1);
+    box-shadow: 0 0 0 8px rgba(249,115,22,0);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* 🔥 ПУЛЬС Анімація */
+@keyframes hotPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.6);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(249, 115, 22, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(249, 115, 22, 0);
+  }
+}
+
+@media (min-width: 1280px) {
+  .job-card {
+    max-width: 100%;
+  }
+}
+
 /* Планшет */
 @media (max-width: 900px) {
-  .job-card {
-    padding: 1rem;
-    border-radius: 18px;
+   .job-card {
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
   }
   
   .job-title {
@@ -713,6 +844,14 @@
 .job-card-info {
   width: 100%;
 }
+}
+
+@media (max-width: 600px) {
+  .job-card {
+    max-width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+  }
 }
 
 @media (max-width: 599px) {
