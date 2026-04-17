@@ -545,6 +545,16 @@ function AppContent() {
         />
 
         <Route
+          path="/gromada"
+          element={
+            <Navigate
+              to="/?campaign=telegram_t_me_gromadacz_https_www_facebook_com_gromadacz_https_www_instagram_com_gromada_cz_gromada_048966"
+              replace
+            />
+          }
+        />
+
+        <Route
           path="/job/:id"
           element={<JobDetail onLoginClick={() => setIsLoginOpen(true)} />}
         />
