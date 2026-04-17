@@ -14,12 +14,14 @@ import {
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../components/contexts/AuthContext";
 import { useToast } from "../components/ToastContainer";
+import { useJobs } from "../components/contexts/JobsContext"; // ← ДОДАТИ
 import "./MyJobs.css";
 import ScrollToTop from "./ScrollToTop";
 
 function MyJobs() {
   const { user } = useAuth();
   const { showToast } = useToast();
+  const { fetchJobs: refreshJobs } = useJobs();
   const navigate = useNavigate();
 
   const [jobs, setJobs] = useState([]);
@@ -115,6 +117,8 @@ function MyJobs() {
             return new Date(b.created_at) - new Date(a.created_at);
           }),
       );
+
+      refreshJobs(); // ← ДОДАТИ ЦЕ - оновлює JobsContext для головної сторінки
 
       if (!currentTop) {
         showToast(

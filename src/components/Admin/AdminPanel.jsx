@@ -52,6 +52,7 @@ import {
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../ToastContainer";
 import { supabase } from "../../lib/supabase";
+import { useJobs } from "../components/contexts/JobsContext";
 import "./AdminPanel.css";
 
 // Компонент статистичної картки
@@ -1611,6 +1612,7 @@ function AdminPanel() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { showToast } = useToast();
+  const { fetchJobs: refreshJobs } = useJobs();
 
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -2014,7 +2016,7 @@ function AdminPanel() {
       const { error } = await supabase
         .from("jobs")
         .update({
-          is_top: true, // ← Додати це!
+          is_top: true,
           top_at: now,
         })
         .eq("id", jobId);
@@ -2024,7 +2026,8 @@ function AdminPanel() {
       await logAdminAction("Додано в ТОП", "job", jobId);
 
       showToast("Вакансія додана в ТОП 🔥", "success");
-      fetchJobsAndResumes();
+      fetchJobsAndResumes(); // оновлює адмінку
+      refreshJobs(); // ← ДОДАТИ ЦЕ - оновлює JobsContext для головної сторінки
     } catch (error) {
       console.error(error);
       showToast("Помилка додавання в ТОП", "error");
@@ -2036,7 +2039,7 @@ function AdminPanel() {
       const { error } = await supabase
         .from("jobs")
         .update({
-          is_top: false, // ← Додати це!
+          is_top: false,
           top_at: null,
         })
         .eq("id", jobId);
@@ -2046,7 +2049,8 @@ function AdminPanel() {
       await logAdminAction("Знято з ТОПу", "job", jobId);
 
       showToast("Вакансія знята з ТОПу ❌", "success");
-      fetchJobsAndResumes();
+      fetchJobsAndResumes(); // оновлює адмінку
+      refreshJobs(); // ← ДОДАТИ ЦЕ - оновлює JobsContext для головної сторінки
     } catch (error) {
       console.error(error);
       showToast("Помилка зняття з ТОПу", "error");
