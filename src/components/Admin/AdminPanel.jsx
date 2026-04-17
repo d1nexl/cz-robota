@@ -2013,7 +2013,10 @@ function AdminPanel() {
 
       const { error } = await supabase
         .from("jobs")
-        .update({ top_at: now })
+        .update({
+          is_top: true, // ← Додати це!
+          top_at: now,
+        })
         .eq("id", jobId);
 
       if (error) throw error;
@@ -2032,7 +2035,10 @@ function AdminPanel() {
     try {
       const { error } = await supabase
         .from("jobs")
-        .update({ top_at: null })
+        .update({
+          is_top: false, // ← Додати це!
+          top_at: null,
+        })
         .eq("id", jobId);
 
       if (error) throw error;
