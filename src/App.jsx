@@ -535,6 +535,16 @@ function AppContent() {
         />
 
         <Route
+          path="/prace"
+          element={
+            <Navigate
+              to="/?campaign=telegram_t_me_praga_chehiya_czech__533548"
+              replace
+            />
+          }
+        />
+
+        <Route
           path="/job/:id"
           element={<JobDetail onLoginClick={() => setIsLoginOpen(true)} />}
         />
