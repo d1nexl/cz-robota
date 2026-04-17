@@ -210,22 +210,6 @@ function JobCard({ job, onLoginClick }) {
             <h2 className="job-title">{job.title}</h2>
           </div>
 
-          {(isTopJob || isHotJob) && (
-            <div className="job-status-badges">
-              {isTopJob && (
-                <span className="job-status-badge job-status-badge--top">
-                  В ТОПІ
-                </span>
-              )}
-
-              {isHotJob && (
-                <span className="job-status-badge job-status-badge--hot">
-                  🔥 Гаряча
-                </span>
-              )}
-            </div>
-          )}
-
           <div className="job-company-info">
             <Building2 size={14} />
             <span className="job-company">{job.company || "Роботодавець"}</span>
@@ -254,17 +238,32 @@ function JobCard({ job, onLoginClick }) {
 
         <div className="job-card-right">
           <div className="job-card-actions-top">
-            <button
-              className={`save-btn ${saved ? "saved" : ""}`}
-              onClick={handleToggleSaved}
-              aria-label={saved ? "Видалити з обраного" : "Додати в обране"}
-            >
+            <button className="save-btn" onClick={handleToggleSaved}>
               <Heart size={18} fill={saved ? "currentColor" : "none"} />
             </button>
 
-            <div className="salary-wrapper">
-              <Briefcase size={14} className="salary-icon" />
-              <span className="job-salary">{job.salary}</span>
+            <div className="job-right-badges">
+              {/* Статусні бейджики */}
+              {(isTopJob || isHotJob) && (
+                <div className="job-status-badges">
+                  {isTopJob && (
+                    <span className="job-status-badge job-status-badge--top">
+                      В ТОПІ
+                    </span>
+                  )}
+                  {isHotJob && (
+                    <span className="job-status-badge job-status-badge--hot">
+                      🔥 Гаряча
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {/* Зарплата */}
+              <div className="salary-wrapper">
+                <Briefcase size={14} className="salary-icon" />
+                <span className="job-salary">{job.salary}</span>
+              </div>
             </div>
           </div>
 

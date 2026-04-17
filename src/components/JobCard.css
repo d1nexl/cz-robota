@@ -575,12 +575,6 @@
 
 /* ===== SUPER BADGES ===== */
 
-.job-status-badges {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-
 /* BASE */
 .job-status-badge {
   position: relative;
@@ -647,6 +641,19 @@
 
 .job-status-badge--hot::before {
   background: linear-gradient(135deg, #f97316, #ef4444);
+}
+
+.job-right-badges {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.job-status-badges {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 0;
 }
 
 
@@ -844,6 +851,19 @@
 .job-card-info {
   width: 100%;
 }
+
+  .job-right-badges {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  
+  .job-status-badges {
+    flex-wrap: wrap;
+  }
+  
+  .salary-wrapper {
+    margin-right: 0;
+  }
 }
 
 @media (max-width: 600px) {
@@ -939,6 +959,20 @@
 .job-card-actions-top {
   gap: 8px;
 }
+
+.job-right-badges {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  
+  .job-status-badges {
+    order: 1;
+  }
+  
+  .salary-wrapper {
+    order: 2;
+  }
 }
 
 /* Супер маленькі */
