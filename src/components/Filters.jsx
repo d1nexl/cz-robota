@@ -1699,22 +1699,47 @@ function Filters({
   onListingTypeChange,
   onFilterChange,
   resetTrigger,
+  currentFilters,
 }) {
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
-  const [selectedCities, setSelectedCities] = useState([]);
-  const [selectedIndustries, setSelectedIndustries] = useState([]);
-  const [selectedLanguages, setSelectedLanguages] = useState([]);
-  const [selectedWorkType, setSelectedWorkType] = useState([]);
-  const [selectedContracts, setSelectedContracts] = useState([]);
-  const [selectedEmployment, setSelectedEmployment] = useState([]);
-  const [selectedExperience, setSelectedExperience] = useState([]);
-  const [selectedHousing, setSelectedHousing] = useState([]);
-  const [remoteWork, setRemoteWork] = useState(null);
+  const [selectedCities, setSelectedCities] = useState(
+    currentFilters?.cities || [],
+  );
+  const [selectedIndustries, setSelectedIndustries] = useState(
+    currentFilters?.industries || [],
+  );
+  const [selectedLanguages, setSelectedLanguages] = useState(
+    currentFilters?.languages || [],
+  );
+  const [selectedWorkType, setSelectedWorkType] = useState(
+    currentFilters?.workType || [],
+  );
+  const [selectedContracts, setSelectedContracts] = useState(
+    currentFilters?.contracts || [],
+  );
+  const [selectedEmployment, setSelectedEmployment] = useState(
+    currentFilters?.employment || [],
+  );
+  const [selectedExperience, setSelectedExperience] = useState(
+    currentFilters?.experience || [],
+  );
+  const [selectedHousing, setSelectedHousing] = useState(
+    currentFilters?.housing || [],
+  );
+  const [remoteWork, setRemoteWork] = useState(currentFilters?.remote ?? null);
 
-  const [selectedInsurance, setSelectedInsurance] = useState([]);
-  const [selectedAdvances, setSelectedAdvances] = useState([]);
-  const [selectedGenderAudience, setSelectedGenderAudience] = useState([]);
-  const [selectedCouples, setSelectedCouples] = useState(null);
+  const [selectedInsurance, setSelectedInsurance] = useState(
+    currentFilters?.insurance || [],
+  );
+  const [selectedAdvances, setSelectedAdvances] = useState(
+    currentFilters?.advances || [],
+  );
+  const [selectedGenderAudience, setSelectedGenderAudience] = useState(
+    currentFilters?.genderAudience || [],
+  );
+  const [selectedCouples, setSelectedCouples] = useState(
+    currentFilters?.couples ?? null,
+  );
 
   const [citiesData, setCitiesData] = useState(
     CITIES_BASE.map((c) => ({ ...c, count: 0 })),
@@ -2089,6 +2114,24 @@ function Filters({
       });
     }
   }, [resetTrigger, onFilterChange]);
+
+  useEffect(() => {
+    if (!currentFilters) return;
+
+    setSelectedCities(currentFilters.cities || []);
+    setSelectedIndustries(currentFilters.industries || []);
+    setSelectedLanguages(currentFilters.languages || []);
+    setSelectedWorkType(currentFilters.workType || []);
+    setSelectedContracts(currentFilters.contracts || []);
+    setSelectedEmployment(currentFilters.employment || []);
+    setSelectedExperience(currentFilters.experience || []);
+    setSelectedHousing(currentFilters.housing || []);
+    setSelectedInsurance(currentFilters.insurance || []);
+    setSelectedAdvances(currentFilters.advances || []);
+    setSelectedGenderAudience(currentFilters.genderAudience || []);
+    setSelectedCouples(currentFilters.couples ?? null);
+    setRemoteWork(currentFilters.remote ?? null);
+  }, [currentFilters]);
 
   const activeFiltersCount =
     selectedCities.length +

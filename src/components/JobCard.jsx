@@ -26,6 +26,36 @@ import {
 } from "lucide-react";
 import "./JobCard.css";
 
+const getIndustryLabel = (industry) => {
+  const industryMap = {
+    sklad: "Склад",
+    budivn: "Будівництво",
+    zavod: "Завод",
+    vyroba: "Виробництво",
+    logistika: "Логістика",
+    hotel: "Готельно-ресторанна справа",
+    restoran: "Ресторан",
+    kuchnya: "Кухня",
+    ofis: "Офіс",
+    admin: "Адміністрація",
+    dopomizhni: "Допоміжні роботи",
+    elektro: "Електрика",
+    auto: "Автомобільна галузь",
+    medytsyna: "Медицина",
+    servis: "Сервіс",
+    retail: "Торгівля",
+    riznorobochi: "Різноробочі",
+    pryb: "Прибирання",
+    kuhnia: "Кухня",
+  };
+
+  if (!industry) return "";
+
+  const key = industry.toLowerCase().trim();
+
+  return industryMap[key] || industry;
+};
+
 function JobCard({ job, onLoginClick }) {
   const navigate = useNavigate();
   const { isSaved, toggleSaved } = useSavedJobs();
@@ -213,6 +243,16 @@ function JobCard({ job, onLoginClick }) {
           <div className="job-company-info">
             <Building2 size={14} />
             <span className="job-company">{job.company || "Роботодавець"}</span>
+
+            {job.industry && (
+              <>
+                <Briefcase size={14} />
+                <span className="job-industry">
+                  {getIndustryLabel(job.industry)}
+                </span>
+              </>
+            )}
+
             <MapPin size={14} />
             <span className="job-location">{job.city}</span>
           </div>

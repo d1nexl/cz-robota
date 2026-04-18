@@ -51,6 +51,36 @@ import ReportModal from "./ReportModal";
 import { Helmet } from "react-helmet-async";
 import ShareModal from "./ShareModal";
 
+const getIndustryLabel = (industry) => {
+  const industryMap = {
+    sklad: "Склад",
+    budivn: "Будівництво",
+    zavod: "Завод",
+    vyroba: "Виробництво",
+    logistika: "Логістика",
+    hotel: "Готельно-ресторанна справа",
+    restoran: "Ресторан",
+    kuchnya: "Кухня",
+    ofis: "Офіс",
+    admin: "Адміністрація",
+    dopomizhni: "Допоміжні роботи",
+    elektro: "Електрика",
+    auto: "Автомобільна галузь",
+    medytsyna: "Медицина",
+    servis: "Сервіс",
+    retail: "Торгівля",
+    riznorobochi: "Різноробочі",
+    pryb: "Прибирання",
+    kuhnia: "Кухня",
+  };
+
+  if (!industry) return "";
+
+  const key = industry.toLowerCase().trim();
+
+  return industryMap[key] || industry;
+};
+
 function JobDetail({ onLoginClick }) {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -717,8 +747,15 @@ function JobDetail({ onLoginClick }) {
                       <span>{job.city}</span>
                     </div>
 
+                    {job.industry && (
+                      <div className="detail-meta-item">
+                        <Briefcase size={16} />
+                        <span>{getIndustryLabel(job.industry)}</span>
+                      </div>
+                    )}
+
                     <div className="detail-meta-item">
-                      <Briefcase size={16} />
+                      <Clock size={16} />
                       <span>{job.schedule}</span>
                     </div>
 

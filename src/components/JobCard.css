@@ -159,6 +159,11 @@
   color: var(--text-primary);
 }
 
+.job-industry {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
 .job-company-info svg {
   color: var(--text-muted);
   flex-shrink: 0;

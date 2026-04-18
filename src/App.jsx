@@ -38,6 +38,7 @@ import CampaignTracker from "./components/CampaignTracker";
 import TelegramSubscribePopup from "./components/TelegramSubscribePopup";
 import { HelmetProvider } from "react-helmet-async";
 import SEOText from "./components/SEOText";
+import MyApplications from "./components/MyApplications";
 import "./App.css";
 
 // Компонент завантаження
@@ -525,6 +526,7 @@ function AppContent() {
                   onListingTypeChange={setListingType}
                   onFilterChange={handleFilterChange}
                   resetTrigger={resetTrigger}
+                  currentFilters={filters}
                 />
                 {listingType === "vacancy" ? (
                   <JobList
@@ -616,7 +618,8 @@ function AppContent() {
           }
         />
 
-        <Route path="/my-applications" element={<EmployerApplications />} />
+        <Route path="/applications/inbox" element={<EmployerApplications />} />
+        <Route path="/applications/my" element={<MyApplications />} />
         <Route path="/my-jobs" element={<MyJobs />} />
         <Route path="/admin" element={<AdminPanel />} />
       </Routes>

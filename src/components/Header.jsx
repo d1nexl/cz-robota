@@ -15,6 +15,8 @@ import {
   Edit,
   Send,
   Briefcase,
+  MessageCircle,
+  Inbox,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useNavigate } from "react-router-dom";
@@ -203,9 +205,16 @@ function Header({
     setIsMobileMenuOpen(false);
   };
 
+  const handleEmployerApplications = () => {
+    setActiveLink("applications-inbox");
+    navigate("/applications/inbox");
+    setIsProfileMenuOpen(false);
+    setIsMobileMenuOpen(false);
+  };
+
   const handleMyApplications = () => {
-    setActiveLink("applications");
-    navigate("/my-applications");
+    setActiveLink("applications-my");
+    navigate("/applications/my");
     setIsProfileMenuOpen(false);
     setIsMobileMenuOpen(false);
   };
@@ -377,11 +386,35 @@ function Header({
 
                     <button
                       className="desktop-profile-menu-item"
+                      onClick={handleSaved}
+                    >
+                      <Heart size={16} />
+                      <span>Обране</span>
+                    </button>
+
+                    <div className="desktop-profile-divider"></div>
+
+                    <div className="desktop-profile-section-title">Робота</div>
+
+                    <button
+                      className="desktop-profile-menu-item"
                       onClick={handleMyJobs}
                     >
                       <Briefcase size={16} />
                       <span>Мої вакансії</span>
                     </button>
+
+                    <button
+                      className="desktop-profile-menu-item"
+                      onClick={handleAddPost}
+                    >
+                      <PlusCircle size={16} />
+                      <span>Дати оголошення</span>
+                    </button>
+
+                    <div className="desktop-profile-divider"></div>
+
+                    <div className="desktop-profile-section-title">Відгуки</div>
 
                     <button
                       className="desktop-profile-menu-item"
@@ -393,21 +426,15 @@ function Header({
 
                     <button
                       className="desktop-profile-menu-item"
-                      onClick={handleSaved}
+                      onClick={handleEmployerApplications}
                     >
-                      <Heart size={16} />
-                      <span>Обране</span>
+                      <Inbox size={16} />
+                      <span>Відгуки на вакансії</span>
                     </button>
 
-                    <div className="desktop-profile-section-title">Дії</div>
+                    <div className="desktop-profile-divider"></div>
 
-                    <button
-                      className="desktop-profile-menu-item"
-                      onClick={handleAddPost}
-                    >
-                      <PlusCircle size={16} />
-                      <span>Дати оголошення</span>
-                    </button>
+                    <div className="desktop-profile-section-title">Інше</div>
 
                     <button
                       className="desktop-profile-menu-item primary"
@@ -416,8 +443,6 @@ function Header({
                       <Edit size={16} />
                       <span>Редагувати профіль</span>
                     </button>
-
-                    <div className="desktop-profile-section-title">Інше</div>
 
                     {isAdmin && (
                       <button
@@ -433,7 +458,7 @@ function Header({
                       className="desktop-profile-menu-item"
                       onClick={handleSupport}
                     >
-                      <MessageSquare size={16} />
+                      <MessageCircle size={16} />
                       <span>Техпідтримка</span>
                     </button>
 
@@ -549,14 +574,6 @@ function Header({
                 <span>Вакансії</span>
               </button>
 
-              <button
-                className={`mobile-nav-link ${activeLink === "add" ? "active" : ""}`}
-                onClick={handleAddPost}
-              >
-                <PlusCircle size={20} />
-                <span>Дати оголошення</span>
-              </button>
-
               {user && (
                 <button
                   className={`mobile-nav-link ${activeLink === "saved" ? "active" : ""}`}
@@ -569,51 +586,77 @@ function Header({
             </div>
 
             {user && (
-              <div className="mobile-menu-section">
-                <div className="mobile-menu-section-title">Акаунт</div>
+              <>
+                <div className="mobile-menu-section">
+                  <div className="mobile-menu-section-title">Робота</div>
 
-                <button
-                  className={`mobile-nav-link ${activeLink === "profile" ? "active" : ""}`}
-                  onClick={handleProfile}
-                >
-                  <UserCheck size={20} />
-                  <span>Мій профіль</span>
-                </button>
-
-                <button
-                  className={`mobile-nav-link ${activeLink === "my-jobs" ? "active" : ""}`}
-                  onClick={handleMyJobs}
-                >
-                  <Briefcase size={20} />
-                  <span>Мої вакансії</span>
-                </button>
-
-                <button
-                  className={`mobile-nav-link ${activeLink === "applications" ? "active" : ""}`}
-                  onClick={handleMyApplications}
-                >
-                  <MessageSquare size={20} />
-                  <span>Мої відгуки</span>
-                </button>
-
-                <button
-                  className={`mobile-nav-link ${activeLink === "settings" ? "active" : ""}`}
-                  onClick={handleSettings}
-                >
-                  <Edit size={20} />
-                  <span>Редагувати профіль</span>
-                </button>
-
-                {isAdmin && (
                   <button
-                    className={`mobile-nav-link ${activeLink === "admin" ? "active" : ""}`}
-                    onClick={handleAdmin}
+                    className={`mobile-nav-link ${activeLink === "add" ? "active" : ""}`}
+                    onClick={handleAddPost}
                   >
-                    <Shield size={20} />
-                    <span>Адмін панель</span>
+                    <PlusCircle size={20} />
+                    <span>Дати оголошення</span>
                   </button>
-                )}
-              </div>
+
+                  <button
+                    className={`mobile-nav-link ${activeLink === "my-jobs" ? "active" : ""}`}
+                    onClick={handleMyJobs}
+                  >
+                    <Briefcase size={20} />
+                    <span>Мої вакансії</span>
+                  </button>
+                </div>
+
+                <div className="mobile-menu-section">
+                  <div className="mobile-menu-section-title">Відгуки</div>
+
+                  <button
+                    className={`mobile-nav-link ${activeLink === "applications-my" ? "active" : ""}`}
+                    onClick={handleMyApplications}
+                  >
+                    <MessageSquare size={20} />
+                    <span>Мої відгуки</span>
+                  </button>
+
+                  <button
+                    className={`mobile-nav-link ${activeLink === "applications-inbox" ? "active" : ""}`}
+                    onClick={handleEmployerApplications}
+                  >
+                    <Inbox size={20} />
+                    <span>Відгуки на вакансії</span>
+                  </button>
+                </div>
+
+                <div className="mobile-menu-section">
+                  <div className="mobile-menu-section-title">Акаунт</div>
+
+                  <button
+                    className={`mobile-nav-link ${activeLink === "profile" ? "active" : ""}`}
+                    onClick={handleProfile}
+                  >
+                    <UserCheck size={20} />
+                    <span>Мій профіль</span>
+                  </button>
+
+                  <button
+                    className={`mobile-nav-link ${activeLink === "settings" ? "active" : ""}`}
+                    onClick={handleSettings}
+                  >
+                    <Edit size={20} />
+                    <span>Редагувати профіль</span>
+                  </button>
+
+                  {isAdmin && (
+                    <button
+                      className={`mobile-nav-link ${activeLink === "admin" ? "active" : ""}`}
+                      onClick={handleAdmin}
+                    >
+                      <Shield size={20} />
+                      <span>Адмін панель</span>
+                    </button>
+                  )}
+                </div>
+              </>
             )}
 
             <div className="mobile-menu-section">
