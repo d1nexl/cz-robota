@@ -41,6 +41,8 @@ function Header({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState(null);
+  const [myApplicationsCount, setMyApplicationsCount] = useState(0);
+  const [employerApplicationsCount, setEmployerApplicationsCount] = useState(0);
   const [activeLink, setActiveLink] = useState(
     currentPage === "home"
       ? "vacancies"
@@ -79,6 +81,54 @@ function Header({
     } else {
       setAvatarUrl(null);
     }
+  }, [user?.id]);
+
+  useEffect(() => {
+    const fetchApplicationCounts = async () => {
+      if (!user?.id) {
+        setMyApplicationsCount(0);
+        setEmployerApplicationsCount(0);
+        return;
+      }
+
+      try {
+        const [
+          { count: myCount, error: myError },
+          { count: employerCount, error: employerError },
+        ] = await Promise.all([
+          supabase
+            .from("job_applications")
+            .select("*", { count: "exact", head: true })
+            .eq("applicant_id", user.id)
+            .eq("status", "pending"),
+
+          supabase
+            .from("job_applications")
+            .select("*", { count: "exact", head: true })
+            .eq("employer_id", user.id)
+            .eq("status", "pending"),
+        ]);
+
+        if (myError) {
+          console.error("Error fetching my applications count:", myError);
+        } else {
+          setMyApplicationsCount(myCount || 0);
+        }
+
+        if (employerError) {
+          console.error(
+            "Error fetching employer applications count:",
+            employerError,
+          );
+        } else {
+          setEmployerApplicationsCount(employerCount || 0);
+        }
+      } catch (error) {
+        console.error("Error fetching application counts:", error);
+      }
+    };
+
+    fetchApplicationCounts();
   }, [user?.id]);
 
   useEffect(() => {
@@ -422,6 +472,11 @@ function Header({
                     >
                       <MessageSquare size={16} />
                       <span>Мої відгуки</span>
+                      {myApplicationsCount > 0 && (
+                        <span className="menu-count-badge">
+                          {myApplicationsCount}
+                        </span>
+                      )}
                     </button>
 
                     <button
@@ -430,6 +485,11 @@ function Header({
                     >
                       <Inbox size={16} />
                       <span>Відгуки на вакансії</span>
+                      {employerApplicationsCount > 0 && (
+                        <span className="menu-count-badge">
+                          {employerApplicationsCount}
+                        </span>
+                      )}
                     </button>
 
                     <div className="desktop-profile-divider"></div>
@@ -616,6 +676,11 @@ function Header({
                   >
                     <MessageSquare size={20} />
                     <span>Мої відгуки</span>
+                    {myApplicationsCount > 0 && (
+                      <span className="menu-count-badge mobile">
+                        {myApplicationsCount}
+                      </span>
+                    )}
                   </button>
 
                   <button
@@ -624,6 +689,11 @@ function Header({
                   >
                     <Inbox size={20} />
                     <span>Відгуки на вакансії</span>
+                    {employerApplicationsCount > 0 && (
+                      <span className="menu-count-badge mobile">
+                        {employerApplicationsCount}
+                      </span>
+                    )}
                   </button>
                 </div>
 

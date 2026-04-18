@@ -872,6 +872,37 @@
   }
 }
 
+.menu-count-badge {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--green), var(--green-dark));
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(29, 158, 117, 0.2);
+  flex-shrink: 0;
+}
+
+.menu-count-badge.mobile {
+  min-width: 22px;
+  height: 22px;
+  font-size: 11px;
+}
+
+.mobile-nav-link {
+  justify-content: flex-start;
+}
+
+.mobile-nav-link span {
+  min-width: 0;
+}
+
 /* ===== АДАПТИВ ===== */
 
 /* Десктоп (більше 768px) */
