@@ -39,7 +39,7 @@ function NotificationBell({ user }) {
     fetchNotifications();
 
     const channel = supabase
-      .channel("notifications-channel")
+      .channel(`notifications-${user.id}`)
       .on(
         "postgres_changes",
         {
@@ -49,8 +49,15 @@ function NotificationBell({ user }) {
           filter: `user_id=eq.${user.id}`,
         },
         (payload) => {
-          setNotifications((prev) => [payload.new, ...prev]);
-          setUnreadCount((prev) => prev + 1);
+          console.log("📩 Realtime INSERT notification:", payload.new);
+
+          setNotifications((prev) => {
+            const exists = prev.some((n) => n.id === payload.new.id);
+            const next = exists ? prev : [payload.new, ...prev];
+            setUnreadCount(next.filter((n) => !n.is_read).length);
+            return next;
+          });
+
           showBrowserNotification(payload.new.title, payload.new.message);
         },
       )
@@ -63,17 +70,34 @@ function NotificationBell({ user }) {
           filter: `user_id=eq.${user.id}`,
         },
         (payload) => {
-          setNotifications((prev) =>
-            prev.map((n) => (n.id === payload.new.id ? payload.new : n)),
-          );
-          updateUnreadCount();
+          console.log("♻️ Realtime UPDATE notification:", payload.new);
+
+          setNotifications((prev) => {
+            const next = prev.map((n) =>
+              n.id === payload.new.id ? payload.new : n,
+            );
+            setUnreadCount(next.filter((n) => !n.is_read).length);
+            return next;
+          });
         },
       )
-      .subscribe();
+      .subscribe((status) => {
+        console.log("🔌 Notifications channel status:", status);
+      });
 
     return () => {
       supabase.removeChannel(channel);
     };
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+
+    const interval = setInterval(() => {
+      fetchNotifications();
+    }, 15000); // кожні 15 сек
+
+    return () => clearInterval(interval);
   }, [user?.id]);
 
   useEffect(() => {
@@ -88,9 +112,10 @@ function NotificationBell({ user }) {
   }, [user]);
 
   const fetchNotifications = async () => {
+    if (!user?.id) return;
+
     console.log("🔄 Fetching notifications for user:", user?.id);
-    console.log("📱 Is mobile:", isMobile);
-    setIsLoading(true);
+
     try {
       const { data, error } = await supabase
         .from("notifications")
@@ -100,9 +125,10 @@ function NotificationBell({ user }) {
         .limit(50);
 
       if (error) throw error;
-      console.log("✅ Notifications fetched:", data?.length);
-      setNotifications(data || []);
-      updateUnreadCount(data);
+
+      const next = data || [];
+      setNotifications(next);
+      setUnreadCount(next.filter((n) => !n.is_read).length);
     } catch (error) {
       console.error("❌ Error fetching notifications:", error);
     } finally {
@@ -124,12 +150,13 @@ function NotificationBell({ user }) {
 
       if (error) throw error;
 
-      setNotifications((prev) =>
-        prev.map((n) =>
+      setNotifications((prev) => {
+        const next = prev.map((n) =>
           n.id === notificationId ? { ...n, is_read: true } : n,
-        ),
-      );
-      setUnreadCount((prev) => Math.max(0, prev - 1));
+        );
+        setUnreadCount(next.filter((n) => !n.is_read).length);
+        return next;
+      });
     } catch (error) {
       console.error("Error marking as read:", error);
     }
