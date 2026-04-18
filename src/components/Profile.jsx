@@ -42,6 +42,7 @@ import {
 import { useAuth } from "../components/contexts/AuthContext";
 import { useToast } from "./ToastContainer";
 import { supabase } from "../lib/supabase";
+import ShareModal from "./ShareModal";
 import "./Profile.css";
 
 function getInitials(name) {
@@ -166,6 +167,7 @@ function Profile({ onNavigate, onAddPostClick, onSettingsClick, profileData }) {
   const [showEditBio, setShowEditBio] = useState(false);
   const [tempBio, setTempBio] = useState("");
   const [showEditSkills, setShowEditSkills] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [tempSkills, setTempSkills] = useState([]);
   const [newSkill, setNewSkill] = useState("");
   const [activeTab, setActiveTab] = useState("about");
@@ -803,6 +805,9 @@ function Profile({ onNavigate, onAddPostClick, onSettingsClick, profileData }) {
   const isAdmin = profile.isAdmin || profile.role === "admin";
   const isEmployer = profile.role === "employer";
 
+  const profileUrl = `${window.location.origin}/profile/${profile.id}`;
+  const profileShareTitle = `Профіль ${profile.name} на Robota-CZ`;
+
   const profileRoleLabel = isEmployer ? "Роботодавець" : "Шукач роботи";
   const profileRoleIcon = isEmployer ? (
     <Building2 size={14} />
@@ -832,16 +837,27 @@ function Profile({ onNavigate, onAddPostClick, onSettingsClick, profileData }) {
       <div className="profile-container">
         {/* Hero Section */}
         <div className="profile-hero profile-hero-minimal">
-          {isOwnProfile && (
+          <div className="profile-hero-top-actions">
+            {isOwnProfile && (
+              <button
+                className="profile-hero-settings-btn"
+                onClick={() => onSettingsClick?.()}
+                aria-label="Налаштування профілю"
+                title="Налаштування профілю"
+              >
+                <Settings size={18} />
+              </button>
+            )}
+
             <button
-              className="profile-hero-settings-btn"
-              onClick={() => onSettingsClick?.()}
-              aria-label="Налаштування профілю"
-              title="Налаштування профілю"
+              className="profile-hero-share-btn"
+              onClick={() => setShareOpen(true)}
+              aria-label="Поділитися профілем"
+              title="Поділитися профілем"
             >
-              <Settings size={18} />
+              <Share2 size={18} />
             </button>
-          )}
+          </div>
 
           <div className="profile-hero-bg">
             <div className="profile-hero-bg-gradient" />
@@ -953,8 +969,8 @@ function Profile({ onNavigate, onAddPostClick, onSettingsClick, profileData }) {
                   )}
                 </div>
 
-                {isOwnProfile && (
-                  <div className="profile-actions-row profile-actions-row-minimal profile-actions-row-desktop-hidden">
+                <div className="profile-actions-row profile-actions-row-minimal profile-actions-row-desktop-hidden">
+                  {isOwnProfile && (
                     <button
                       className="profile-action-btn primary"
                       onClick={() => onSettingsClick?.()}
@@ -962,8 +978,16 @@ function Profile({ onNavigate, onAddPostClick, onSettingsClick, profileData }) {
                       <Edit2 size={16} />
                       Редагувати профіль
                     </button>
-                  </div>
-                )}
+                  )}
+
+                  <button
+                    className="profile-action-btn secondary"
+                    onClick={() => setShareOpen(true)}
+                  >
+                    <Share2 size={16} />
+                    Поділитися профілем
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -1627,6 +1651,14 @@ function Profile({ onNavigate, onAddPostClick, onSettingsClick, profileData }) {
           </div>
         </div>
       )}
+      <ShareModal
+        isOpen={shareOpen}
+        onClose={() => setShareOpen(false)}
+        title={profileShareTitle}
+        description="Поділись профілем або скопіюй посилання"
+        modalTitle="Поділитися профілем"
+        url={profileUrl}
+      />
     </div>
   );
 }

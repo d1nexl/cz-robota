@@ -9,7 +9,7 @@ import {
 import { FiCheck, FiCopy, FiShare2, FiX } from "react-icons/fi";
 import "./ShareModal.css";
 
-export default function ShareModal({ isOpen, onClose, title, url }) {
+function ShareModal({ isOpen, onClose, title, url, modalTitle, description }) {
   const [copied, setCopied] = useState(false);
   const [nativeSupported, setNativeSupported] = useState(false);
 
@@ -125,10 +125,8 @@ export default function ShareModal({ isOpen, onClose, title, url }) {
           </div>
 
           <div className="modern-share-header-text">
-            <h3>Поділитися вакансією</h3>
-            <p>
-              Надішли вакансію в особисті повідомлення або скопіюй посилання
-            </p>
+            <h3>{modalTitle || "Поділитися"}</h3>
+            <p>{description || "Надішли посилання або скопіюй його"}</p>
           </div>
 
           <button
@@ -142,7 +140,7 @@ export default function ShareModal({ isOpen, onClose, title, url }) {
         <div className="share-modal-body modern-share-body">
           <div className="modern-job-preview">
             <div className="modern-job-preview-badge">Посилання</div>
-            <div className="modern-job-preview-title">{safeTitle}</div>
+            <div className="modern-job-preview-title">{title}</div>
             <div className="modern-job-preview-url">{safeUrl}</div>
           </div>
 
@@ -198,3 +196,5 @@ export default function ShareModal({ isOpen, onClose, title, url }) {
     </div>
   );
 }
+
+export default ShareModal;

@@ -1174,6 +1174,8 @@ function JobDetail({ onLoginClick }) {
           isOpen={isShareModalOpen}
           onClose={() => setIsShareModalOpen(false)}
           title={job?.title}
+          description="Поділись вакансією або скопіюй посилання"
+          modalTitle="Поділитися вакансією"
           url={
             job?.id
               ? `https://robota-cz.cz/job/${job.id}`
