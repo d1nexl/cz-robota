@@ -160,19 +160,25 @@ function NotificationBell({ user }) {
 
     setIsOpen(false);
 
-    if (user?.role === "job_seeker") {
+    // Для шукача:
+    // - зміна статусу відгуку
+    // - відповідь роботодавця
+    // ведуть у "Мої відгуки"
+    if (
+      notification.type === "status_change" ||
+      notification.type === "employer_reply"
+    ) {
+      navigate("/applications/my");
       return;
     }
 
-    if (user?.role === "employer") {
-      if (notification.type === "application") {
-        navigate("/my-applications");
-      } else if (notification.type === "status_change") {
-        navigate("/saved");
-      } else if (notification.related_id) {
-        navigate(`/application/${notification.related_id}`);
-      }
+    // Для роботодавця новий відгук веде у "Відгуки на вакансії"
+    if (notification.type === "application") {
+      navigate("/applications/inbox");
+      return;
     }
+
+    // Якщо захочеш інші типи — можна додати нижче
   };
 
   const showBrowserNotification = (title, message) => {
@@ -232,18 +238,32 @@ function NotificationBell({ user }) {
   }, [isMobile, isOpen]);
 
   const getNotificationIcon = (type, metadata) => {
-    if (type === "application")
+    if (type === "application") {
       return <Bell size={14} className="notif-icon application" />;
+    }
+
+    if (type === "employer_reply") {
+      return <MessageSquare size={14} className="notif-icon viewed" />;
+    }
+
     if (type === "status_change") {
       const status = metadata?.new_status;
-      if (status === "accepted")
+
+      if (status === "accepted") {
         return <CheckCircle size={14} className="notif-icon accepted" />;
-      if (status === "rejected")
+      }
+
+      if (status === "rejected") {
         return <XCircle size={14} className="notif-icon rejected" />;
-      if (status === "viewed")
+      }
+
+      if (status === "viewed") {
         return <Eye size={14} className="notif-icon viewed" />;
+      }
+
       return <Clock size={14} className="notif-icon pending" />;
     }
+
     return <Bell size={14} className="notif-icon system" />;
   };
 
