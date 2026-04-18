@@ -295,6 +295,7 @@ function JobDetail({ onLoginClick }) {
         message: applyForm.message || null,
         status: "pending",
         created_at: new Date().toISOString(),
+        job_contacts: Array.isArray(job.contacts) ? job.contacts : [],
       });
 
       if (error) throw error;

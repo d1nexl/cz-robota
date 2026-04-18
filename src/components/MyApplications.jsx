@@ -10,6 +10,9 @@ import {
   Eye,
   MessageSquare,
   Send,
+  Phone,
+  Mail,
+  MessageCircle,
 } from "lucide-react";
 import { useAuth } from "../components/contexts/AuthContext";
 import { supabase } from "../lib/supabase";
@@ -68,6 +71,64 @@ function MyApplications() {
     };
 
     return statuses[status] || statuses.pending;
+  };
+
+  const getContactIcon = (type) => {
+    switch (type) {
+      case "phone":
+        return <Phone size={14} />;
+      case "whatsapp":
+        return <MessageCircle size={14} />;
+      case "viber":
+        return <MessageSquare size={14} />;
+      case "telegram":
+        return <Send size={14} />;
+      case "email":
+        return <Mail size={14} />;
+      default:
+        return <Phone size={14} />;
+    }
+  };
+
+  const getContactLabel = (type) => {
+    const labels = {
+      phone: "Телефон",
+      whatsapp: "WhatsApp",
+      viber: "Viber",
+      telegram: "Telegram",
+      email: "Email",
+    };
+    return labels[type] || type;
+  };
+
+  const handleContactClick = (contact) => {
+    if (!contact?.value) return;
+
+    let link = "";
+
+    switch (contact.type) {
+      case "phone":
+        link = `tel:${contact.value.replace(/[^0-9+]/g, "")}`;
+        break;
+      case "whatsapp":
+        link = `https://wa.me/${contact.value.replace(/[^0-9]/g, "")}`;
+        break;
+      case "viber":
+        link = `viber://chat?number=${contact.value.replace(/[^0-9]/g, "")}`;
+        break;
+      case "telegram":
+        link = `https://t.me/${contact.value.replace("@", "")}`;
+        break;
+      case "email":
+        link = `mailto:${contact.value}`;
+        break;
+      default:
+        break;
+    }
+
+    if (link) {
+      window.open(link, "_blank");
+    }
   };
 
   const filteredApplications = applications.filter((app) => {
@@ -186,6 +247,26 @@ function MyApplications() {
                       </p>
                     </div>
                   )}
+
+                  {app.employer_reply &&
+                    Array.isArray(app.job_contacts) &&
+                    app.job_contacts.length > 0 && (
+                      <div className="application-contact">
+                        {app.job_contacts.map((contact, index) => (
+                          <button
+                            key={`${contact.type}-${contact.value}-${index}`}
+                            type="button"
+                            className="action-btn view"
+                            onClick={() => handleContactClick(contact)}
+                          >
+                            {getContactIcon(contact.type)}
+                            <span>
+                              {getContactLabel(contact.type)}: {contact.value}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
 
                   {app.replied_at && (
                     <div className="application-date">

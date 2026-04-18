@@ -447,6 +447,20 @@
   color: #059669;
 }
 
+.application-contact .action-btn.view {
+  border: 1px solid #e2e8f0;
+  background: #fff;
+}
+
+.application-contact .action-btn.view:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.application-contact {
+  margin-top: 0.75rem;
+}
+
 /* ===== ANIMATIONS ===== */
 @keyframes fadeInUp {
   from {
