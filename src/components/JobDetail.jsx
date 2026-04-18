@@ -899,16 +899,46 @@ function JobDetail({ onLoginClick }) {
         <div className="detail-similar-section">
           <div className="detail-similar-header">
             <h2>Схожі вакансії</h2>
-            <p>Ще варіанти в цьому ж місті</p>
+            <span>{similarJobs.length} знайдено</span>
           </div>
 
           <div className="detail-similar-list">
-            {similarJobs.map((similarJob) => (
-              <JobCard
-                key={similarJob.id}
-                job={similarJob}
-                onLoginClick={onLoginClick}
-              />
+            {similarJobs.map((job) => (
+              <div
+                key={job.id}
+                className="similar-card"
+                onClick={() => navigate(`/job/${job.id}`)}
+              >
+                <div className="similar-title">{job.title}</div>
+
+                <div className="similar-company">
+                  {job.company} • {job.city}
+                </div>
+
+                <div className="similar-meta">
+                  {job.work_type && (
+                    <span className="similar-badge">
+                      {job.work_type === "direct"
+                        ? "Прямий роботодавець"
+                        : job.work_type === "agency"
+                          ? "Через агентство"
+                          : job.work_type}
+                    </span>
+                  )}
+                  {job.schedule && (
+                    <span className="similar-badge">{job.schedule}</span>
+                  )}
+                </div>
+
+                {job.salary && (
+                  <div className="similar-salary">{job.salary}</div>
+                )}
+
+                <div className="similar-footer">
+                  <span>{job.views || 0}</span>
+                  <span className="similar-view-btn">Дивитись</span>
+                </div>
+              </div>
             ))}
           </div>
         </div>
