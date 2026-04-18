@@ -36,6 +36,8 @@ import { ResumesProvider } from "../src/components/contexts/ResumesContext";
 import { ToastProvider, useToast } from "./components/ToastContainer";
 import CampaignTracker from "./components/CampaignTracker";
 import TelegramSubscribePopup from "./components/TelegramSubscribePopup";
+import { HelmetProvider } from "react-helmet-async";
+import SEOText from "./components/SEOText";
 import "./App.css";
 
 // Компонент завантаження
@@ -138,6 +140,33 @@ async function trackVisitDirect(pathname) {
   } catch (error) {
     console.error("Visit tracking failed:", error);
   }
+}
+
+function AuthCallback() {
+  const navigate = useNavigate();
+  const { showToast } = useToast();
+  const { setIsLoginOpen } = useAuth();
+
+  useEffect(() => {
+    const handleCallback = async () => {
+      const { data, error } = await supabase.auth.getSession();
+      if (error) {
+        showToast("Помилка входу через Google", "error");
+      } else if (data.session) {
+        showToast("Вхід виконано успішно!", "success");
+        setIsLoginOpen(false);
+      }
+      navigate("/");
+    };
+    handleCallback();
+  }, [navigate, showToast, setIsLoginOpen]);
+
+  return (
+    <div className="auth-loading">
+      <div className="auth-loader" />
+      <p>Завершення авторизації...</p>
+    </div>
+  );
 }
 
 // Основний компонент з контентом (рендериться тільки коли isLoading = false)
@@ -513,9 +542,12 @@ function AppContent() {
                   />
                 )}
               </main>
+              <SEOText />
             </>
           }
         />
+
+        <Route path="/auth/callback" element={<AuthCallback />} />
 
         <Route
           path="/tg"
@@ -640,11 +672,13 @@ function AppGate() {
 
 function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <AppGate />
-      </AuthProvider>
-    </BrowserRouter>
+    <HelmetProvider>
+      <BrowserRouter>
+        <AuthProvider>
+          <AppGate />
+        </AuthProvider>
+      </BrowserRouter>
+    </HelmetProvider>
   );
 }
 

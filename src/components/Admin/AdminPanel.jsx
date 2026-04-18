@@ -1247,6 +1247,19 @@ const ActivityChart = ({ data }) => {
   const days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"];
   const maxValue = Math.max(...data, 1);
 
+  // Отримуємо назви днів для останніх 7 днів
+  const getLast7Days = () => {
+    const result = [];
+    for (let i = 6; i >= 0; i--) {
+      const date = new Date();
+      date.setDate(date.getDate() - i);
+      result.push(days[date.getDay() === 0 ? 6 : date.getDay() - 1]);
+    }
+    return result;
+  };
+
+  const dayLabels = getLast7Days();
+
   return (
     <div className="chart-container">
       <div className="chart-header">
@@ -1254,15 +1267,15 @@ const ActivityChart = ({ data }) => {
         <span className="chart-period">Останні 7 днів</span>
       </div>
       <div className="bar-chart">
-        {days.map((day, i) => {
-          const height = Math.max(24, (data[i] / maxValue) * 120);
+        {data.map((value, i) => {
+          const height = Math.max(24, (value / maxValue) * 120);
           return (
-            <div key={day} className="bar-item">
+            <div key={i} className="bar-item">
               <div className="bar" style={{ height: `${height}px` }}>
-                <div className="bar-tooltip">{data[i]} дій</div>
+                <div className="bar-tooltip">{value} відвідувань</div>
               </div>
-              <span className="bar-label">{day}</span>
-              <span className="bar-value">{data[i]}</span>
+              <span className="bar-label">{dayLabels[i]}</span>
+              <span className="bar-value">{value}</span>
             </div>
           );
         })}
@@ -1614,6 +1627,9 @@ function AdminPanel() {
   const { showToast } = useToast();
   const { fetchJobs: refreshJobs } = useJobs();
 
+  const [reports, setReports] = useState([]);
+  const [isLoadingReports, setIsLoadingReports] = useState(false);
+
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("dashboard");
@@ -1693,6 +1709,7 @@ function AdminPanel() {
           fetchLogs();
           fetchSettings();
           fetchSupportTickets();
+          fetchReports();
           const links = await fetchCampaignLinks();
           await fetchCampaignStats(links);
         }
@@ -1757,11 +1774,15 @@ function AdminPanel() {
       ]);
 
       if (uniqueVisitorsResult.error) {
-        throw uniqueVisitorsResult.error;
+        console.error(
+          "uniqueVisitorsResult error:",
+          uniqueVisitorsResult.error,
+        );
       }
 
       const uniqueVisitors = Number(uniqueVisitorsResult.data || 0);
 
+      // ✅ ВИПРАВЛЕНА ЛОГІКА ДЛЯ weeklyData
       const weekly = [];
       for (let i = 6; i >= 0; i--) {
         const date = new Date();
@@ -1779,6 +1800,13 @@ function AdminPanel() {
 
         weekly.push(visitsDay || 0);
       }
+
+      console.log("📊 Статистика завантажена:", {
+        users: usersCount.count,
+        jobs: jobsCount.count,
+        resumes: resumesCount.count,
+        weekly: weekly,
+      });
 
       setStats({
         users: usersCount.count || 0,
@@ -2088,6 +2116,173 @@ function AdminPanel() {
     }
   };
 
+  const fetchReports = async () => {
+    setIsLoadingReports(true);
+    try {
+      const { data, error } = await supabase
+        .from("reports")
+        .select(
+          `
+        *,
+        reporter:reporter_id(name, email, avatar_url),
+        reviewed_by_admin:reviewed_by(name)
+      `,
+        )
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      setReports(data || []);
+    } catch (error) {
+      console.error("Error fetching reports:", error);
+      showToast("Помилка завантаження скарг", "error");
+    } finally {
+      setIsLoadingReports(false);
+    }
+  };
+
+  // Оновлення статусу скарги
+  const updateReportStatus = async (reportId, newStatus) => {
+    try {
+      const { error } = await supabase
+        .from("reports")
+        .update({
+          status: newStatus,
+          reviewed_at: new Date().toISOString(),
+          reviewed_by: user.id,
+        })
+        .eq("id", reportId);
+
+      if (error) throw error;
+
+      await logAdminAction(
+        `Оновлено статус скарги на "${newStatus}"`,
+        "report",
+        reportId,
+        { status: newStatus },
+      );
+
+      // ✅ Оновлюємо локальний стан
+      setReports((prev) =>
+        prev.map((r) =>
+          r.id === reportId
+            ? {
+                ...r,
+                status: newStatus,
+                reviewed_at: new Date().toISOString(),
+                reviewed_by: user.id,
+              }
+            : r,
+        ),
+      );
+
+      showToast(
+        `Статус скарги змінено на ${getStatusText(newStatus)}`,
+        "success",
+      );
+    } catch (error) {
+      console.error("Error updating report status:", error);
+      showToast("Помилка оновлення статусу", "error");
+    }
+  };
+
+  // Видалення скарги
+  const deleteReport = async (reportId) => {
+    console.log("🗑️ Видалення скарги з ID:", reportId);
+
+    if (!confirm("Ви впевнені, що хочете видалити цю скаргу?")) return;
+
+    try {
+      const { error } = await supabase
+        .from("reports")
+        .delete()
+        .eq("id", reportId);
+
+      if (error) throw error;
+
+      console.log("✅ Скарга видалена з БД");
+
+      await logAdminAction("Видалення скарги", "report", reportId);
+
+      // ✅ ОНОВЛЮЄМО СПИСОК З БД
+      await fetchReports();
+
+      showToast("Скаргу видалено", "success");
+    } catch (error) {
+      console.error("Error deleting report:", error);
+      showToast("Помилка видалення скарги: " + error.message, "error");
+    }
+  };
+
+  // Видалення цільового контенту (вакансії/резюме/користувача) за скаргою
+  const deleteTargetByReport = async (report) => {
+    const targetType = report.target_type;
+    const targetId = report.target_id;
+
+    let confirmMessage = "";
+    if (targetType === "job") confirmMessage = "Видалити цю вакансію?";
+    else if (targetType === "resume") confirmMessage = "Видалити це резюме?";
+    else confirmMessage = "Видалити цього користувача?";
+
+    if (!confirm(confirmMessage)) return;
+
+    try {
+      let table = "";
+      if (targetType === "job") table = "jobs";
+      else if (targetType === "resume") table = "resumes";
+      else if (targetType === "user") table = "profiles";
+
+      if (table) {
+        const { error } = await supabase
+          .from(table)
+          .delete()
+          .eq("id", targetId);
+        if (error) throw error;
+
+        await logAdminAction(
+          `Видалено ${targetType} за скаргою`,
+          targetType,
+          targetId,
+          { report_id: report.id },
+        );
+
+        // Оновлюємо статус скарги на approved
+        await updateReportStatus(report.id, "approved");
+
+        showToast(
+          `${targetType === "job" ? "Вакансію" : targetType === "resume" ? "Резюме" : "Користувача"} видалено`,
+          "success",
+        );
+
+        // Оновлюємо статистику
+        fetchStats();
+        fetchJobsAndResumes();
+        fetchUsers();
+
+        // ✅ Оновлюємо список скарг
+        fetchReports();
+      }
+    } catch (error) {
+      console.error("Error deleting target:", error);
+      showToast("Помилка видалення", "error");
+    }
+  };
+
+  // Отримання кольору статусу
+  const getStatusColor = (status) => {
+    switch (status) {
+      case "pending":
+        return { bg: "#fef3c7", color: "#d97706" };
+      case "reviewed":
+        return { bg: "#e0f2fe", color: "#0284c7" };
+      case "dismissed":
+        return { bg: "#fee2e2", color: "#dc2626" };
+      case "approved":
+        return { bg: "#d1fae5", color: "#059669" };
+      default:
+        return { bg: "#f3f4f6", color: "#6b7280" };
+    }
+  };
+
   const fetchTicketDetails = async (ticketId) => {
     try {
       const [ticketRes, repliesRes] = await Promise.all([
@@ -2201,14 +2396,14 @@ function AdminPanel() {
 
   const getStatusText = (status) => {
     switch (status) {
-      case "open":
-        return "Відкрито";
-      case "in_progress":
-        return "В роботі";
-      case "resolved":
-        return "Вирішено";
-      case "closed":
-        return "Закрито";
+      case "pending":
+        return "Очікує";
+      case "reviewed":
+        return "Переглянуто";
+      case "dismissed":
+        return "Відхилено";
+      case "approved":
+        return "Підтверджено";
       default:
         return status;
     }
@@ -2488,6 +2683,341 @@ function AdminPanel() {
     );
   }
 
+  // Компонент таблиці скарг
+  const ReportsTable = ({
+    reports,
+    isLoading,
+    onUpdateStatus,
+    onDeleteReport,
+    onDeleteTarget,
+    onViewTarget,
+  }) => {
+    const [searchTerm, setSearchTerm] = useState("");
+    const [statusFilter, setStatusFilter] = useState("all");
+    const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
+
+    useEffect(() => {
+      const handleResize = () => setIsMobile(window.innerWidth <= 768);
+      window.addEventListener("resize", handleResize);
+      return () => window.removeEventListener("resize", handleResize);
+    }, []);
+
+    const filteredReports = useMemo(() => {
+      return reports.filter((report) => {
+        const matchesSearch =
+          report.target_title
+            ?.toLowerCase()
+            .includes(searchTerm.toLowerCase()) ||
+          report.reason?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          report.reporter?.name
+            ?.toLowerCase()
+            .includes(searchTerm.toLowerCase());
+
+        const matchesStatus =
+          statusFilter === "all" || report.status === statusFilter;
+
+        return matchesSearch && matchesStatus;
+      });
+    }, [reports, searchTerm, statusFilter]);
+
+    if (isLoading) {
+      return (
+        <div className="table-loading">
+          <div className="spinner" />
+          <p>Завантаження скарг...</p>
+        </div>
+      );
+    }
+
+    return (
+      <div className="data-table-container">
+        <div className="table-toolbar">
+          <div className="search-wrapper">
+            <Search size={18} />
+            <input
+              type="text"
+              placeholder="Пошук за назвою, причиною або користувачем..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <div className="filter-wrapper">
+            <Filter size={18} />
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              <option value="all">Всі статуси</option>
+              <option value="pending">Очікує</option>
+              <option value="reviewed">Переглянуто</option>
+              <option value="dismissed">Відхилено</option>
+              <option value="approved">Підтверджено</option>
+            </select>
+          </div>
+        </div>
+
+        {isMobile ? (
+          <div className="mobile-reports-list">
+            {filteredReports.length === 0 ? (
+              <div className="empty-state">
+                <AlertCircle size={40} />
+                <p>Скарг не знайдено</p>
+              </div>
+            ) : (
+              filteredReports.map((report) => (
+                <div key={report.id} className="mobile-report-card">
+                  <div className="mobile-report-header">
+                    <div className="report-target-info">
+                      <span className="report-target-type">
+                        {report.target_type === "job"
+                          ? "📋 Вакансія"
+                          : report.target_type === "resume"
+                            ? "📄 Резюме"
+                            : "👤 Користувач"}
+                      </span>
+                      <button
+                        className="report-target-link"
+                        onClick={() =>
+                          onViewTarget(report.target_type, report.target_id)
+                        }
+                      >
+                        {report.target_title || report.target_id.slice(0, 20)}
+                      </button>
+                    </div>
+                    <div
+                      className="report-status-badge"
+                      style={{
+                        background: getStatusColor(report.status).bg,
+                        color: getStatusColor(report.status).color,
+                      }}
+                    >
+                      {getStatusText(report.status)}
+                    </div>
+                  </div>
+
+                  <div className="mobile-report-reason">
+                    <strong>Причина:</strong> {report.reason}
+                  </div>
+
+                  {report.description && (
+                    <div className="mobile-report-description">
+                      <strong>Коментар:</strong> {report.description}
+                    </div>
+                  )}
+
+                  <div className="mobile-report-meta">
+                    <div className="report-reporter">
+                      👤 {report.reporter?.name || "Користувач"}
+                    </div>
+                    <div className="report-date">
+                      📅{" "}
+                      {new Date(report.created_at).toLocaleDateString("uk-UA")}
+                    </div>
+                  </div>
+
+                  <div className="mobile-report-actions">
+                    {report.status === "pending" && (
+                      <>
+                        <button
+                          className="action-btn success"
+                          onClick={() => onUpdateStatus(report.id, "reviewed")}
+                        >
+                          <CheckCircle size={14} />
+                          Переглянуто
+                        </button>
+                        <button
+                          className="action-btn warning"
+                          onClick={() => onUpdateStatus(report.id, "dismissed")}
+                        >
+                          <X size={14} />
+                          Відхилити
+                        </button>
+                      </>
+                    )}
+                    {(report.status === "reviewed" ||
+                      report.status === "pending") && (
+                      <button
+                        className="action-btn danger"
+                        onClick={() => onDeleteTarget(report)}
+                      >
+                        <Trash2 size={14} />
+                        Видалити контент
+                      </button>
+                    )}
+                    <button
+                      className="action-btn info"
+                      onClick={() => onDeleteReport(report.id)}
+                    >
+                      <Trash2 size={14} />
+                      Видалити скаргу
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        ) : (
+          <div className="table-wrapper">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Тип</th>
+                  <th>Ціль</th>
+                  <th>Причина</th>
+                  <th>Скаржник</th>
+                  <th>Дата</th>
+                  <th>Статус</th>
+                  <th>Дії</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredReports.length === 0 ? (
+                  <tr>
+                    <td colSpan="7" className="empty-state">
+                      <AlertCircle size={40} />
+                      <p>Скарг не знайдено</p>
+                    </td>
+                  </tr>
+                ) : (
+                  filteredReports.map((report) => (
+                    <tr key={report.id}>
+                      <td>
+                        <span className="type-badge">
+                          {report.target_type === "job"
+                            ? "Вакансія"
+                            : report.target_type === "resume"
+                              ? "Резюме"
+                              : "Користувач"}
+                        </span>
+                      </td>
+                      <td>
+                        <button
+                          className="post-link"
+                          onClick={() =>
+                            onViewTarget(report.target_type, report.target_id)
+                          }
+                        >
+                          {report.target_title || report.target_id.slice(0, 20)}
+                          ...
+                        </button>
+                      </td>
+                      <td>
+                        <div className="report-reason-cell">
+                          <strong>{report.reason}</strong>
+                          {report.description && (
+                            <div
+                              className="report-description-hint"
+                              title={report.description}
+                            >
+                              {report.description.length > 50
+                                ? report.description.slice(0, 50) + "..."
+                                : report.description}
+                            </div>
+                          )}
+                        </div>
+                      </td>
+                      <td>
+                        <div className="user-cell">
+                          <div
+                            className="user-avatar-placeholder"
+                            style={{ width: 28, height: 28 }}
+                          >
+                            {report.reporter?.name?.charAt(0) || "?"}
+                          </div>
+                          <span className="user-name">
+                            {report.reporter?.name || "Невідомий"}
+                          </span>
+                        </div>
+                      </td>
+                      <td>
+                        <div className="date-cell">
+                          <Calendar size={14} />
+                          <span>
+                            {new Date(report.created_at).toLocaleDateString(
+                              "uk-UA",
+                            )}
+                          </span>
+                        </div>
+                      </td>
+                      <td>
+                        <span
+                          className="report-status"
+                          style={{
+                            background: getStatusColor(report.status).bg,
+                            color: getStatusColor(report.status).color,
+                            padding: "4px 12px",
+                            borderRadius: "999px",
+                            fontSize: "12px",
+                            fontWeight: 600,
+                          }}
+                        >
+                          {getStatusText(report.status)}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="action-buttons">
+                          {report.status === "pending" && (
+                            <>
+                              <button
+                                className="action-btn success"
+                                onClick={() =>
+                                  updateReportStatus(report.id, "reviewed")
+                                }
+                                title="Позначити переглянутим"
+                              >
+                                <CheckCircle size={16} />
+                                <span className="action-label">
+                                  Переглянуто
+                                </span>
+                              </button>
+                              <button
+                                className="action-btn warning"
+                                onClick={() =>
+                                  updateReportStatus(report.id, "dismissed")
+                                }
+                                title="Відхилити скаргу"
+                              >
+                                <X size={16} />
+                                <span className="action-label">Відхилити</span>
+                              </button>
+                            </>
+                          )}
+                          {(report.status === "reviewed" ||
+                            report.status === "pending") && (
+                            <button
+                              className="action-btn danger"
+                              onClick={() => deleteTargetByReport(report)}
+                              title="Видалити цільовий контент"
+                            >
+                              <Trash2 size={16} />
+                              <span className="action-label">
+                                Видалити контент
+                              </span>
+                            </button>
+                          )}
+                          <button
+                            className="action-btn info"
+                            onClick={() => deleteReport(report.id)}
+                            title="Видалити скаргу"
+                          >
+                            <Trash2 size={16} />
+                            <span className="action-label">
+                              Видалити скаргу
+                            </span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="admin-panel">
       <div className="admin-container">
@@ -2570,6 +3100,18 @@ function AdminPanel() {
                     (t) => t.status === "open" || t.status === "in_progress",
                   ).length
                 }
+              </span>
+            )}
+          </button>
+          <button
+            className={`tab ${activeTab === "reports" ? "active" : ""}`}
+            onClick={() => setActiveTab("reports")}
+          >
+            <AlertCircle size={16} />
+            Скарги
+            {reports.filter((r) => r.status === "pending").length > 0 && (
+              <span className="tab-badge warning">
+                {reports.filter((r) => r.status === "pending").length}
               </span>
             )}
           </button>
@@ -3193,6 +3735,25 @@ function AdminPanel() {
               setCampaignForm={setCampaignForm}
               onCreateCampaign={createCampaignLink}
               isCreatingCampaign={isCreatingCampaign}
+            />
+          </div>
+        )}
+
+        {activeTab === "reports" && (
+          <div className="tab-content">
+            <div className="content-header">
+              <h2>Керування скаргами</h2>
+              <p>
+                Перегляд та обробка скарг на вакансії, резюме та користувачів
+              </p>
+            </div>
+            <ReportsTable
+              reports={reports}
+              isLoading={isLoadingReports}
+              onUpdateStatus={updateReportStatus}
+              onDeleteReport={deleteReport}
+              onDeleteTarget={deleteTargetByReport}
+              onViewTarget={handleViewPost}
             />
           </div>
         )}

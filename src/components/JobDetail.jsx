@@ -34,6 +34,7 @@ import {
   Lock,
   ChevronUp,
   Flame,
+  Flag,
 } from "lucide-react";
 import { useSavedJobs } from "../components/contexts/SavedJobsContext";
 import { useToast } from "./ToastContainer";
@@ -44,7 +45,11 @@ import { supabase } from "../lib/supabase";
 import "./JobDetail.css";
 import { getVisitorId } from "../utils/visitorId";
 import JobCard from "./JobCard";
+import SimilarJobs from "./SimilarJobs";
 import { getJobTags } from "../components/utils/getJobTags";
+import ReportModal from "./ReportModal";
+import { Helmet } from "react-helmet-async";
+import ShareModal from "./ShareModal";
 
 function JobDetail({ onLoginClick }) {
   const { id } = useParams();
@@ -66,6 +71,8 @@ function JobDetail({ onLoginClick }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [applicantProfile, setApplicantProfile] = useState(null);
   const [similarJobs, setSimilarJobs] = useState([]);
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
 
   const incrementViewCount = async (id, type) => {
     try {
@@ -95,7 +102,13 @@ function JobDetail({ onLoginClick }) {
           item_type: type,
         });
 
-      if (insertError) throw insertError;
+      if (insertError) {
+        if (insertError.code === "23505") {
+          console.log("Перегляд уже був записаний раніше");
+          return false;
+        }
+        throw insertError;
+      }
 
       const { error: incrementError } = await supabase.rpc("increment_views", {
         table_name: type,
@@ -141,7 +154,7 @@ function JobDetail({ onLoginClick }) {
         .select("*")
         .neq("id", foundJob.id)
         .eq("city", foundJob.city)
-        .order("isVip", { ascending: false })
+        .order("is_vip", { ascending: false })
         .order("created_at", { ascending: false })
         .limit(4);
 
@@ -484,6 +497,69 @@ function JobDetail({ onLoginClick }) {
     });
   };
 
+  const generateJobSchema = () => {
+    if (!job) return null;
+
+    // Витягуємо числове значення зарплати
+    const salaryNumber = parseInt(job.salary?.replace(/[^0-9]/g, "")) || 0;
+    const isHourly =
+      job.salary?.includes("год") || job.salary?.includes("Kč/год");
+
+    return {
+      "@context": "https://schema.org/",
+      "@type": "JobPosting",
+      title: job.title,
+      description: job.description?.substring(0, 5000) || "",
+      datePosted: job.created_at || new Date().toISOString(),
+      validThrough: new Date(
+        new Date(job.created_at || Date.now()).setMonth(
+          new Date(job.created_at || Date.now()).getMonth() + 3,
+        ),
+      ).toISOString(),
+      employmentType:
+        job.schedule === "Повна зайнятість"
+          ? "FULL_TIME"
+          : job.schedule === "Часткова зайнятість"
+            ? "PART_TIME"
+            : "OTHER",
+      hiringOrganization: {
+        "@type": "Organization",
+        name: job.company || "Роботодавець",
+        sameAs: window.location.origin,
+      },
+      jobLocation: {
+        "@type": "Place",
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: job.city,
+          addressCountry: "CZ",
+        },
+      },
+      baseSalary: {
+        "@type": "MonetaryAmount",
+        currency: "CZK",
+        value: {
+          "@type": "QuantitativeValue",
+          value: salaryNumber,
+          unitText: isHourly ? "HOUR" : "MONTH",
+        },
+      },
+      identifier: {
+        "@type": "PropertyValue",
+        name: "job_id",
+        value: job.id,
+      },
+      skills: job.tags?.join(", ") || "",
+      industry: job.industry || "",
+    };
+  };
+
+  // Генерація мета-опису для SEO
+  const generateMetaDescription = () => {
+    if (!job) return "";
+    return `Вакансія: ${job.title} в ${job.city}. Зарплата: ${job.salary}. ${job.schedule}. Роботодавець: ${job.company || "Прямий роботодавець"}. ${job.experience ? `Досвід: ${getExperienceLabel(job.experience)}. ` : ""}${job.housing === "provide" ? "Надається житло. " : ""}`;
+  };
+
   if (loading) {
     return (
       <div className="detail-loading">
@@ -509,538 +585,603 @@ function JobDetail({ onLoginClick }) {
 
   const saved = isSaved(job.id);
 
+  console.log("JobDetail render");
+  console.log("isShareModalOpen:", isShareModalOpen);
+  console.log("job in JobDetail:", job);
+
   return (
-    <div className="job-detail-page">
-      <div className="job-detail-container">
-        <button className="detail-back-button" onClick={() => navigate("/")}>
-          <ArrowLeft size={18} />
-          <span>Назад до списку</span>
-        </button>
+    <>
+      <Helmet>
+        {/* Базові мета-теги */}
+        <title>
+          {job.title} в {job.city} | Robota-CZ
+        </title>
+        <meta name="description" content={generateMetaDescription()} />
+        <meta
+          name="keywords"
+          content={`робота в Чехії, ${job.city}, ${job.title}, вакансії, працевлаштування, робота для українців, ${job.company || ""}, ${job.schedule || ""}`}
+        />
+        <link rel="canonical" href={`https://robota-cz.cz/job/${job.id}`} />
 
-        <div className="detail-grid">
-          <div className="detail-main">
-            <div className="detail-card">
-              {job.image_url && (
-                <div className="detail-cover-wrap">
-                  <img
-                    src={job.image_url}
-                    alt={job.title || "Фото вакансії"}
-                    className="detail-cover-image"
-                    loading="lazy"
-                  />
-                </div>
-              )}
-              <div className="detail-header">
-                <div className="detail-title-section">
-                  <h1 className="detail-title">{job.title}</h1>
-                  {job.isVip && (
-                    <span className="detail-vip-badge">
-                      <Award size={14} />
-                      VIP
-                    </span>
-                  )}
-                </div>
+        {/* Open Graph для соцмереж (Facebook, LinkedIn) */}
+        <meta
+          property="og:title"
+          content={`${job.title} в ${job.city} | Robota-CZ`}
+        />
+        <meta
+          property="og:description"
+          content={generateMetaDescription().substring(0, 300)}
+        />
+        <meta property="og:type" content="website" />
+        <meta
+          property="og:url"
+          content={`https://robota-cz.cz/job/${job.id}`}
+        />
+        <meta property="og:site_name" content="Robota-CZ" />
+        {job.image_url && <meta property="og:image" content={job.image_url} />}
 
-                <div className="detail-header-actions">
-                  <button
-                    className={`detail-save-btn ${saved ? "saved" : ""}`}
-                    onClick={handleToggleSaved}
-                  >
-                    <Heart size={20} fill={saved ? "currentColor" : "none"} />
-                  </button>
-                </div>
-              </div>
+        {/* Twitter Cards */}
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={`${job.title} в ${job.city}`} />
+        <meta
+          name="twitter:description"
+          content={generateMetaDescription().substring(0, 200)}
+        />
+        {job.image_url && <meta name="twitter:image" content={job.image_url} />}
 
-              <div className="detail-company-row">
-                <Building2 size={16} />
-                <span className="detail-company">
-                  {job.company || "Роботодавець"}
-                </span>
-              </div>
+        {/* Додаткові SEO мета-теги */}
+        <meta name="robots" content="index, follow" />
+        <meta name="language" content="ukrainian" />
+        <meta name="author" content={job.company || "Robota-CZ"} />
 
-              <div className="detail-meta-row">
-                <div className="detail-meta-grid">
-                  <div className="detail-meta-item">
-                    <MapPin size={16} />
-                    <span>{job.city}</span>
+        {/* Schema.org JSON-LD */}
+        <script type="application/ld+json">
+          {JSON.stringify(generateJobSchema())}
+        </script>
+      </Helmet>
+
+      <div className="job-detail-page">
+        <div className="job-detail-container">
+          <button className="detail-back-button" onClick={() => navigate("/")}>
+            <ArrowLeft size={18} />
+            <span>Назад до списку</span>
+          </button>
+
+          <div className="detail-grid">
+            <div className="detail-main">
+              <div className="detail-card">
+                {job.image_url && (
+                  <div className="detail-cover-wrap">
+                    <img
+                      src={job.image_url}
+                      alt={job.title || "Фото вакансії"}
+                      className="detail-cover-image"
+                      loading="lazy"
+                    />
+                  </div>
+                )}
+                <div className="detail-header">
+                  <div className="detail-title-section">
+                    <h1 className="detail-title">{job.title}</h1>
+                    {job.isVip && (
+                      <span className="detail-vip-badge">
+                        <Award size={14} />
+                        VIP
+                      </span>
+                    )}
                   </div>
 
-                  <div className="detail-meta-item">
-                    <Briefcase size={16} />
-                    <span>{job.schedule}</span>
-                  </div>
-
-                  <div className="detail-meta-item detail-meta-item--date-views">
-                    <Calendar size={14} />
-                    <span
-                      className={
-                        formatJobDate(job.created_at) === "Сьогодні"
-                          ? "date-today"
-                          : formatJobDate(job.created_at) === "Вчора"
-                            ? "date-yesterday"
-                            : ""
-                      }
+                  <div className="detail-header-actions">
+                    <button
+                      className={`detail-save-btn ${saved ? "saved" : ""}`}
+                      onClick={handleToggleSaved}
                     >
-                      {formatJobDate(job.created_at)}
-                    </span>
-                    <Eye size={14} />
-                    <span>{job.views ?? 0}</span>
+                      <Heart size={20} fill={saved ? "currentColor" : "none"} />
+                    </button>
+
+                    {/* 🔥 КНОПКА "ПОДІЛИТИСЬ" */}
+                    <button
+                      className="detail-share-btn"
+                      onClick={() => {
+                        console.log("SHARE BUTTON CLICKED");
+                        console.log("job:", job);
+                        setIsShareModalOpen(true);
+                      }}
+                      title="Поділитись вакансією"
+                    >
+                      <Share2 size={18} />
+                    </button>
+
+                    {/* 🔥 КНОПКА "ПОСКАРЖИТИСЬ" */}
+                    <button
+                      className="detail-report-btn"
+                      onClick={() => setIsReportModalOpen(true)}
+                      title="Поскаржитись на вакансію"
+                    >
+                      <Flag size={18} />
+                    </button>
                   </div>
-
-                  {job.is_top && (
-                    <div className="detail-meta-item detail-meta-item--top-badge">
-                      <ChevronUp size={14} />
-                      <span>TOP</span>
-                    </div>
-                  )}
-
-                  {(job.views || 0) >= 350 && (
-                    <div className="detail-meta-item detail-meta-item--hot-badge">
-                      <Flame size={14} />
-                      <span>HOT</span>
-                    </div>
-                  )}
                 </div>
-              </div>
 
-              <div className="detail-salary-card">
-                <DollarSign size={20} />
-                <span className="detail-salary-value">
-                  {getSalaryDisplay()}
-                </span>
-              </div>
-
-              <div className="detail-tags">
-                {detailTags.map((tag, i) => (
-                  <span
-                    key={`${tag.label}-${i}`}
-                    className={`detail-tag ${tag.color ? `tag--${tag.color}` : ""}`}
-                  >
-                    {tag.label}
+                <div className="detail-company-row">
+                  <Building2 size={16} />
+                  <span className="detail-company">
+                    {job.company || "Роботодавець"}
                   </span>
-                ))}
-              </div>
-
-              <div className="detail-info-section">
-                <div className="detail-info-header">
-                  <FileText size={16} />
-                  <h3>Деталі вакансії</h3>
                 </div>
-                <div className="detail-info-grid">
-                  {(job.contractType || job.contract_type) && (
-                    <div className="detail-info-row">
-                      <Shield size={16} />
-                      <span>
-                        Тип контракту:{" "}
-                        <strong>
-                          {getContractLabel(
-                            job.contractType || job.contract_type,
-                          )}
-                        </strong>
-                      </span>
-                    </div>
-                  )}
-                  {(job.workType || job.work_type) && (
-                    <div className="detail-info-row">
-                      <Building2 size={16} />
-                      <span>
-                        Тип роботодавця:{" "}
-                        <strong>
-                          {getWorkTypeLabel(job.workType || job.work_type)}
-                        </strong>
-                      </span>
-                    </div>
-                  )}
-                  {job.experience && (
-                    <div className="detail-info-row">
-                      <GraduationCap size={16} />
-                      <span>
-                        Досвід:{" "}
-                        <strong>{getExperienceLabel(job.experience)}</strong>
-                      </span>
-                    </div>
-                  )}
-                  {job.language && (
-                    <div className="detail-info-row">
-                      <Languages size={16} />
-                      <span>
-                        Мова: <strong>{getLanguageLabel(job.language)}</strong>
-                      </span>
-                    </div>
-                  )}
-                  {job.housing && (
-                    <div className="detail-info-row">
-                      <Home size={16} />
-                      <span>
-                        Житло: <strong>{getHousingLabel(job.housing)}</strong>
-                      </span>
-                    </div>
-                  )}
 
-                  {job.medical_insurance !== null &&
-                    job.medical_insurance !== undefined && (
+                <div className="detail-meta-row">
+                  <div className="detail-meta-grid">
+                    <div className="detail-meta-item">
+                      <MapPin size={16} />
+                      <span>{job.city}</span>
+                    </div>
+
+                    <div className="detail-meta-item">
+                      <Briefcase size={16} />
+                      <span>{job.schedule}</span>
+                    </div>
+
+                    <div className="detail-meta-item detail-meta-item--date-views">
+                      <Calendar size={14} />
+                      <span
+                        className={
+                          formatJobDate(job.created_at) === "Сьогодні"
+                            ? "date-today"
+                            : formatJobDate(job.created_at) === "Вчора"
+                              ? "date-yesterday"
+                              : ""
+                        }
+                      >
+                        {formatJobDate(job.created_at)}
+                      </span>
+                      <Eye size={14} />
+                      <span>{job.views ?? 0}</span>
+                    </div>
+
+                    {job.is_top && (
+                      <div className="detail-meta-item detail-meta-item--top-badge">
+                        <ChevronUp size={14} />
+                        <span>TOP</span>
+                      </div>
+                    )}
+
+                    {(job.views || 0) >= 350 && (
+                      <div className="detail-meta-item detail-meta-item--hot-badge">
+                        <Flame size={14} />
+                        <span>HOT</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="detail-salary-card">
+                  <DollarSign size={20} />
+                  <span className="detail-salary-value">
+                    {getSalaryDisplay()}
+                  </span>
+                </div>
+
+                <div className="detail-tags">
+                  {detailTags.map((tag, i) => (
+                    <span
+                      key={`${tag.label}-${i}`}
+                      className={`detail-tag ${tag.color ? `tag--${tag.color}` : ""}`}
+                    >
+                      {tag.label}
+                    </span>
+                  ))}
+                </div>
+
+                <div className="detail-info-section">
+                  <div className="detail-info-header">
+                    <FileText size={16} />
+                    <h3>Деталі вакансії</h3>
+                  </div>
+                  <div className="detail-info-grid">
+                    {(job.contractType || job.contract_type) && (
                       <div className="detail-info-row">
                         <Shield size={16} />
                         <span>
-                          Медстраховка:{" "}
+                          Тип контракту:{" "}
                           <strong>
-                            {getBooleanLabel(
-                              job.medical_insurance,
-                              "Є",
-                              "Немає",
+                            {getContractLabel(
+                              job.contractType || job.contract_type,
                             )}
                           </strong>
                         </span>
                       </div>
                     )}
-
-                  {job.advances !== null && job.advances !== undefined && (
-                    <div className="detail-info-row">
-                      <DollarSign size={16} />
-                      <span>
-                        Аванси:{" "}
-                        <strong>
-                          {getBooleanLabel(job.advances, "Є", "Немає")}
-                        </strong>
-                      </span>
-                    </div>
-                  )}
-
-                  {job.gender_audience && (
-                    <div className="detail-info-row">
-                      <Users size={16} />
-                      <span>
-                        Для кого:{" "}
-                        <strong>
-                          {getGenderAudienceLabel(job.gender_audience)}
-                        </strong>
-                      </span>
-                    </div>
-                  )}
-
-                  {job.remote && (
-                    <div className="detail-info-row">
-                      <Globe size={16} />
-                      <span>
-                        <strong>Віддалена робота</strong>
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="detail-description">
-                <div className="detail-info-header">
-                  <Info size={16} />
-                  <h3>Опис вакансії</h3>
-                </div>
-                <div className="detail-description-content">
-                  {job.description && job.description.length > 0 ? (
-                    job.description.split("\n").map((line, i) => {
-                      if (
-                        line.startsWith("Обов'язки:") ||
-                        line.startsWith("Вимоги:") ||
-                        line.startsWith("Умови:")
-                      ) {
-                        return (
-                          <strong key={i} className="detail-section-title">
-                            {line}
+                    {(job.workType || job.work_type) && (
+                      <div className="detail-info-row">
+                        <Building2 size={16} />
+                        <span>
+                          Тип роботодавця:{" "}
+                          <strong>
+                            {getWorkTypeLabel(job.workType || job.work_type)}
                           </strong>
-                        );
-                      } else if (line.startsWith("•")) {
-                        return (
-                          <li key={i} className="detail-list-item">
-                            {line}
-                          </li>
-                        );
-                      } else if (line.trim() === "") {
-                        return <br key={i} />;
-                      } else {
-                        return <p key={i}>{line}</p>;
-                      }
-                    })
-                  ) : (
-                    <p className="detail-no-description">Опис відсутній</p>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="detail-sidebar">
-            <div className="detail-card contacts-card">
-              <div className="detail-info-header">
-                <Phone size={16} />
-                <h3>Контакти</h3>
-              </div>
-
-              {!user ? (
-                <div className="contacts-auth-required">
-                  <div className="contacts-auth-icon">
-                    <Lock size={24} />
-                  </div>
-                  <p className="contacts-auth-title">
-                    Контакти доступні тільки зареєстрованим користувачам
-                  </p>
-                  <p className="contacts-auth-text">
-                    Увійдіть в акаунт, щоб побачити телефон та інші контакти
-                    роботодавця
-                  </p>
-
-                  <button
-                    className="contacts-auth-btn"
-                    onClick={() => {
-                      if (onLoginClick) {
-                        onLoginClick(); // Викликаємо пропс, який відкриє модалку
-                      } else {
-                        showToast(
-                          "🔐 Будь ласка, увійдіть в акаунт",
-                          "info",
-                          3000,
-                        );
-                      }
-                    }}
-                  >
-                    Увійти в акаунт
-                  </button>
-                </div>
-              ) : job.contacts && job.contacts.length > 0 ? (
-                <>
-                  <div className="detail-contacts-list">
-                    {job.contacts.map((contact, i) => (
-                      <button
-                        key={i}
-                        className={`detail-contact-btn ${contact.type}`}
-                        onClick={() => handleContactClick(contact)}
-                      >
-                        {getContactIcon(contact.type)}
-                        <span className="job-contact-value">
-                          {contact.value}
                         </span>
-                        <span className="job-contact-label">
-                          ({getContactLabel(contact.type)})
+                      </div>
+                    )}
+                    {job.experience && (
+                      <div className="detail-info-row">
+                        <GraduationCap size={16} />
+                        <span>
+                          Досвід:{" "}
+                          <strong>{getExperienceLabel(job.experience)}</strong>
                         </span>
-                      </button>
-                    ))}
-                  </div>
-                  <button
-                    className="detail-respond-btn"
-                    onClick={() => setShowApplyModal(true)}
-                  >
-                    <Send size={16} />
-                    <span>Відгукнутись</span>
-                  </button>
-                  <p className="detail-contacts-note">
-                    Натисніть на контакт для зв'язку
-                  </p>
-                  <a
-                    href="https://t.me/robotacz_cz"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="detail-telegram-btn"
-                  >
-                    <Send size={16} />
-                    <span>Більше вакансій в Telegram</span>
-                  </a>
-                </>
-              ) : (
-                <p className="detail-no-contacts">Контакти не додані</p>
-              )}
-            </div>
+                      </div>
+                    )}
+                    {job.language && (
+                      <div className="detail-info-row">
+                        <Languages size={16} />
+                        <span>
+                          Мова:{" "}
+                          <strong>{getLanguageLabel(job.language)}</strong>
+                        </span>
+                      </div>
+                    )}
+                    {job.housing && (
+                      <div className="detail-info-row">
+                        <Home size={16} />
+                        <span>
+                          Житло: <strong>{getHousingLabel(job.housing)}</strong>
+                        </span>
+                      </div>
+                    )}
 
-            <div className="detail-card author-card">
-              <div className="detail-info-header">
-                <Users size={16} />
-                <h3>Роботодавець</h3>
+                    {job.medical_insurance !== null &&
+                      job.medical_insurance !== undefined && (
+                        <div className="detail-info-row">
+                          <Shield size={16} />
+                          <span>
+                            Медстраховка:{" "}
+                            <strong>
+                              {getBooleanLabel(
+                                job.medical_insurance,
+                                "Є",
+                                "Немає",
+                              )}
+                            </strong>
+                          </span>
+                        </div>
+                      )}
+
+                    {job.advances !== null && job.advances !== undefined && (
+                      <div className="detail-info-row">
+                        <DollarSign size={16} />
+                        <span>
+                          Аванси:{" "}
+                          <strong>
+                            {getBooleanLabel(job.advances, "Є", "Немає")}
+                          </strong>
+                        </span>
+                      </div>
+                    )}
+
+                    {job.gender_audience && (
+                      <div className="detail-info-row">
+                        <Users size={16} />
+                        <span>
+                          Для кого:{" "}
+                          <strong>
+                            {getGenderAudienceLabel(job.gender_audience)}
+                          </strong>
+                        </span>
+                      </div>
+                    )}
+
+                    {job.remote && (
+                      <div className="detail-info-row">
+                        <Globe size={16} />
+                        <span>
+                          <strong>Віддалена робота</strong>
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="detail-description">
+                  <div className="detail-info-header">
+                    <Info size={16} />
+                    <h3>Опис вакансії</h3>
+                  </div>
+                  <div className="detail-description-content">
+                    {job.description && job.description.length > 0 ? (
+                      job.description.split("\n").map((line, i) => {
+                        if (
+                          line.startsWith("Обов'язки:") ||
+                          line.startsWith("Вимоги:") ||
+                          line.startsWith("Умови:")
+                        ) {
+                          return (
+                            <strong key={i} className="detail-section-title">
+                              {line}
+                            </strong>
+                          );
+                        } else if (line.startsWith("•")) {
+                          return (
+                            <li key={i} className="detail-list-item">
+                              {line}
+                            </li>
+                          );
+                        } else if (line.trim() === "") {
+                          return <br key={i} />;
+                        } else {
+                          return <p key={i}>{line}</p>;
+                        }
+                      })
+                    ) : (
+                      <p className="detail-no-description">Опис відсутній</p>
+                    )}
+                  </div>
+                </div>
               </div>
-              <Link
-                to={`/profile/${employer?.id || job.user_id}`}
-                className="detail-author-link"
-              >
-                <div className="detail-author-avatar">
-                  {employer?.avatar_url ? (
-                    <img src={employer.avatar_url} alt={employer.name} />
-                  ) : (
-                    <span>{employer?.name?.charAt(0) || "?"}</span>
-                  )}
-                </div>
-                <div className="detail-author-info">
-                  <div className="detail-author-name">
-                    {employer?.name || "Користувач"}
-                  </div>
-                  <div className="detail-author-rating">
-                    <Star
-                      size={12}
-                      fill={employer?.rating > 0 ? "#EF9F27" : "none"}
-                      color="#EF9F27"
-                    />
-                    <span>
-                      {employer?.rating > 0
-                        ? employer.rating.toFixed(1)
-                        : "Немає відгуків"}
-                    </span>
-                  </div>
-                  <div className="detail-author-date">
-                    <Calendar size={10} />
-                    <span>
-                      {employer?.joined_date && formatDate(employer.joined_date)
-                        ? `на сайті з ${formatDate(employer.joined_date)}`
-                        : "Новий користувач"}
-                    </span>
-                  </div>
-                </div>
-              </Link>
             </div>
-          </div>
-        </div>
-      </div>
 
-      {similarJobs.length > 0 && (
-        <div className="detail-similar-section">
-          <div className="detail-similar-header">
-            <h2>Схожі вакансії</h2>
-            <span>{similarJobs.length} знайдено</span>
-          </div>
-
-          <div className="detail-similar-list">
-            {similarJobs.map((job) => (
-              <div
-                key={job.id}
-                className="similar-card"
-                onClick={() => navigate(`/job/${job.id}`)}
-              >
-                <div className="similar-title">{job.title}</div>
-
-                <div className="similar-company">
-                  {job.company} • {job.city}
+            <div className="detail-sidebar">
+              <div className="detail-card contacts-card">
+                <div className="detail-info-header">
+                  <Phone size={16} />
+                  <h3>Контакти</h3>
                 </div>
 
-                <div className="similar-meta">
-                  {job.work_type && (
-                    <span className="similar-badge">
-                      {job.work_type === "direct"
-                        ? "Прямий роботодавець"
-                        : job.work_type === "agency"
-                          ? "Через агентство"
-                          : job.work_type}
-                    </span>
-                  )}
-                  {job.schedule && (
-                    <span className="similar-badge">{job.schedule}</span>
-                  )}
-                </div>
+                {!user ? (
+                  <div className="contacts-auth-required">
+                    <div className="contacts-auth-icon">
+                      <Lock size={24} />
+                    </div>
+                    <p className="contacts-auth-title">
+                      Контакти доступні тільки зареєстрованим користувачам
+                    </p>
+                    <p className="contacts-auth-text">
+                      Увійдіть в акаунт, щоб побачити телефон та інші контакти
+                      роботодавця
+                    </p>
 
-                {job.salary && (
-                  <div className="similar-salary">{job.salary}</div>
+                    <button
+                      className="contacts-auth-btn"
+                      onClick={() => {
+                        if (onLoginClick) {
+                          onLoginClick(); // Викликаємо пропс, який відкриє модалку
+                        } else {
+                          showToast(
+                            "🔐 Будь ласка, увійдіть в акаунт",
+                            "info",
+                            3000,
+                          );
+                        }
+                      }}
+                    >
+                      Увійти в акаунт
+                    </button>
+                  </div>
+                ) : job.contacts && job.contacts.length > 0 ? (
+                  <>
+                    <div className="detail-contacts-list">
+                      {job.contacts.map((contact, i) => (
+                        <button
+                          key={i}
+                          className={`detail-contact-btn ${contact.type}`}
+                          onClick={() => handleContactClick(contact)}
+                        >
+                          {getContactIcon(contact.type)}
+                          <span className="job-contact-value">
+                            {contact.value}
+                          </span>
+                          <span className="job-contact-label">
+                            ({getContactLabel(contact.type)})
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      className="detail-respond-btn"
+                      onClick={() => setShowApplyModal(true)}
+                    >
+                      <Send size={16} />
+                      <span>Відгукнутись</span>
+                    </button>
+                    <p className="detail-contacts-note">
+                      Натисніть на контакт для зв'язку
+                    </p>
+                    <a
+                      href="https://t.me/robotacz_cz"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="detail-telegram-btn"
+                    >
+                      <Send size={16} />
+                      <span>Більше вакансій в Telegram</span>
+                    </a>
+                  </>
+                ) : (
+                  <p className="detail-no-contacts">Контакти не додані</p>
                 )}
+              </div>
 
-                <div className="similar-footer">
-                  <span>{job.views || 0}</span>
-                  <span className="similar-view-btn">Дивитись</span>
+              <div className="detail-card author-card">
+                <div className="detail-info-header">
+                  <Users size={16} />
+                  <h3>Роботодавець</h3>
                 </div>
+                <Link
+                  to={`/profile/${employer?.id || job.user_id}`}
+                  className="detail-author-link"
+                >
+                  <div className="detail-author-avatar">
+                    {employer?.avatar_url ? (
+                      <img src={employer.avatar_url} alt={employer.name} />
+                    ) : (
+                      <span>{employer?.name?.charAt(0) || "?"}</span>
+                    )}
+                  </div>
+                  <div className="detail-author-info">
+                    <div className="detail-author-name">
+                      {employer?.name || "Користувач"}
+                    </div>
+                    <div className="detail-author-rating">
+                      <Star
+                        size={12}
+                        fill={employer?.rating > 0 ? "#EF9F27" : "none"}
+                        color="#EF9F27"
+                      />
+                      <span>
+                        {employer?.rating > 0
+                          ? employer.rating.toFixed(1)
+                          : "Немає відгуків"}
+                      </span>
+                    </div>
+                    <div className="detail-author-date">
+                      <Calendar size={10} />
+                      <span>
+                        {employer?.joined_date &&
+                        formatDate(employer.joined_date)
+                          ? `на сайті з ${formatDate(employer.joined_date)}`
+                          : "Новий користувач"}
+                      </span>
+                    </div>
+                  </div>
+                </Link>
               </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Модалка відгуку */}
-      {showApplyModal && (
-        <div
-          className="detail-modal-overlay"
-          onClick={() => setShowApplyModal(false)}
-        >
-          <div className="detail-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="detail-modal-header">
-              <h3>Відгукнутись на вакансію</h3>
-              <button onClick={() => setShowApplyModal(false)}>×</button>
-            </div>
-            <div className="detail-modal-form">
-              <div className="detail-modal-job">
-                <strong>{job.title}</strong> — {job.company}, {job.city}
-              </div>
-
-              <input
-                type="text"
-                placeholder="Ваше ім'я *"
-                value={applyForm.name}
-                onChange={(e) =>
-                  setApplyForm({ ...applyForm, name: e.target.value })
-                }
-              />
-
-              <input
-                type="tel"
-                placeholder="Номер телефону *"
-                value={applyForm.phone}
-                onChange={(e) =>
-                  setApplyForm({ ...applyForm, phone: e.target.value })
-                }
-              />
-
-              <div className="detail-contact-method">
-                <label>Як з вами зв'язатись?</label>
-                <div className="detail-method-buttons">
-                  <button
-                    type="button"
-                    className={`detail-method-btn ${applyForm.contactMethod === "phone" ? "active" : ""}`}
-                    onClick={() =>
-                      setApplyForm({ ...applyForm, contactMethod: "phone" })
-                    }
-                    data-method="phone"
-                  >
-                    <Phone size={14} /> Телефон
-                  </button>
-                  <button
-                    type="button"
-                    className={`detail-method-btn ${applyForm.contactMethod === "whatsapp" ? "active" : ""}`}
-                    onClick={() =>
-                      setApplyForm({ ...applyForm, contactMethod: "whatsapp" })
-                    }
-                    data-method="whatsapp"
-                  >
-                    <MessageCircle size={14} /> WhatsApp
-                  </button>
-                  <button
-                    type="button"
-                    className={`detail-method-btn ${applyForm.contactMethod === "viber" ? "active" : ""}`}
-                    onClick={() =>
-                      setApplyForm({ ...applyForm, contactMethod: "viber" })
-                    }
-                    data-method="viber"
-                  >
-                    <MessageSquare size={14} /> Viber
-                  </button>
-                  <button
-                    type="button"
-                    className={`detail-method-btn ${applyForm.contactMethod === "telegram" ? "active" : ""}`}
-                    onClick={() =>
-                      setApplyForm({ ...applyForm, contactMethod: "telegram" })
-                    }
-                    data-method="telegram"
-                  >
-                    <Send size={14} /> Telegram
-                  </button>
-                </div>
-              </div>
-
-              <textarea
-                placeholder="Додаткове повідомлення (необов'язково)"
-                rows={3}
-                value={applyForm.message}
-                onChange={(e) =>
-                  setApplyForm({ ...applyForm, message: e.target.value })
-                }
-              />
-
-              <button onClick={handleSubmitApplication} disabled={isSubmitting}>
-                {isSubmitting ? "Відправляється..." : "Надіслати відгук"}
-              </button>
             </div>
           </div>
+          <SimilarJobs jobs={similarJobs} currentJobId={job.id} />
         </div>
-      )}
-    </div>
+
+        {/* Модалка відгуку */}
+        {showApplyModal && (
+          <div
+            className="detail-modal-overlay"
+            onClick={() => setShowApplyModal(false)}
+          >
+            <div className="detail-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="detail-modal-header">
+                <h3>Відгукнутись на вакансію</h3>
+                <button onClick={() => setShowApplyModal(false)}>×</button>
+              </div>
+              <div className="detail-modal-form">
+                <div className="detail-modal-job">
+                  <strong>{job.title}</strong> — {job.company}, {job.city}
+                </div>
+
+                <input
+                  type="text"
+                  placeholder="Ваше ім'я *"
+                  value={applyForm.name}
+                  onChange={(e) =>
+                    setApplyForm({ ...applyForm, name: e.target.value })
+                  }
+                />
+
+                <input
+                  type="tel"
+                  placeholder="Номер телефону *"
+                  value={applyForm.phone}
+                  onChange={(e) =>
+                    setApplyForm({ ...applyForm, phone: e.target.value })
+                  }
+                />
+
+                <div className="detail-contact-method">
+                  <label>Як з вами зв'язатись?</label>
+                  <div className="detail-method-buttons">
+                    <button
+                      type="button"
+                      className={`detail-method-btn ${applyForm.contactMethod === "phone" ? "active" : ""}`}
+                      onClick={() =>
+                        setApplyForm({ ...applyForm, contactMethod: "phone" })
+                      }
+                      data-method="phone"
+                    >
+                      <Phone size={14} /> Телефон
+                    </button>
+                    <button
+                      type="button"
+                      className={`detail-method-btn ${applyForm.contactMethod === "whatsapp" ? "active" : ""}`}
+                      onClick={() =>
+                        setApplyForm({
+                          ...applyForm,
+                          contactMethod: "whatsapp",
+                        })
+                      }
+                      data-method="whatsapp"
+                    >
+                      <MessageCircle size={14} /> WhatsApp
+                    </button>
+                    <button
+                      type="button"
+                      className={`detail-method-btn ${applyForm.contactMethod === "viber" ? "active" : ""}`}
+                      onClick={() =>
+                        setApplyForm({ ...applyForm, contactMethod: "viber" })
+                      }
+                      data-method="viber"
+                    >
+                      <MessageSquare size={14} /> Viber
+                    </button>
+                    <button
+                      type="button"
+                      className={`detail-method-btn ${applyForm.contactMethod === "telegram" ? "active" : ""}`}
+                      onClick={() =>
+                        setApplyForm({
+                          ...applyForm,
+                          contactMethod: "telegram",
+                        })
+                      }
+                      data-method="telegram"
+                    >
+                      <Send size={14} /> Telegram
+                    </button>
+                  </div>
+                </div>
+
+                <textarea
+                  placeholder="Додаткове повідомлення (необов'язково)"
+                  rows={3}
+                  value={applyForm.message}
+                  onChange={(e) =>
+                    setApplyForm({ ...applyForm, message: e.target.value })
+                  }
+                />
+
+                <button
+                  onClick={handleSubmitApplication}
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? "Відправляється..." : "Надіслати відгук"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <ReportModal
+          isOpen={isReportModalOpen}
+          onClose={() => setIsReportModalOpen(false)}
+          targetType="job"
+          targetId={job.id}
+          targetTitle={job.title}
+        />
+
+        {isShareModalOpen && (
+          <div style={{ color: "red", fontWeight: "bold", marginTop: "20px" }}>
+            MODAL STATE TRUE
+          </div>
+        )}
+
+        <ShareModal
+          isOpen={isShareModalOpen}
+          onClose={() => setIsShareModalOpen(false)}
+          title={job?.title}
+          url={
+            job?.id
+              ? `https://robota-cz.cz/job/${job.id}`
+              : window.location.href
+          }
+        />
+      </div>
+    </>
   );
 }
 
