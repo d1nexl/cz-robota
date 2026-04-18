@@ -14,13 +14,15 @@
 
 .share-modal {
   background: var(--bg-card);
-  border-radius: 28px;
+  border-radius: 26px;
   width: 100%;
-  max-width: 480px;
-  max-height: none;      /* ❌ прибираємо обмеження */
-  overflow: visible;     /* ❌ прибираємо скрол */
+  max-width: 440px;
+  max-height: min(88vh, 760px);
+  overflow: hidden;
   animation: shareSlideUp 0.3s ease;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
 }
 
 @keyframes shareSlideUp {
@@ -38,12 +40,13 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 20px 24px;
+  padding: 18px 22px;
   border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
   z-index: 20;
   background: var(--bg-card);
+  flex-shrink: 0;
 }
 
 .share-modal-header-icon {
@@ -86,7 +89,11 @@
 }
 
 .share-modal-body {
-  padding: 24px;
+  padding: 22px 24px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  flex: 1 1 auto;
 }
 
 .share-url-preview {
@@ -330,8 +337,10 @@
 }
 
 .share-modal-footer {
-  padding: 16px 24px 24px;
+  padding: 14px 22px 20px;
   border-top: 1px solid var(--border);
+  background: var(--bg-card);
+  flex-shrink: 0;
 }
 
 .share-cancel-btn {
@@ -354,8 +363,8 @@
 }
 
 .modern-share-modal {
-  max-width: 560px;
-  border-radius: 30px;
+  max-width: 500px;
+  border-radius: 28px;
   background:
     radial-gradient(circle at top left, rgba(37, 99, 235, 0.14), transparent 35%),
     radial-gradient(circle at top right, rgba(16, 185, 129, 0.12), transparent 35%),
@@ -561,23 +570,127 @@
 }
 
 @media (max-width: 480px) {
-  .share-modal {
-    width: 95%;
-    border-radius: 24px;
-    max-height: 90vh;
-    overflow-y: auto;
-  }
-  
-  .share-buttons-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  
-  .share-modal-header {
-    padding: 16px 20px;
-  }
-  
-  .share-modal-body {
-    padding: 20px;
+  .share-modal-overlay {
+    align-items: flex-end;
+    padding: 10px;
+    overflow: hidden;
   }
 
+  .share-modal {
+    width: 100%;
+    max-width: 100%;
+    max-height: 82vh;
+    border-radius: 22px 22px 0 0;
+    overflow: hidden;
+  }
+
+  .share-buttons-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .share-modal-header {
+    padding: 14px 16px;
+  }
+
+  .share-modal-body {
+    padding: 16px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .share-modal-footer {
+    padding: 12px 16px 16px;
+  }
+
+  .share-url-preview {
+    padding: 10px 12px;
+    margin-bottom: 18px;
+  }
+
+  .share-btn {
+    padding: 10px 8px;
+    border-radius: 14px;
+  }
+
+  .share-btn-icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .share-btn span {
+    font-size: 11px;
+  }
+
+  .share-copy-btn,
+  .share-native-btn,
+  .share-cancel-btn {
+    min-height: 46px;
+    font-size: 13px;
+  }
+
+  .modern-share-modal {
+    border-radius: 22px 22px 0 0;
+  }
+
+  .modern-share-header {
+    padding: 14px 16px 14px;
+  }
+
+  .modern-share-body {
+    padding: 16px;
+  }
+
+  .modern-share-header-text h3 {
+    font-size: 18px;
+  }
+
+  .modern-job-preview {
+    padding: 13px;
+    border-radius: 16px;
+    margin-bottom: 14px;
+  }
+
+  .modern-job-preview-title {
+    font-size: 16px;
+  }
+
+  .modern-native-share-btn {
+    padding: 14px;
+    border-radius: 16px;
+    margin-bottom: 14px;
+  }
+
+  .modern-native-share-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+  }
+
+  .modern-share-grid {
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .modern-share-btn {
+    border-radius: 16px;
+    padding: 12px 8px;
+  }
+
+  .modern-share-btn-icon {
+    width: 42px;
+    height: 42px;
+  }
+
+  .modern-copy-btn {
+    min-height: 48px;
+    border-radius: 16px;
+    font-size: 14px;
+  }
+}
+
+@supports (height: 100svh) {
+  .share-modal {
+    max-height: 82svh;
+  }
 }
