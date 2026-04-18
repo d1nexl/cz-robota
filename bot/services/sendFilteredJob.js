@@ -113,10 +113,13 @@ function formatJobMessage(job) {
   const schedule = job.schedule || 'Не вказано'
 
   const industryMap = {
-    sklad: 'Склад',
-    zavod: 'Завод',
-    budivnyctvo: 'Будівництво'
-  }
+  sklad: 'Склад',
+  zavod: 'Завод',
+  budivn: 'Будівництво',
+  budivnyctvo: 'Будівництво',
+  pryb: 'Прибирання',
+  kuhnia: 'Кухня'
+}
 
   const industry = industryMap[job.industry] || job.industry || 'Не вказано'
 
