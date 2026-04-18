@@ -8,6 +8,7 @@ import {
   XCircle,
   Clock,
   ArrowLeft,
+  MessageSquare,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import "./NotificationBell.css";
