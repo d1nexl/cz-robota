@@ -1348,7 +1348,34 @@ select.error {
   color: #dc2626;
 }
 
+.post-housing-extra {
+  margin-top: 10px;
+  display: grid;
+  gap: 10px;
+}
+
+.post-price-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.post-price-row input {
+  width: 100%;
+}
+
+.post-price-row .post-custom-select {
+  min-width: 0;
+}
+
 /* Адаптив */
+@media (max-width: 640px) {
+  .post-price-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (min-width: 601px) {
   .post-custom-select-hint {
     display: none;

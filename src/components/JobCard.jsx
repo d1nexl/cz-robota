@@ -56,6 +56,32 @@ const getIndustryLabel = (industry) => {
   return industryMap[key] || industry;
 };
 
+const getHousingShortLabel = (job) => {
+  const price = job?.housing_price;
+  const paymentType = job?.housing_payment_type;
+  const period = job?.housing_price_period;
+  const note = job?.housing_note?.trim();
+
+  const shortPeriod = period === "day" ? "/доба" : "/міс";
+
+  if (job?.housing === "provide") {
+    if (paymentType === "free") return "Житло безкоштовно";
+    if (paymentType === "paid" && price)
+      return `Житло ${price} Kč${shortPeriod}`;
+    return "Житло надається";
+  }
+
+  if (job?.housing === "help") {
+    return note || "Допомога з житлом";
+  }
+
+  if (job?.housing === "not") {
+    return "Без житла";
+  }
+
+  return "";
+};
+
 function JobCard({ job, onLoginClick }) {
   const navigate = useNavigate();
   const { isSaved, toggleSaved } = useSavedJobs();
@@ -195,7 +221,7 @@ function JobCard({ job, onLoginClick }) {
   ].filter(Boolean);
 
   const priorityTags = [
-    job.housing === "provide" && { label: "Житло", color: "green" },
+    job.housing && { label: getHousingShortLabel(job), color: "green" },
     job.medical_insurance === true && { label: "Медстраховка", color: "green" },
     job.advances === true && { label: "Є аванси", color: "amber" },
     job.gender_audience === "male" && { label: "Для чоловіків", color: null },

@@ -487,13 +487,36 @@ function JobDetail({ onLoginClick }) {
     return langs[type] || type;
   };
 
-  const getHousingLabel = (type) => {
-    const options = {
-      provide: "Надається житло",
-      help: "Допомога з пошуком",
-      not: "Не надається",
-    };
-    return options[type] || type;
+  const getHousingLabel = (job) => {
+    const housing = job?.housing;
+    const paymentType = job?.housing_payment_type;
+    const housingPrice = job?.housing_price;
+    const pricePeriod = job?.housing_price_period;
+    const housingNote = job?.housing_note?.trim();
+
+    const periodLabel = pricePeriod === "day" ? "Kč/доба" : "Kč/міс";
+
+    if (housing === "provide") {
+      if (paymentType === "free") {
+        return "Надається житло безкоштовно";
+      }
+
+      if (paymentType === "paid" && housingPrice) {
+        return `Надається житло, ${housingPrice} ${periodLabel}`;
+      }
+
+      return "Надається житло";
+    }
+
+    if (housing === "help") {
+      return housingNote || "Допомога з пошуком житла";
+    }
+
+    if (housing === "not") {
+      return "Житло не надається";
+    }
+
+    return "";
   };
 
   const getGenderAudienceLabel = (value) => {
@@ -588,7 +611,7 @@ function JobDetail({ onLoginClick }) {
   // Генерація мета-опису для SEO
   const generateMetaDescription = () => {
     if (!job) return "";
-    return `Вакансія: ${job.title} в ${job.city}. Зарплата: ${job.salary}. ${job.schedule}. Роботодавець: ${job.company || "Прямий роботодавець"}. ${job.experience ? `Досвід: ${getExperienceLabel(job.experience)}. ` : ""}${job.housing === "provide" ? "Надається житло. " : ""}`;
+    return `Вакансія: ${job.title} в ${job.city}. Зарплата: ${job.salary}. ${job.schedule}. Роботодавець: ${job.company || "Прямий роботодавець"}. ${job.experience ? `Досвід: ${getExperienceLabel(job.experience)}. ` : ""}${job.housing ? `Житло: ${getHousingLabel(job)}. ` : ""}`;
   };
 
   if (loading) {
@@ -863,7 +886,7 @@ function JobDetail({ onLoginClick }) {
                       <div className="detail-info-row">
                         <Home size={16} />
                         <span>
-                          Житло: <strong>{getHousingLabel(job.housing)}</strong>
+                          Житло: <strong>{getHousingLabel(job)}</strong>
                         </span>
                       </div>
                     )}

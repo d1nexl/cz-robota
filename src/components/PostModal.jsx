@@ -78,9 +78,19 @@ const LANGUAGES = [
 ];
 
 const HOUSING_OPTIONS = [
-  { id: "provide", label: "Надається житло" },
-  { id: "help", label: "Допомога з пошуком" },
-  { id: "not", label: "Не надається" },
+  { id: "provide", label: "Житло надається" },
+  { id: "help", label: "Допомога з житлом" },
+  { id: "not", label: "Житло не надається" },
+];
+
+const HOUSING_PAYMENT_OPTIONS = [
+  { id: "free", label: "Безкоштовно" },
+  { id: "paid", label: "Платно" },
+];
+
+const HOUSING_PRICE_PERIOD_OPTIONS = [
+  { id: "month", label: "Kč/міс" },
+  { id: "day", label: "Kč/доба" },
 ];
 
 const GENDER_AUDIENCE_OPTIONS = [
@@ -263,6 +273,10 @@ function PostModal({ isOpen, onClose, onSuccess }) {
     language: "",
     education: "",
     housing: "",
+    housingPaymentType: "",
+    housingPrice: "",
+    housingPricePeriod: "month",
+    housingNote: "",
     medicalInsurance: null,
     advances: null,
     couples: null,
@@ -318,6 +332,18 @@ function PostModal({ isOpen, onClose, onSuccess }) {
     label: item.label,
   }));
 
+  const housingPaymentOptions = HOUSING_PAYMENT_OPTIONS.map((item) => ({
+    value: item.id,
+    label: item.label,
+  }));
+
+  const housingPricePeriodOptions = HOUSING_PRICE_PERIOD_OPTIONS.map(
+    (item) => ({
+      value: item.id,
+      label: item.label,
+    }),
+  );
+
   const genderAudienceOptions = GENDER_AUDIENCE_OPTIONS.map((item) => ({
     value: item.id,
     label: item.label,
@@ -350,6 +376,10 @@ function PostModal({ isOpen, onClose, onSuccess }) {
         language: "",
         education: "",
         housing: "",
+        housingPaymentType: "",
+        housingPrice: "",
+        housingPricePeriod: "month",
+        housingNote: "",
         medicalInsurance: null,
         advances: null,
         couples: null,
@@ -648,6 +678,19 @@ function PostModal({ isOpen, onClose, onSuccess }) {
           experience: formData.experience,
           language: formData.language,
           housing: formData.housing,
+          housing_payment_type: formData.housingPaymentType || null,
+          housing_price:
+            formData.housingPaymentType === "paid" && formData.housingPrice
+              ? Number(formData.housingPrice)
+              : null,
+          housing_price_period:
+            formData.housingPaymentType === "paid"
+              ? formData.housingPricePeriod
+              : null,
+          housing_note:
+            formData.housing === "help"
+              ? formData.housingNote?.trim() || null
+              : null,
           medical_insurance: formData.medicalInsurance,
           advances: formData.advances,
           couples: formData.couples,
@@ -725,10 +768,35 @@ function PostModal({ isOpen, onClose, onSuccess }) {
       nextValue = value.replace(/[^\d\s\-–—]/g, "").replace(/\s+/g, "");
     }
 
-    setFormData((prev) => ({
-      ...prev,
-      [name]: nextValue,
-    }));
+    if (name === "housingPrice") {
+      nextValue = value.replace(/[^\d]/g, "");
+    }
+
+    setFormData((prev) => {
+      const updated = {
+        ...prev,
+        [name]: nextValue,
+      };
+
+      if (name === "housing") {
+        if (value !== "provide") {
+          updated.housingPaymentType = "";
+          updated.housingPrice = "";
+          updated.housingPricePeriod = "month";
+        }
+
+        if (value !== "help") {
+          updated.housingNote = "";
+        }
+      }
+
+      if (name === "housingPaymentType" && value !== "paid") {
+        updated.housingPrice = "";
+        updated.housingPricePeriod = "month";
+      }
+
+      return updated;
+    });
 
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: "" }));
@@ -856,6 +924,63 @@ function PostModal({ isOpen, onClose, onSuccess }) {
             placeholder="Виберіть варіант"
             icon={<Home size={14} />}
           />
+
+          {formData.housing === "provide" && (
+            <div className="post-housing-extra">
+              <CustomSelect
+                value={formData.housingPaymentType}
+                onChange={(e) =>
+                  handleInputChange({
+                    target: {
+                      name: "housingPaymentType",
+                      value: e.target.value,
+                    },
+                  })
+                }
+                options={housingPaymentOptions}
+                placeholder="Безкоштовно чи платно"
+              />
+
+              {formData.housingPaymentType === "paid" && (
+                <div className="post-price-row">
+                  <input
+                    type="text"
+                    name="housingPrice"
+                    value={formData.housingPrice}
+                    onChange={handleInputChange}
+                    placeholder="Ціна"
+                    inputMode="numeric"
+                  />
+
+                  <CustomSelect
+                    value={formData.housingPricePeriod}
+                    onChange={(e) =>
+                      handleInputChange({
+                        target: {
+                          name: "housingPricePeriod",
+                          value: e.target.value,
+                        },
+                      })
+                    }
+                    options={housingPricePeriodOptions}
+                    placeholder="Період"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {formData.housing === "help" && (
+            <div className="post-housing-extra">
+              <input
+                type="text"
+                name="housingNote"
+                value={formData.housingNote}
+                onChange={handleInputChange}
+                placeholder="Наприклад: Допомагаємо знайти житло"
+              />
+            </div>
+          )}
         </div>
 
         <div className="post-form-group">
