@@ -482,6 +482,20 @@ function PostModal({ isOpen, onClose, onSuccess }) {
       }
     }
 
+    if (postType === "job") {
+      if (formData.housing === "provide" && !formData.housingPaymentType) {
+        newErrors.housingPaymentType = "Оберіть, житло безкоштовне чи платне";
+      }
+
+      if (
+        formData.housing === "provide" &&
+        formData.housingPaymentType === "paid" &&
+        !formData.housingPrice.trim()
+      ) {
+        newErrors.housingPrice = "Вкажіть ціну житла";
+      }
+    }
+
     if (postType === "resume") {
       if (!formData.experience) {
         newErrors.experience = "Оберіть досвід роботи";
@@ -772,6 +786,18 @@ function PostModal({ isOpen, onClose, onSuccess }) {
       nextValue = value.replace(/[^\d]/g, "");
     }
 
+    if (
+      name === "housing" ||
+      name === "housingPaymentType" ||
+      name === "housingPrice"
+    ) {
+      setErrors((prev) => ({
+        ...prev,
+        housingPaymentType: "",
+        housingPrice: "",
+      }));
+    }
+
     setFormData((prev) => {
       const updated = {
         ...prev,
@@ -939,33 +965,49 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                 }
                 options={housingPaymentOptions}
                 placeholder="Безкоштовно чи платно"
+                error={!!errors.housingPaymentType}
               />
 
-              {formData.housingPaymentType === "paid" && (
-                <div className="post-price-row">
-                  <input
-                    type="text"
-                    name="housingPrice"
-                    value={formData.housingPrice}
-                    onChange={handleInputChange}
-                    placeholder="Ціна"
-                    inputMode="numeric"
-                  />
-
-                  <CustomSelect
-                    value={formData.housingPricePeriod}
-                    onChange={(e) =>
-                      handleInputChange({
-                        target: {
-                          name: "housingPricePeriod",
-                          value: e.target.value,
-                        },
-                      })
-                    }
-                    options={housingPricePeriodOptions}
-                    placeholder="Період"
-                  />
+              {errors.housingPaymentType && (
+                <div className="post-form-error-small">
+                  {errors.housingPaymentType}
                 </div>
+              )}
+
+              {formData.housingPaymentType === "paid" && (
+                <>
+                  <div className="post-price-row">
+                    <input
+                      type="text"
+                      name="housingPrice"
+                      value={formData.housingPrice}
+                      onChange={handleInputChange}
+                      placeholder="Ціна"
+                      inputMode="numeric"
+                      className={errors.housingPrice ? "error" : ""}
+                    />
+
+                    <CustomSelect
+                      value={formData.housingPricePeriod}
+                      onChange={(e) =>
+                        handleInputChange({
+                          target: {
+                            name: "housingPricePeriod",
+                            value: e.target.value,
+                          },
+                        })
+                      }
+                      options={housingPricePeriodOptions}
+                      placeholder="Період"
+                    />
+                  </div>
+
+                  {errors.housingPrice && (
+                    <div className="post-form-error-small">
+                      {errors.housingPrice}
+                    </div>
+                  )}
+                </>
               )}
             </div>
           )}
