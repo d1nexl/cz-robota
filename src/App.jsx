@@ -39,6 +39,7 @@ import TelegramSubscribePopup from "./components/TelegramSubscribePopup";
 import { HelmetProvider } from "react-helmet-async";
 import SEOText from "./components/SEOText";
 import MyApplications from "./components/MyApplications";
+import MarketInsights from "./components/MarketInsights";
 import "./App.css";
 
 // Компонент завантаження
@@ -484,8 +485,10 @@ function AppContent() {
     } else if (page === "rules") {
       navigate("/rules");
     } else if (page === "support") {
-      // ✅ ДОДАНО
       navigate("/support");
+    } else if (page === "insights") {
+      // ✅ ДОДАТИ ЦЕЙ РЯДОК
+      navigate("/insights");
     }
   };
 
@@ -548,6 +551,8 @@ function AppContent() {
             </>
           }
         />
+
+        <Route path="/insights" element={<MarketInsights />} />
 
         <Route path="/auth/callback" element={<AuthCallback />} />
 

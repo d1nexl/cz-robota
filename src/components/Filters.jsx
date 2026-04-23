@@ -19,29 +19,41 @@ import {
 
 // Початкові масиви без count
 const CITIES_BASE = [
-  { id: "praha", label: "Praha", searchTerms: ["Praha", "Prague"] },
-  { id: "brno", label: "Brno", searchTerms: ["Brno"] },
-  { id: "plzen", label: "Plzeň", searchTerms: ["Plzeň", "Pilsen"] },
-  { id: "ostrava", label: "Ostrava", searchTerms: ["Ostrava"] },
+  { id: "praha", label: "Praha", normalized: "Praha" },
+  { id: "brno", label: "Brno", normalized: "Brno" },
+  { id: "plzen", label: "Plzeň", normalized: "Plzeň" },
+  { id: "ostrava", label: "Ostrava", normalized: "Ostrava" },
   {
     id: "mlada",
     label: "Mladá Boleslav",
-    searchTerms: ["Mladá Boleslav", "Mlada Boleslav"],
+    normalized: "Mladá Boleslav",
   },
-  { id: "liberec", label: "Liberec", searchTerms: ["Liberec"] },
-  { id: "olomouc", label: "Olomouc", searchTerms: ["Olomouc"] },
+  { id: "liberec", label: "Liberec", normalized: "Liberec" },
+  { id: "olomouc", label: "Olomouc", normalized: "Olomouc" },
   {
     id: "ceske",
     label: "České Budějovice",
-    searchTerms: ["České Budějovice", "Ceske Budejovice"],
+    normalized: "České Budějovice",
   },
   {
     id: "hradec",
     label: "Hradec Králové",
-    searchTerms: ["Hradec Králové", "Hradec Kralove"],
+    normalized: "Hradec Králové",
   },
-  { id: "other", label: "Інші міста", searchTerms: [] },
+  { id: "other", label: "Інші міста", normalized: null },
 ];
+
+const CITY_ID_TO_NORMALIZED = {
+  praha: "Praha",
+  brno: "Brno",
+  plzen: "Plzeň",
+  ostrava: "Ostrava",
+  mlada: "Mladá Boleslav",
+  liberec: "Liberec",
+  olomouc: "Olomouc",
+  ceske: "České Budějovice",
+  hradec: "Hradec Králové",
+};
 
 const INDUSTRIES_BASE = [
   {
@@ -1778,6 +1790,69 @@ function Filters({
 
   const [isLoadingCounts, setIsLoadingCounts] = useState(true);
 
+  const normalizeFilterCity = (item) => {
+    if (!item) return null;
+
+    const raw = item.normalized_city || item.city || "";
+    if (!raw) return null;
+
+    const normalized = raw
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[.,/\\;:_|()[\]{}]+/g, " ")
+      .replace(/[-–—]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    if (
+      normalized.includes("praha") ||
+      normalized.includes("prague") ||
+      normalized.includes("praga") ||
+      normalized.includes("прага")
+    ) {
+      return "Praha";
+    }
+
+    if (normalized.includes("brno") || normalized.includes("брно"))
+      return "Brno";
+
+    if (
+      normalized.includes("plzen") ||
+      normalized.includes("pilsen") ||
+      normalized.includes("пльзень") ||
+      normalized.includes("плзень")
+    ) {
+      return "Plzeň";
+    }
+
+    if (normalized.includes("ostrava") || normalized.includes("острава"))
+      return "Ostrava";
+
+    if (normalized.includes("mlada boleslav")) return "Mladá Boleslav";
+    if (normalized.includes("liberec") || normalized.includes("ліберець"))
+      return "Liberec";
+    if (normalized.includes("olomouc") || normalized.includes("оломоуц"))
+      return "Olomouc";
+
+    if (
+      normalized.includes("ceske budejovice") ||
+      normalized.includes("budejovice") ||
+      normalized.includes("будейовіце")
+    ) {
+      return "České Budějovice";
+    }
+
+    if (
+      normalized.includes("hradec kralove") ||
+      normalized.includes("градец")
+    ) {
+      return "Hradec Králové";
+    }
+
+    return raw;
+  };
+
   // Завантаження реальних count з БД (залишаємо без змін)
   useEffect(() => {
     const fetchAllCounts = async () => {
@@ -1790,7 +1865,7 @@ function Filters({
           const { data: jobs, error } = await supabase
             .from("jobs")
             .select(
-              "city, tags, schedule, experience, housing, remote, work_type, contract_type, language, industry, medical_insurance, advances, gender_audience",
+              "city, normalized_city, tags, schedule, experience, housing, remote, work_type, contract_type, language, industry, medical_insurance, advances, gender_audience",
             );
           if (error) throw error;
           data = jobs || [];
@@ -1805,29 +1880,22 @@ function Filters({
 
         // Підрахунок для міст
         const cityCounts = {};
+
+        const knownCities = Object.values(CITY_ID_TO_NORMALIZED);
+
         CITIES_BASE.forEach((city) => {
           if (city.id === "other") {
-            const knownCities = [
-              "Praha",
-              "Brno",
-              "Plzeň",
-              "Ostrava",
-              "Mladá Boleslav",
-              "Liberec",
-              "Olomouc",
-              "České Budějovice",
-              "Hradec Králové",
-            ];
             cityCounts.other = data.filter((item) => {
-              return !knownCities.some((knownCity) =>
-                item.city?.includes(knownCity),
-              );
+              const normalized = normalizeFilterCity(item);
+              return normalized && !knownCities.includes(normalized);
             }).length;
-          } else {
-            cityCounts[city.id] = data.filter((item) => {
-              return city.searchTerms.some((term) => item.city?.includes(term));
-            }).length;
+            return;
           }
+
+          cityCounts[city.id] = data.filter((item) => {
+            const normalized = normalizeFilterCity(item);
+            return normalized === city.normalized;
+          }).length;
         });
 
         // Підрахунок для галузей
@@ -1843,25 +1911,10 @@ function Filters({
 
           INDUSTRIES_BASE.forEach((industry) => {
             industryCounts[industry.id] = data.filter((item) => {
-              // Пряме співпадіння з industry полем
-              if (item.industry === industry.id) return true;
-
-              // Якщо industry зберігається як рядок з ID
-              if (
+              return (
                 item.industry &&
                 item.industry.toLowerCase() === industry.id.toLowerCase()
-              )
-                return true;
-
-              // Пошук за ключовими словами в title (для випадків, коли industry не заповнено)
-              if (item.title && industry.keywords) {
-                const titleLower = item.title.toLowerCase();
-                return industry.keywords.some((keyword) =>
-                  titleLower.includes(keyword.toLowerCase()),
-                );
-              }
-
-              return false;
+              );
             }).length;
           });
 

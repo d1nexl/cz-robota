@@ -56,67 +56,120 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
   }, []);
 
   // Функція для перевірки міста
-  const normalizeCity = (value = "") =>
+  const CITY_ID_TO_NORMALIZED = {
+    praha: "Praha",
+    brno: "Brno",
+    plzen: "Plzeň",
+    ostrava: "Ostrava",
+    mlada: "Mladá Boleslav",
+    liberec: "Liberec",
+    olomouc: "Olomouc",
+    ceske: "České Budějovice",
+    hradec: "Hradec Králové",
+  };
+
+  const KNOWN_NORMALIZED_CITIES = Object.values(CITY_ID_TO_NORMALIZED);
+
+  const normalizeFallbackCity = (value = "") =>
     value
       .toLowerCase()
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[-_/]/g, " ")
+      .replace(/[.,/\\;:_|()[\]{}]+/g, " ")
+      .replace(/[-–—]+/g, " ")
+      .replace(/\bčr\b/g, "cesko")
+      .replace(/\bcz\b/g, "cesko")
+      .replace(/\bceska republika\b/g, "cesko")
+      .replace(/\bchehiya\b/g, "cesko")
+      .replace(/\bchexiya\b/g, "cesko")
+      .replace(/\bokres\b/g, " ")
+      .replace(/\bokoli\b/g, " ")
+      .replace(/\bokolice\b/g, " ")
+      .replace(/\bbilya\b/g, " ")
+      .replace(/\bnear\b/g, " ")
+      .replace(/\bmesto\b/g, " mesto ")
       .replace(/\s+/g, " ")
       .trim();
 
-  const isCityMatch = (jobCity, selectedCities) => {
+  const fallbackNormalizeToCanonical = (city) => {
+    const normalized = normalizeFallbackCity(city);
+    if (!normalized) return null;
+
+    if (
+      normalized.includes("praha") ||
+      normalized.includes("prague") ||
+      normalized.includes("praga") ||
+      normalized.includes("прага")
+    ) {
+      return "Praha";
+    }
+
+    if (normalized.includes("brno") || normalized.includes("брно")) {
+      return "Brno";
+    }
+
+    if (
+      normalized.includes("plzen") ||
+      normalized.includes("pilsen") ||
+      normalized.includes("plzen mesto") ||
+      normalized.includes("пльзень") ||
+      normalized.includes("плзень")
+    ) {
+      return "Plzeň";
+    }
+
+    if (normalized.includes("ostrava") || normalized.includes("острава")) {
+      return "Ostrava";
+    }
+
+    if (
+      normalized.includes("mlada boleslav") ||
+      normalized.includes("млада болеслав")
+    ) {
+      return "Mladá Boleslav";
+    }
+
+    if (normalized.includes("liberec") || normalized.includes("ліберець")) {
+      return "Liberec";
+    }
+
+    if (normalized.includes("olomouc") || normalized.includes("оломоуц")) {
+      return "Olomouc";
+    }
+
+    if (
+      normalized.includes("ceske budejovice") ||
+      normalized.includes("budejovice") ||
+      normalized.includes("будейовіце")
+    ) {
+      return "České Budějovice";
+    }
+
+    if (
+      normalized.includes("hradec kralove") ||
+      normalized.includes("градец")
+    ) {
+      return "Hradec Králové";
+    }
+
+    return normalized || null;
+  };
+
+  const isCityMatch = (job, selectedCities) => {
     if (!selectedCities || selectedCities.length === 0) return true;
-    if (!jobCity || typeof jobCity !== "string") return false;
 
-    const normalizedJobCity = normalizeCity(jobCity);
+    const normalizedJobCity = fallbackNormalizeToCanonical(
+      job?.normalized_city || job?.city || "",
+    );
 
-    const cityMap = {
-      praha: [
-        "praha",
-        "prague",
-        "praha 1",
-        "praha 2",
-        "praha 3",
-        "praha 4",
-        "praha 5",
-        "praha 6",
-        "praha 7",
-        "praha 8",
-        "praha 9",
-        "praha 10",
-      ],
-      brno: ["brno", "brno mesto"],
-      plzen: ["plzen", "pilsen", "plzensky kraj"],
-      ostrava: ["ostrava", "ostrava mesto"],
-      mlada: ["mlada boleslav"],
-      liberec: ["liberec"],
-      olomouc: ["olomouc"],
-      ceske: ["ceske budejovice"],
-      hradec: ["hradec kralove"],
-      other: [],
-    };
-
-    const knownCities = Object.entries(cityMap)
-      .filter(([cityId]) => cityId !== "other")
-      .flatMap(([, cityNames]) => cityNames);
+    if (!normalizedJobCity) return false;
 
     return selectedCities.some((cityId) => {
       if (cityId === "other") {
-        return !knownCities.some((knownCity) =>
-          normalizedJobCity.includes(knownCity),
-        );
+        return !KNOWN_NORMALIZED_CITIES.includes(normalizedJobCity);
       }
 
-      const cityNames = cityMap[cityId] || [];
-
-      return cityNames.some((cityName) => {
-        return (
-          normalizedJobCity === cityName ||
-          normalizedJobCity.includes(cityName) ||
-          cityName.includes(normalizedJobCity)
-        );
-      });
+      return CITY_ID_TO_NORMALIZED[cityId] === normalizedJobCity;
     });
   };
 
@@ -127,7 +180,10 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
 
     const titleMatch = job.title?.toLowerCase().includes(query) || false;
     const companyMatch = job.company?.toLowerCase().includes(query) || false;
-    const cityMatch = job.city?.toLowerCase().includes(query) || false;
+    const cityMatch =
+      job.city?.toLowerCase().includes(query) ||
+      job.normalized_city?.toLowerCase().includes(query) ||
+      false;
 
     let tagsMatch = false;
     if (job.tags && Array.isArray(job.tags)) {
@@ -147,61 +203,13 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
     let result = [...jobs];
 
     if (filters.cities && filters.cities.length > 0) {
-      result = result.filter(
-        (job) => job?.city && isCityMatch(job.city, filters.cities),
-      );
+      result = result.filter((job) => isCityMatch(job, filters.cities));
     }
 
     if (filters.industries && filters.industries.length > 0) {
       result = result.filter((job) => {
-        const hasIndustryMatch =
-          job.industry &&
-          filters.industries.includes(job.industry.toLowerCase());
-
-        if (hasIndustryMatch) return true;
-
-        const industryMap = {
-          sklad: ["склад", "логістика", "складський", "amazon", "dpd"],
-          zavod: ["виробництво", "оператор", "škoda", "завод"],
-          budivn: ["будівництво", "будівельник"],
-          kuhnia: ["ресторан", "кухня", "кухар", "kozlovna"],
-          pryb: ["прибирання", "прибиральниця", "hilton"],
-          it: ["it", "технології", "програміст", "розробник", "developer"],
-          office: ["офіс", "адміністрування", "менеджер", "секретар", "office"],
-          med: ["медицина", "фармацевтика", "лікар", "медсестра"],
-          education: ["освіта", "наука", "викладач", "вчитель"],
-        };
-
-        return filters.industries.some((industryId) => {
-          const keywords = industryMap[industryId] || [];
-
-          const titleMatch =
-            job.title &&
-            keywords.some((keyword) =>
-              job.title.toLowerCase().includes(keyword),
-            );
-
-          const companyMatch =
-            job.company &&
-            keywords.some((keyword) =>
-              job.company.toLowerCase().includes(keyword),
-            );
-
-          let tagsMatch = false;
-          if (job.tags && Array.isArray(job.tags)) {
-            tagsMatch = job.tags.some((tag) => {
-              const tagLabel = typeof tag === "object" ? tag.label : tag;
-              return (
-                tagLabel &&
-                keywords.some((keyword) =>
-                  tagLabel.toLowerCase().includes(keyword),
-                )
-              );
-            });
-          }
-
-          return titleMatch || companyMatch || tagsMatch;
-        });
+        if (!job.industry) return false;
+        return filters.industries.includes(job.industry.toLowerCase());
       });
     }
 

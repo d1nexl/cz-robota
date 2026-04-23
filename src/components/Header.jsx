@@ -17,6 +17,8 @@ import {
   Briefcase,
   MessageCircle,
   Inbox,
+  BarChart3,
+  TrendingUp,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useNavigate } from "react-router-dom";
@@ -242,6 +244,18 @@ function Header({
     setIsMobileMenuOpen(false);
   };
 
+  const handleAnalytics = () => {
+    onNavigate("insights", "insights");
+    setIsProfileMenuOpen(false);
+    setIsMobileMenuOpen(false);
+  };
+
+  const handleRules = () => {
+    onNavigate("rules", "rules");
+    setIsProfileMenuOpen(false);
+    setIsMobileMenuOpen(false);
+  };
+
   const handleSaved = () => {
     onNavigate("saved", "saved");
     setIsProfileMenuOpen(false);
@@ -346,6 +360,14 @@ function Header({
             onClick={() => onNavigate("terms", "terms")}
           >
             <span>Правила</span>
+          </button>
+
+          <button
+            className={`nav-link ${activeLink === "insights" ? "active" : ""}`}
+            onClick={() => onNavigate("insights", "insights")}
+          >
+            <BarChart3 size={16} />
+            <span>Аналітика</span>
           </button>
         </nav>
 
@@ -731,6 +753,22 @@ function Header({
 
             <div className="mobile-menu-section">
               <div className="mobile-menu-section-title">Допомога</div>
+
+              <button
+                className={`mobile-nav-link ${activeLink === "analytics" ? "active" : ""}`}
+                onClick={handleAnalytics}
+              >
+                <TrendingUp size={20} />
+                <span>Аналітика</span>
+              </button>
+
+              <button
+                className={`mobile-nav-link ${activeLink === "rules" ? "active" : ""}`}
+                onClick={handleRules}
+              >
+                <Shield size={20} />
+                <span>Правила</span>
+              </button>
 
               <button
                 className={`mobile-nav-link ${activeLink === "faq" ? "active" : ""}`}
