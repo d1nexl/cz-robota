@@ -474,54 +474,134 @@ function PostModal({ isOpen, onClose, onSuccess }) {
 
   const validateForm = () => {
     const newErrors = {};
+    const errorMessages = [];
 
-    if (postType === "job") {
-      if (!formData.contractType && !formData.workType) {
-        newErrors.typeRequired =
-          "Оберіть хоча б один: Тип контракту або Тип роботодавця";
+    // Загальні обов'язкові поля
+    if (!formData.title.trim()) {
+      newErrors.title = "Вкажіть назву";
+      errorMessages.push("Вкажіть назву оголошення");
+    }
+
+    if (!formData.city.trim()) {
+      newErrors.city = "Вкажіть місто";
+      errorMessages.push("Вкажіть місто");
+    }
+
+    if (!formData.salary.trim()) {
+      newErrors.salary = "Вкажіть зарплату";
+      errorMessages.push("Вкажіть зарплату");
+    } else {
+      const salaryPattern = /^\d+([\-–—]\d+)?$/;
+      if (!salaryPattern.test(formData.salary.trim())) {
+        newErrors.salary =
+          "Зарплата має бути числом або діапазоном (наприклад: 150 або 150-170)";
+        errorMessages.push(
+          "Зарплата має бути числом або діапазоном (наприклад: 150 або 150-170)",
+        );
       }
     }
 
-    if (postType === "job") {
-      if (formData.housing === "provide" && !formData.housingPaymentType) {
-        newErrors.housingPaymentType = "Оберіть, житло безкоштовне чи платне";
-      }
-
-      if (
-        formData.housing === "provide" &&
-        formData.housingPaymentType === "paid" &&
-        !formData.housingPrice.trim()
-      ) {
-        newErrors.housingPrice = "Вкажіть ціну житла";
-      }
+    if (!formData.schedule) {
+      newErrors.schedule = "Оберіть тип зайнятості";
+      errorMessages.push("Оберіть тип зайнятості");
     }
 
-    if (postType === "resume") {
-      if (!formData.experience) {
-        newErrors.experience = "Оберіть досвід роботи";
-      }
-      if (!formData.language) {
-        newErrors.language = "Оберіть рівень мови";
-      }
-      if (!formData.education) {
-        newErrors.education = "Оберіть освіту";
-      }
-    }
-
-    const salaryValue = formData.salary.trim();
-    const salaryPattern = /^\d+([\-–—]\d+)?$/;
-
-    if (!salaryPattern.test(salaryValue)) {
-      newErrors.salary =
-        "Вкажіть зарплату як число або діапазон, наприклад 150 або 150-170";
+    if (!formData.description.trim()) {
+      newErrors.description = "Додайте опис";
+      errorMessages.push("Додайте опис оголошення");
     }
 
     if (formData.contacts.length === 0) {
       newErrors.contacts = "Додайте хоча б один спосіб зв'язку";
+      errorMessages.push("Додайте хоча б один спосіб зв'язку");
+    }
+
+    // Специфічні для вакансій
+    if (postType === "job") {
+      if (!formData.company.trim()) {
+        newErrors.company = "Вкажіть назву компанії";
+        errorMessages.push("Вкажіть назву компанії");
+      }
+
+      // Перевірка: хоча б один з полів (тип контракту або тип роботодавця) має бути заповнений
+      const hasContractOrWorkType = formData.contractType || formData.workType;
+      if (!hasContractOrWorkType) {
+        newErrors.typeRequired =
+          "Оберіть хоча б один: Тип контракту або Тип роботодавця";
+        errorMessages.push(
+          "Оберіть хоча б один: Тип контракту або Тип роботодавця",
+        );
+      }
+
+      // Житло - обов'язкове поле
+      if (!formData.housing) {
+        newErrors.housing = "Оберіть варіант із житлом";
+        errorMessages.push("Оберіть варіант із житлом");
+      } else if (formData.housing === "provide") {
+        if (!formData.housingPaymentType) {
+          newErrors.housingPaymentType = "Оберіть, житло безкоштовне чи платне";
+          errorMessages.push("Оберіть, житло безкоштовне чи платне");
+        }
+
+        if (
+          formData.housingPaymentType === "paid" &&
+          !formData.housingPrice.trim()
+        ) {
+          newErrors.housingPrice = "Вкажіть ціну житла";
+          errorMessages.push("Вкажіть ціну житла");
+        }
+      }
+
+      // Медстраховка - обов'язкове поле
+      if (formData.medicalInsurance === null) {
+        newErrors.medicalInsurance = "Оберіть наявність медстраховки";
+        errorMessages.push("Оберіть наявність медстраховки");
+      }
+
+      // Аванси - обов'язкове поле
+      if (formData.advances === null) {
+        newErrors.advances = "Оберіть наявність авансів";
+        errorMessages.push("Оберіть наявність авансів");
+      }
+
+      // Для сімейних пар - обов'язкове поле
+      if (formData.couples === null) {
+        newErrors.couples = "Оберіть, чи підходить вакансія для сімейних пар";
+        errorMessages.push("Оберіть, чи підходить вакансія для сімейних пар");
+      }
+    }
+
+    // Специфічні для резюме
+    if (postType === "resume") {
+      if (!formData.company.trim()) {
+        newErrors.company = "Вкажіть ваше ім'я";
+        errorMessages.push("Вкажіть ваше ім'я");
+      }
+
+      if (!formData.experience) {
+        newErrors.experience = "Оберіть досвід роботи";
+        errorMessages.push("Оберіть досвід роботи");
+      }
+
+      if (!formData.language) {
+        newErrors.language = "Оберіть рівень мови";
+        errorMessages.push("Оберіть рівень мови");
+      }
+
+      if (!formData.education) {
+        newErrors.education = "Оберіть освіту";
+        errorMessages.push("Оберіть освіту");
+      }
     }
 
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+
+    // Показуємо першу помилку у вигляді тосту
+    if (errorMessages.length > 0) {
+      showToast(errorMessages[0], "warning", 4000);
+    }
+
+    return errorMessages.length === 0;
   };
 
   const handleAddContact = () => {
@@ -537,6 +617,8 @@ function PostModal({ isOpen, onClose, onSuccess }) {
       if (errors.contacts) {
         setErrors((prev) => ({ ...prev, contacts: "" }));
       }
+    } else {
+      showToast("Введіть контактні дані", "warning", 3000);
     }
   };
 
@@ -554,6 +636,8 @@ function PostModal({ isOpen, onClose, onSuccess }) {
         tags: [...prev.tags, customTag.trim()],
       }));
       setCustomTag("");
+    } else if (customTag.trim() && formData.tags.includes(customTag.trim())) {
+      showToast("Такий тег вже додано", "info", 2000);
     }
   };
 
@@ -587,6 +671,8 @@ function PostModal({ isOpen, onClose, onSuccess }) {
       imageFile: file,
       imagePreview: previewUrl,
     }));
+
+    showToast("Фото успішно завантажено", "success", 2000);
   };
 
   const handleRemoveImage = () => {
@@ -599,6 +685,8 @@ function PostModal({ isOpen, onClose, onSuccess }) {
       imageFile: null,
       imagePreview: "",
     }));
+
+    showToast("Фото видалено", "info", 2000);
   };
 
   const uploadJobImage = async (file) => {
@@ -627,7 +715,6 @@ function PostModal({ isOpen, onClose, onSuccess }) {
     e.preventDefault();
 
     if (!validateForm()) {
-      showToast("Будь ласка, заповніть всі обов'язкові поля", "error", 3000);
       return;
     }
 
@@ -672,7 +759,16 @@ function PostModal({ isOpen, onClose, onSuccess }) {
         let imageUrl = null;
 
         if (formData.imageFile) {
-          imageUrl = await uploadJobImage(formData.imageFile);
+          try {
+            imageUrl = await uploadJobImage(formData.imageFile);
+          } catch (uploadError) {
+            console.error("Image upload error:", uploadError);
+            showToast(
+              "Не вдалося завантажити фото, але оголошення буде створено",
+              "warning",
+              4000,
+            );
+          }
         }
 
         const newJob = {
@@ -714,12 +810,6 @@ function PostModal({ isOpen, onClose, onSuccess }) {
           is_vip: false,
         };
 
-        console.log("📝 FORM DATA BEFORE SUBMIT:", {
-          industry: formData.industry,
-          allData: formData,
-          image_url: imageUrl,
-        });
-
         await addJob(newJob);
       } else {
         const salaryDisplay = `${formData.salary} ${formData.salaryPeriod === "hour" ? "Kč/год" : "Kč/міс"}`;
@@ -746,17 +836,37 @@ function PostModal({ isOpen, onClose, onSuccess }) {
         await addResume(newResume);
       }
 
-      showToast("Оголошення успішно створено!", "success", 3000);
+      showToast(
+        "Оголошення успішно створено! Сторінка оновиться...",
+        "success",
+        3000,
+      );
       onSuccess?.();
 
       setTimeout(() => {
         window.location.reload();
-      }, 1000);
+      }, 1500);
 
       onClose();
     } catch (error) {
       console.error("Error creating post:", error);
-      showToast("Помилка при створенні оголошення", "error", 3000);
+
+      // Детальне повідомлення про помилку
+      let errorMessage = "Помилка при створенні оголошення";
+
+      if (error.message) {
+        if (error.message.includes("duplicate")) {
+          errorMessage = "Таке оголошення вже існує";
+        } else if (error.message.includes("permission")) {
+          errorMessage = "Немає прав для створення оголошення";
+        } else if (error.message.includes("network")) {
+          errorMessage = "Проблема з мережею. Перевірте з'єднання";
+        } else {
+          errorMessage = `Помилка: ${error.message}`;
+        }
+      }
+
+      showToast(errorMessage, "error", 5000);
     } finally {
       setIsSubmitting(false);
     }
@@ -796,6 +906,15 @@ function PostModal({ isOpen, onClose, onSuccess }) {
         housingPaymentType: "",
         housingPrice: "",
       }));
+    }
+
+    // Очищаємо помилки для boolean полів при зміні
+    if (
+      name === "medicalInsurance" ||
+      name === "advances" ||
+      name === "couples"
+    ) {
+      setErrors((prev) => ({ ...prev, [name]: "" }));
     }
 
     setFormData((prev) => {
@@ -935,7 +1054,7 @@ function PostModal({ isOpen, onClose, onSuccess }) {
 
       <div className="post-form-row">
         <div className="post-form-group">
-          <label>Житло</label>
+          <label>Житло *</label>
           <CustomSelect
             value={formData.housing}
             onChange={(e) =>
@@ -949,7 +1068,11 @@ function PostModal({ isOpen, onClose, onSuccess }) {
             options={housingOptions}
             placeholder="Виберіть варіант"
             icon={<Home size={14} />}
+            error={!!errors.housing}
           />
+          {errors.housing && (
+            <div className="post-form-error-small">{errors.housing}</div>
+          )}
 
           {formData.housing === "provide" && (
             <div className="post-housing-extra">
@@ -1043,7 +1166,7 @@ function PostModal({ isOpen, onClose, onSuccess }) {
       </div>
 
       <div className="post-form-group">
-        <label>Медстраховка</label>
+        <label>Медстраховка *</label>
         <div className="post-toggle-group">
           <button
             type="button"
@@ -1069,10 +1192,13 @@ function PostModal({ isOpen, onClose, onSuccess }) {
             </button>
           )}
         </div>
+        {errors.medicalInsurance && (
+          <div className="post-form-error-small">{errors.medicalInsurance}</div>
+        )}
       </div>
 
       <div className="post-form-group">
-        <label>Аванси</label>
+        <label>Аванси *</label>
         <div className="post-toggle-group">
           <button
             type="button"
@@ -1098,10 +1224,13 @@ function PostModal({ isOpen, onClose, onSuccess }) {
             </button>
           )}
         </div>
+        {errors.advances && (
+          <div className="post-form-error-small">{errors.advances}</div>
+        )}
       </div>
 
       <div className="post-form-group">
-        <label>Для сімейних пар</label>
+        <label>Для сімейних пар *</label>
         <div className="post-toggle-group">
           <button
             type="button"
@@ -1129,6 +1258,9 @@ function PostModal({ isOpen, onClose, onSuccess }) {
             </button>
           )}
         </div>
+        {errors.couples && (
+          <div className="post-form-error-small">{errors.couples}</div>
+        )}
       </div>
     </>
   );
@@ -1273,7 +1405,9 @@ function PostModal({ isOpen, onClose, onSuccess }) {
 
                 <div className="post-form-group">
                   <label>
-                    {postType === "job" ? "Назва вакансії" : "Бажана посада"}
+                    {postType === "job"
+                      ? "Назва вакансії *"
+                      : "Бажана посада *"}
                   </label>
                   <input
                     type="text"
@@ -1285,15 +1419,18 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                     }
                     value={formData.title}
                     onChange={handleInputChange}
-                    required
+                    className={errors.title ? "error" : ""}
                   />
+                  {errors.title && (
+                    <div className="post-form-error-small">{errors.title}</div>
+                  )}
                 </div>
 
                 {postType === "job" ? (
                   <div className="post-main-info-grid">
                     <div className="post-main-info-fields">
                       <div className="post-form-group">
-                        <label>Назва компанії</label>
+                        <label>Назва компанії *</label>
                         <div className="post-input-icon">
                           <Building size={16} />
                           <input
@@ -1302,13 +1439,18 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                             placeholder="Введіть назву компанії"
                             value={formData.company}
                             onChange={handleInputChange}
-                            required
+                            className={errors.company ? "error" : ""}
                           />
                         </div>
+                        {errors.company && (
+                          <div className="post-form-error-small">
+                            {errors.company}
+                          </div>
+                        )}
                       </div>
 
                       <div className="post-form-group">
-                        <label>Місто</label>
+                        <label>Місто *</label>
                         <div className="post-input-icon">
                           <MapPin size={16} />
                           <input
@@ -1317,9 +1459,14 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                             placeholder="Наприклад: Praha, Brno, Ostrava..."
                             value={formData.city}
                             onChange={handleInputChange}
-                            required
+                            className={errors.city ? "error" : ""}
                           />
                         </div>
+                        {errors.city && (
+                          <div className="post-form-error-small">
+                            {errors.city}
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -1393,7 +1540,7 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                 ) : (
                   <>
                     <div className="post-form-group">
-                      <label>Ваше ім'я</label>
+                      <label>Ваше ім'я *</label>
                       <div className="post-input-icon">
                         <User size={16} />
                         <input
@@ -1402,13 +1549,18 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                           placeholder="Введіть ваше ім'я"
                           value={formData.company}
                           onChange={handleInputChange}
-                          required
+                          className={errors.company ? "error" : ""}
                         />
                       </div>
+                      {errors.company && (
+                        <div className="post-form-error-small">
+                          {errors.company}
+                        </div>
+                      )}
                     </div>
 
                     <div className="post-form-group">
-                      <label>Місто</label>
+                      <label>Місто *</label>
                       <div className="post-input-icon">
                         <MapPin size={16} />
                         <input
@@ -1417,9 +1569,14 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                           placeholder="Наприклад: Praha, Brno, Ostrava..."
                           value={formData.city}
                           onChange={handleInputChange}
-                          required
+                          className={errors.city ? "error" : ""}
                         />
                       </div>
+                      {errors.city && (
+                        <div className="post-form-error-small">
+                          {errors.city}
+                        </div>
+                      )}
                     </div>
                   </>
                 )}
@@ -1434,7 +1591,7 @@ function PostModal({ isOpen, onClose, onSuccess }) {
 
                 <div className="post-form-row">
                   <div className="post-form-group">
-                    <label>Зарплата</label>
+                    <label>Зарплата *</label>
                     <div className="post-salary-wrapper">
                       <input
                         type="text"
@@ -1446,7 +1603,7 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                         }
                         value={formData.salary}
                         onChange={handleInputChange}
-                        required
+                        className={errors.salary ? "error" : ""}
                       />
                       <CustomSelect
                         value={formData.salaryPeriod}
@@ -1470,7 +1627,7 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                   </div>
 
                   <div className="post-form-group">
-                    <label>Тип зайнятості</label>
+                    <label>Тип зайнятості *</label>
                     <CustomSelect
                       value={formData.schedule}
                       onChange={(e) =>
@@ -1484,7 +1641,13 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                       options={employmentOptions}
                       placeholder="Виберіть тип"
                       icon={<Clock size={14} />}
+                      error={!!errors.schedule}
                     />
+                    {errors.schedule && (
+                      <div className="post-form-error-small">
+                        {errors.schedule}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1508,7 +1671,7 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                 </div>
 
                 <div className="post-form-group">
-                  <label>Опис</label>
+                  <label>Опис *</label>
                   <textarea
                     name="description"
                     rows="4"
@@ -1519,8 +1682,13 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                     }
                     value={formData.description}
                     onChange={handleInputChange}
-                    required
+                    className={errors.description ? "error" : ""}
                   />
+                  {errors.description && (
+                    <div className="post-form-error-small">
+                      {errors.description}
+                    </div>
+                  )}
                 </div>
               </div>
 
