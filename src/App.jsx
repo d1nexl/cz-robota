@@ -564,6 +564,16 @@ function AppContent() {
         />
 
         <Route
+          path="/vinegret"
+          element={
+            <Navigate
+              to="/?campaign=telegram_t_me_vinegret_cz_vinegret_150924"
+              replace
+            />
+          }
+        />
+
+        <Route
           path="/tg-outjob"
           element={
             <Navigate
