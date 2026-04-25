@@ -418,35 +418,43 @@ function JobDetail({ onLoginClick }) {
   };
 
   const parseHourlyRate = (salary) => {
-    if (!salary) return "";
+    if (!salary) return 0;
 
-    const clean = String(salary).trim().replace(/[–—]/g, "-");
-    const isHour = /год|hod|hour/i.test(clean);
+    const clean = String(salary)
+      .toLowerCase()
+      .replace(/[–—]/g, "-")
+      .replace(/\s+/g, " ");
+
+    const isHour =
+      clean.includes("год") ||
+      clean.includes("hod") ||
+      clean.includes("hour") ||
+      clean.includes("/h") ||
+      clean.includes("kč/h") ||
+      clean.includes("kc/h");
+
+    if (!isHour) return 0;
 
     const rangeMatch = clean.match(/(\d+)\s*-\s*(\d+)/);
-    const singleMatch = clean.match(/(\d+)/);
+    const singleMatch = clean.match(/\d+/);
 
     if (rangeMatch) {
       return Math.round((Number(rangeMatch[1]) + Number(rangeMatch[2])) / 2);
     }
 
-    if (singleMatch && isHour) {
-      return Number(singleMatch[1]);
-    }
-
-    return "";
+    return singleMatch ? Number(singleMatch[0]) : 0;
   };
 
   const [calcRate, setCalcRate] = useState(0);
   const [calcHours, setCalcHours] = useState(8);
   const [calcDays, setCalcDays] = useState(5);
 
-  // useEffect(() => {
-  //   if (job?.salary) {
-  //     const rate = parseHourlyRate(job.salary);
-  //     if (rate) setCalcRate(rate);
-  //   }
-  // }, [job?.salary]);
+  useEffect(() => {
+    if (job?.salary) {
+      const rate = parseHourlyRate(job.salary);
+      if (rate) setCalcRate(rate);
+    }
+  }, [job?.salary]);
 
   const monthlySalaryEstimate =
     Number(calcRate || 0) *
