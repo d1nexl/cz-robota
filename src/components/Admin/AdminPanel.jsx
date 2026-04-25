@@ -2018,22 +2018,47 @@ function AdminPanel() {
   };
 
   const deletePost = async (id, type) => {
-    if (!confirm("Ви впевнені, що хочете видалити це оголошення?")) return;
+    if (!id) {
+      showToast("Немає ID оголошення", "error");
+      return;
+    }
+
+    if (!confirm(`Видалити оголошення з ID: ${id}?`)) return;
 
     try {
       const table = type === "job" ? "jobs" : "resumes";
-      await supabase.from(table).delete().eq("id", id);
+
+      const { data, error } = await supabase
+        .from(table)
+        .delete()
+        .eq("id", id)
+        .select("id");
+
+      if (error) throw error;
+
+      if (!data || data.length === 0) {
+        throw new Error(
+          "Оголошення не видалилось. Можливо, немає DELETE policy в RLS або такого ID вже немає.",
+        );
+      }
+
       await logAdminAction(
         `Видалення ${type === "job" ? "вакансії" : "резюме"} ${id}`,
         type,
         id,
       );
+
       showToast("Оголошення видалено", "success");
+
       fetchJobsAndResumes();
       fetchStats();
+
+      if (type === "job") {
+        window.dispatchEvent(new CustomEvent("refresh-jobs"));
+      }
     } catch (error) {
       console.error("Error deleting post:", error);
-      showToast("Помилка видалення", "error");
+      showToast(`Помилка видалення: ${error.message}`, "error");
     }
   };
 
