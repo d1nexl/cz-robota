@@ -908,12 +908,6 @@ function JobDetail({ onLoginClick }) {
                     <Banknote size={20} />
                     <span className="detail-salary-value">
                       {getSalaryDisplay()}
-                      {getSalaryDisplay().includes("~") && (
-                        <span className="detail-salary-hint">
-                          {" "}
-                          · орієнтовно
-                        </span>
-                      )}
                     </span>
                   </div>
                 </div>
