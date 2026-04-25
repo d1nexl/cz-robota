@@ -1131,6 +1131,31 @@
   color: #3b82f6;
 }
 
+.detail-salary-block {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-bottom: 1.4rem;
+}
+
+.detail-salary-block .detail-salary-card {
+  margin-bottom: 6px;
+}
+
+.detail-salary-note {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  padding-left: 14px;
+}
+
+.detail-salary-hint {
+  font-size: 12px;
+  font-weight: 500;
+  color: #94a3b8;
+  margin-left: 6px;
+}
+
 @keyframes hotBadgePulse {
   0%, 100% {
     box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3);
@@ -1442,6 +1467,16 @@
     width: 16px;
     height: 16px;
   }
+
+  .detail-salary-block {
+  width: 100%;
+  align-items: center;
+}
+
+.detail-salary-note {
+  padding-left: 0;
+  text-align: center;
+}
 }
 
 @media (max-width: 480px) {

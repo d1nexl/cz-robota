@@ -35,6 +35,7 @@ import {
   ChevronUp,
   Flame,
   Flag,
+  Banknote,
 } from "lucide-react";
 import { useSavedJobs } from "../components/contexts/SavedJobsContext";
 import { useToast } from "./ToastContainer";
@@ -410,15 +411,101 @@ function JobDetail({ onLoginClick }) {
     }
   };
 
+  const formatNumber = (num) => {
+    return Math.round(num).toLocaleString("cs-CZ");
+  };
+
+  const getHourlySalaryNote = (salary) => {
+    if (!salary) return null;
+
+    const clean = String(salary).trim().replace(/[–—]/g, "-");
+
+    const hasKc = /kč|kc/i.test(clean);
+    const isHour = /год|hod|hour/i.test(clean);
+
+    if (!isHour) return null;
+
+    const rangeMatch = clean.match(/(\d+)\s*-\s*(\d+)/);
+    const singleMatch = clean.match(/(\d+)/);
+
+    if (rangeMatch) {
+      return `Орієнтовно при ставці ${Number(rangeMatch[1])} – ${Number(
+        rangeMatch[2],
+      )} Kč/год`;
+    }
+
+    if (singleMatch) {
+      return `Орієнтовно при ставці ${Number(singleMatch[1])} Kč/год`;
+    }
+
+    return null;
+  };
+
+  const formatSalary = (salary) => {
+    if (!salary) return "Не вказано";
+
+    const HOURS_PER_MONTH = 160;
+    const USD_TO_CZK = 23;
+
+    const raw = String(salary).trim();
+    const clean = raw.replace(/[–—]/g, "-").replace(/\s+/g, " ");
+
+    const rangeMatch = clean.match(/(\d+)\s*-\s*(\d+)/);
+    const singleMatch = clean.match(/(\d+)/);
+
+    if (!rangeMatch && !singleMatch) return raw;
+
+    let from = rangeMatch ? Number(rangeMatch[1]) : Number(singleMatch[1]);
+    let to = rangeMatch ? Number(rangeMatch[2]) : null;
+
+    const hasKc = /kč|kc/i.test(clean);
+    const isHour = /год|hod|hour/i.test(clean);
+    const isMonth = /міс|měs|mes|month/i.test(clean);
+
+    const salaryPart = to
+      ? `${formatNumber(from)} – ${formatNumber(to)}`
+      : `${formatNumber(from)}`;
+
+    // вже Kč/міс
+    if (hasKc && isMonth) {
+      return `${salaryPart} Kč/міс`;
+    }
+
+    // Kč/год — обовʼязково додаємо місяць
+    if ((hasKc && isHour) || (!hasKc && from >= 80 && from <= 500)) {
+      const monthlyFrom = from * HOURS_PER_MONTH;
+      const monthlyTo = to ? to * HOURS_PER_MONTH : null;
+
+      const monthlyPart = monthlyTo
+        ? `${formatNumber(monthlyFrom)} – ${formatNumber(monthlyTo)}`
+        : `${formatNumber(monthlyFrom)}`;
+
+      return `${salaryPart} Kč/год (~${monthlyPart} Kč/міс)`;
+    }
+
+    // 1600-1920 без Kč — USD/міс
+    if (!hasKc && from >= 1000 && from <= 5000) {
+      const czkFrom = from * USD_TO_CZK;
+      const czkTo = to ? to * USD_TO_CZK : null;
+
+      const czkPart = czkTo
+        ? `${formatNumber(czkFrom)} – ${formatNumber(czkTo)}`
+        : `${formatNumber(czkFrom)}`;
+
+      return `${czkPart} Kč/міс`;
+    }
+
+    // 30000+ — Kč/міс
+    if (!hasKc && from >= 10000) {
+      return `${salaryPart} Kč/міс`;
+    }
+
+    return raw;
+  };
+
   const getSalaryDisplay = () => {
-    if (!job) return "Не вказано";
-    if (!job.salary) return "Не вказано";
-
-    const salary = job.salary.toString();
-
-    if (salary.includes("Kč")) return salary;
-
-    return `${salary} Kč/год`;
+    if (!job || !job.salary) return "Не вказано";
+    return formatSalary(job.salary);
   };
 
   const getDateBadge = () => {
@@ -816,11 +903,19 @@ function JobDetail({ onLoginClick }) {
                   </div>
                 </div>
 
-                <div className="detail-salary-card">
-                  <DollarSign size={20} />
-                  <span className="detail-salary-value">
-                    {getSalaryDisplay()}
-                  </span>
+                <div className="detail-salary-block">
+                  <div className="detail-salary-card">
+                    <Banknote size={20} />
+                    <span className="detail-salary-value">
+                      {getSalaryDisplay()}
+                      {getSalaryDisplay().includes("~") && (
+                        <span className="detail-salary-hint">
+                          {" "}
+                          · орієнтовно
+                        </span>
+                      )}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="detail-tags">

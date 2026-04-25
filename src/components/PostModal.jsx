@@ -115,6 +115,39 @@ const CONTACT_TYPES = [
   { id: "email", label: "Email", icon: Mail },
 ];
 
+const USD_TO_CZK = 21;
+const HOURS_PER_MONTH = 160;
+
+const normalizeSalary = (salary, period) => {
+  const clean = String(salary || "")
+    .trim()
+    .replace(/[–—]/g, "-");
+  const parts = clean.split("-").map((n) => Number(n.trim()));
+
+  if (parts.some((n) => Number.isNaN(n))) return salary;
+
+  // Якщо ввели дуже велику "годинну" ставку, скоріш за все це USD/міс
+  if (period === "hour" && parts[0] >= 1000) {
+    return `${Math.round(parts[0] * USD_TO_CZK)}-${Math.round(
+      parts[1] * USD_TO_CZK,
+    )} Kč/міс`;
+  }
+
+  // Якщо вибрали місяць і сума 1000-5000 — скоріш за все USD/міс
+  if (period === "month" && parts[0] >= 1000 && parts[0] <= 5000) {
+    return `${Math.round(parts[0] * USD_TO_CZK)}-${Math.round(
+      parts[1] * USD_TO_CZK,
+    )} Kč/міс`;
+  }
+
+  // Нормальна годинна ставка в кронах
+  if (period === "hour") {
+    return `${clean} Kč/год`;
+  }
+
+  return `${clean} Kč/міс`;
+};
+
 function CustomSelect({
   value,
   onChange,
@@ -775,7 +808,7 @@ function PostModal({ isOpen, onClose, onSuccess }) {
           title: formData.title,
           company: formData.company,
           city: formData.city,
-          salary: salaryDisplay,
+          salary: normalizeSalary(formData.salary, formData.salaryPeriod),
           schedule:
             EMPLOYMENT_TYPES.find((t) => t.id === formData.schedule)?.label ||
             formData.schedule,

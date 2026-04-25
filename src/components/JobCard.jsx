@@ -200,6 +200,46 @@ function JobCard({ job, onLoginClick }) {
     }
   };
 
+  const formatNumber = (num) => {
+    return Math.round(num).toLocaleString("cs-CZ");
+  };
+
+  const formatSalaryShort = (salary) => {
+    if (!salary) return "";
+
+    const clean = String(salary).replace(/[–—]/g, "-");
+
+    const match = clean.match(/(\d+)\s*-\s*(\d+)/);
+    if (!match) return salary;
+
+    const from = Number(match[1]);
+    const to = Number(match[2]);
+
+    const hasKc = /kč|kc/i.test(clean);
+    const isHour = /год|hod|hour/i.test(clean);
+
+    // якщо вже є Kč/год
+    if (hasKc && isHour) {
+      return `${from}–${to} Kč/год`;
+    }
+
+    // якщо вже Kč/міс
+    if (hasKc) {
+      return `${from}–${to} Kč/міс`;
+    }
+
+    // якщо просто число (типу 160-200)
+    if (from >= 80 && from <= 500) {
+      return `${from}–${to} Kč/год`;
+    }
+
+    if (from >= 10000) {
+      return `${from}–${to} Kč/міс`;
+    }
+
+    return salary;
+  };
+
   const getDateBadge = () => {
     return (
       <span className="date-badge">
@@ -328,7 +368,9 @@ function JobCard({ job, onLoginClick }) {
               {/* Зарплата */}
               <div className="salary-wrapper">
                 <Briefcase size={14} className="salary-icon" />
-                <span className="job-salary">{job.salary}</span>
+                <span className="job-salary">
+                  {formatSalaryShort(job.salary)}
+                </span>
               </div>
             </div>
           </div>
