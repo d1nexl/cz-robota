@@ -48,6 +48,7 @@ import {
   MoreHorizontal,
   MousePointerClick,
   Link2,
+  Calculator,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../ToastContainer";

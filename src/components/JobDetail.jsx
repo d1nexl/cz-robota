@@ -36,6 +36,7 @@ import {
   Flame,
   Flag,
   Banknote,
+  Calculator,
 } from "lucide-react";
 import { useSavedJobs } from "../components/contexts/SavedJobsContext";
 import { useToast } from "./ToastContainer";
@@ -104,6 +105,7 @@ function JobDetail({ onLoginClick }) {
   const [similarJobs, setSimilarJobs] = useState([]);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [isCalcOpen, setIsCalcOpen] = useState(false);
 
   const incrementViewCount = async (id, type) => {
     try {
@@ -415,6 +417,43 @@ function JobDetail({ onLoginClick }) {
     return Math.round(num).toLocaleString("cs-CZ");
   };
 
+  const parseHourlyRate = (salary) => {
+    if (!salary) return "";
+
+    const clean = String(salary).trim().replace(/[–—]/g, "-");
+    const isHour = /год|hod|hour/i.test(clean);
+
+    const rangeMatch = clean.match(/(\d+)\s*-\s*(\d+)/);
+    const singleMatch = clean.match(/(\d+)/);
+
+    if (rangeMatch) {
+      return Math.round((Number(rangeMatch[1]) + Number(rangeMatch[2])) / 2);
+    }
+
+    if (singleMatch && isHour) {
+      return Number(singleMatch[1]);
+    }
+
+    return "";
+  };
+
+  const [calcRate, setCalcRate] = useState(0);
+  const [calcHours, setCalcHours] = useState(8);
+  const [calcDays, setCalcDays] = useState(5);
+
+  // useEffect(() => {
+  //   if (job?.salary) {
+  //     const rate = parseHourlyRate(job.salary);
+  //     if (rate) setCalcRate(rate);
+  //   }
+  // }, [job?.salary]);
+
+  const monthlySalaryEstimate =
+    Number(calcRate || 0) *
+    Number(calcHours || 0) *
+    Number(calcDays || 0) *
+    4.33;
+
   const getHourlySalaryNote = (salary) => {
     if (!salary) return null;
 
@@ -480,7 +519,7 @@ function JobDetail({ onLoginClick }) {
         ? `${formatNumber(monthlyFrom)} – ${formatNumber(monthlyTo)}`
         : `${formatNumber(monthlyFrom)}`;
 
-      return `${salaryPart} Kč/год (~${monthlyPart} Kč/міс)`;
+      return `${salaryPart} Kč/год`;
     }
 
     // 1600-1920 без Kč — USD/міс
@@ -910,6 +949,104 @@ function JobDetail({ onLoginClick }) {
                       {getSalaryDisplay()}
                     </span>
                   </div>
+                </div>
+
+                <div className="salary-calculator-card">
+                  <div
+                    className="salary-calculator-header clickable"
+                    onClick={() => setIsCalcOpen(!isCalcOpen)}
+                  >
+                    <div className="salary-calculator-icon">
+                      <Calculator size={18} />
+                    </div>
+
+                    <div className="salary-calculator-title">
+                      <h3>Калькулятор зарплати</h3>
+                      <p>Порахуйте під свій графік</p>
+                    </div>
+
+                    <div
+                      className={`salary-calculator-arrow ${isCalcOpen ? "open" : ""}`}
+                    >
+                      ▼
+                    </div>
+                  </div>
+
+                  {isCalcOpen && (
+                    <>
+                      <div className="salary-calculator-grid">
+                        <label className="salary-calc-field">
+                          <span>Ставка за годину</span>
+                          <div className="salary-calc-input-wrap">
+                            <input
+                              type="number"
+                              min="0"
+                              value={calcRate}
+                              onChange={(e) => setCalcRate(e.target.value)}
+                              placeholder="180"
+                            />
+                            <b>Kč</b>
+                          </div>
+                        </label>
+
+                        <label className="salary-calc-field">
+                          <span>Годин на день</span>
+                          <div className="salary-calc-input-wrap">
+                            <input
+                              type="number"
+                              min="1"
+                              max="24"
+                              value={calcHours}
+                              onChange={(e) =>
+                                setCalcHours(
+                                  Math.min(
+                                    24,
+                                    Math.max(1, Number(e.target.value)),
+                                  ),
+                                )
+                              }
+                              placeholder="8"
+                            />
+                            <b>год</b>
+                          </div>
+                        </label>
+
+                        <label className="salary-calc-field">
+                          <span>Днів на тиждень</span>
+                          <div className="salary-calc-input-wrap">
+                            <input
+                              type="number"
+                              min="1"
+                              max="7"
+                              value={calcDays}
+                              onChange={(e) =>
+                                setCalcDays(
+                                  Math.min(
+                                    7,
+                                    Math.max(1, Number(e.target.value)),
+                                  ),
+                                )
+                              }
+                              placeholder="5"
+                            />
+                            <b>днів</b>
+                          </div>
+                        </label>
+                      </div>
+
+                      <div className="salary-calculator-result">
+                        <span>Орієнтовно за місяць</span>
+                        <strong>
+                          {formatNumber(monthlySalaryEstimate)} Kč
+                        </strong>
+                      </div>
+
+                      <p className="salary-calculator-note">
+                        Розрахунок приблизний: ставка × години × дні × 4.33
+                        тижня.
+                      </p>
+                    </>
+                  )}
                 </div>
 
                 <div className="detail-tags">
