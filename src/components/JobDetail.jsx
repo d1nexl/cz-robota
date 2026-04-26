@@ -780,6 +780,13 @@ function JobDetail({ onLoginClick }) {
   console.log("isShareModalOpen:", isShareModalOpen);
   console.log("job in JobDetail:", job);
 
+  const TOP_DURATION = 3 * 24 * 60 * 60 * 1000;
+
+  const isTopJob =
+    job?.is_top === true &&
+    job?.top_at &&
+    Date.now() - new Date(job.top_at).getTime() < TOP_DURATION;
+
   return (
     <>
       <Helmet>
@@ -937,7 +944,7 @@ function JobDetail({ onLoginClick }) {
                       <span>{job.views ?? 0}</span>
                     </div>
 
-                    {job.is_top && (
+                    {isTopJob && (
                       <div className="detail-meta-item detail-meta-item--top-badge">
                         <ChevronUp size={14} />
                         <span>TOP</span>

@@ -18,6 +18,13 @@ import { useJobs } from "../components/contexts/JobsContext"; // ← ДОДАТ�
 import "./MyJobs.css";
 import ScrollToTop from "./ScrollToTop";
 
+const TOP_DURATION = 3 * 24 * 60 * 60 * 1000;
+
+const isTopActive = (job) =>
+  job?.is_top === true &&
+  job?.top_at &&
+  Date.now() - new Date(job.top_at).getTime() < TOP_DURATION;
+
 function MyJobs() {
   const { user } = useAuth();
   const { showToast } = useToast();
@@ -135,7 +142,7 @@ function MyJobs() {
   };
 
   const topCount = useMemo(
-    () => jobs.filter((job) => job.is_top).length,
+    () => jobs.filter((job) => isTopActive(job)).length,
     [jobs],
   );
 
@@ -224,75 +231,79 @@ function MyJobs() {
           </div>
         ) : (
           <div className="my-jobs-list">
-            {jobs.map((job) => (
-              <div
-                key={job.id}
-                className={`my-job-card ${job.is_top ? "my-job-card--top" : ""}`}
-              >
+            {jobs.map((job) => {
+              const topActive = isTopActive(job);
+
+              return (
                 <div
-                  className="my-job-main"
-                  onClick={() => navigate(`/job/${job.id}`)}
+                  key={job.id}
+                  className={`my-job-card ${topActive ? "my-job-card--top" : ""}`}
                 >
-                  <div className="my-job-top">
-                    <h3>{job.title}</h3>
+                  <div
+                    className="my-job-main"
+                    onClick={() => navigate(`/job/${job.id}`)}
+                  >
+                    <div className="my-job-top">
+                      <h3>{job.title}</h3>
 
-                    {job.is_top && (
-                      <span className="my-job-badge">
-                        <ChevronUp size={13} />В ТОП
+                      {topActive && (
+                        <span className="my-job-badge">
+                          <ChevronUp size={13} />В ТОП
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="my-job-sub">
+                      <span>{job.company || "Роботодавець"}</span>
+                      <span className="my-job-sub-separator">•</span>
+                      <span>{job.city || "Не вказано"}</span>
+                    </div>
+
+                    <div className="my-job-meta">
+                      <span className="my-job-meta-pill">
+                        <Eye size={14} />
+                        {job.views || 0} переглядів
                       </span>
-                    )}
+
+                      <span className="my-job-meta-pill">
+                        <Calendar size={14} />
+                        {formatDate(job.created_at)}
+                      </span>
+
+                      <span className="my-job-meta-pill">
+                        <MapPin size={14} />
+                        {job.city || "Без міста"}
+                      </span>
+
+                      <span className="my-job-meta-pill my-job-meta-pill--salary">
+                        <BadgeDollarSign size={14} />
+                        {job.salary || "Без зарплати"}
+                      </span>
+                    </div>
                   </div>
 
-                  <div className="my-job-sub">
-                    <span>{job.company || "Роботодавець"}</span>
-                    <span className="my-job-sub-separator">•</span>
-                    <span>{job.city || "Не вказано"}</span>
-                  </div>
+                  <div className="my-job-actions">
+                    <button
+                      className={`my-job-btn promote ${topActive ? "active" : ""}`}
+                      disabled={processingId === job.id}
+                      onClick={() => handlePromote(job.id, topActive)}
+                    >
+                      <ChevronUp size={16} />
+                      {topActive ? "Прибрати з топу" : "🔥 Підняти в топ"}
+                    </button>
 
-                  <div className="my-job-meta">
-                    <span className="my-job-meta-pill">
-                      <Eye size={14} />
-                      {job.views || 0} переглядів
-                    </span>
-
-                    <span className="my-job-meta-pill">
-                      <Calendar size={14} />
-                      {formatDate(job.created_at)}
-                    </span>
-
-                    <span className="my-job-meta-pill">
-                      <MapPin size={14} />
-                      {job.city || "Без міста"}
-                    </span>
-
-                    <span className="my-job-meta-pill my-job-meta-pill--salary">
-                      <BadgeDollarSign size={14} />
-                      {job.salary || "Без зарплати"}
-                    </span>
+                    <button
+                      className="my-job-btn delete"
+                      disabled={processingId === job.id}
+                      onClick={() => handleDelete(job.id)}
+                    >
+                      <Trash2 size={16} />
+                      Видалити
+                    </button>
                   </div>
                 </div>
-
-                <div className="my-job-actions">
-                  <button
-                    className={`my-job-btn promote ${job.is_top ? "active" : ""}`}
-                    disabled={processingId === job.id}
-                    onClick={() => handlePromote(job.id, job.is_top)}
-                  >
-                    <ChevronUp size={16} />
-                    {job.is_top ? "Прибрати з топу" : "🔥 Підняти в топ"}
-                  </button>
-
-                  <button
-                    className="my-job-btn delete"
-                    disabled={processingId === job.id}
-                    onClick={() => handleDelete(job.id)}
-                  >
-                    <Trash2 size={16} />
-                    Видалити
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

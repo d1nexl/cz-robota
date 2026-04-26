@@ -93,7 +93,12 @@ function JobCard({ job, onLoginClick }) {
   const saved = isSaved(job.id);
   const [showContacts, setShowContacts] = useState(false);
 
-  const isTopJob = job.is_top === true;
+  const TOP_DURATION = 3 * 24 * 60 * 60 * 1000;
+
+  const isTopJob =
+    job.is_top === true &&
+    job.top_at &&
+    Date.now() - new Date(job.top_at).getTime() < TOP_DURATION;
   const isHotJob = (job.views || 0) >= 350;
 
   const handleCardClick = (e) => {
@@ -296,7 +301,7 @@ function JobCard({ job, onLoginClick }) {
     <div
       className={`job-card 
     ${job.isVip ? "job-card--vip" : ""} 
-    ${job.is_top ? "job-card--top" : ""} 
+    ${isTopJob ? "job-card--top" : ""}
     ${(job.views || 0) >= 350 ? "job-card--hot" : ""}`}
       onClick={handleCardClick}
       style={{ cursor: "pointer" }}

@@ -397,10 +397,14 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
       const now = Date.now();
 
       const aTopValid =
-        a?.top_at && now - new Date(a.top_at).getTime() < TOP_DURATION;
+        a?.is_top === true &&
+        a?.top_at &&
+        now - new Date(a.top_at).getTime() < TOP_DURATION;
 
       const bTopValid =
-        b?.top_at && now - new Date(b.top_at).getTime() < TOP_DURATION;
+        b?.is_top === true &&
+        b?.top_at &&
+        now - new Date(b.top_at).getTime() < TOP_DURATION;
 
       const aTop = aTopValid ? 1 : 0;
       const bTop = bTopValid ? 1 : 0;
