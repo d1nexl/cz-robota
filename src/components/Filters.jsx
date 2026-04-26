@@ -62,6 +62,11 @@ const INDUSTRIES_BASE = [
     keywords: ["Склад", "логістика", "Складський", "Amazon", "DPD"],
   },
   {
+    id: "vodiy",
+    label: "Водій",
+    keywords: ["Водій", "Driver", "Řidič", "водій"],
+  },
+  {
     id: "zavod",
     label: "Завод / виробництво",
     keywords: ["Виробництво", "Оператор", "Škoda"],

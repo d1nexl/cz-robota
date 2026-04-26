@@ -47,6 +47,9 @@ const getIndustryLabel = (industry) => {
     riznorobochi: "Різноробочі",
     pryb: "Прибирання",
     kuhnia: "Кухня",
+    vodiy: "Водій",
+    driver: "Водій",
+    ridic: "Водій",
   };
 
   if (!industry) return "";

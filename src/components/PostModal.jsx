@@ -50,6 +50,7 @@ const EMPLOYMENT_TYPES = [
 
 const INDUSTRIES = [
   { id: "sklad", label: "Склад / логістика" },
+  { id: "vodiy", label: "Водій" },
   { id: "zavod", label: "Завод / виробництво" },
   { id: "budivn", label: "Будівництво" },
   { id: "kuhnia", label: "Кухня / ресторан" },
