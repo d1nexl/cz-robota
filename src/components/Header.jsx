@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from 'react';
 import {
   User,
   Heart,
@@ -19,13 +19,13 @@ import {
   Inbox,
   BarChart3,
   TrendingUp,
-} from "lucide-react";
-import { supabase } from "../lib/supabase";
-import { useNavigate } from "react-router-dom";
-import NotificationBell from "./NotificationBell";
-import "./Header.css";
+} from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { useNavigate } from 'react-router-dom';
+import NotificationBell from './NotificationBell';
+import './Header.css';
 
-import logo from "../img/logo3.png";
+import logo from '../img/logo3.png';
 
 function Header({
   onNavigate,
@@ -46,15 +46,15 @@ function Header({
   const [myApplicationsCount, setMyApplicationsCount] = useState(0);
   const [employerApplicationsCount, setEmployerApplicationsCount] = useState(0);
   const [activeLink, setActiveLink] = useState(
-    currentPage === "home"
-      ? "vacancies"
-      : currentPage === "saved"
-        ? "saved"
-        : currentPage === "faq"
-          ? "faq"
-          : currentPage === "support"
-            ? "support"
-            : "vacancies",
+    currentPage === 'home'
+      ? 'vacancies'
+      : currentPage === 'saved'
+        ? 'saved'
+        : currentPage === 'faq'
+          ? 'faq'
+          : currentPage === 'support'
+            ? 'support'
+            : 'vacancies',
   );
 
   const desktopProfileRef = useRef(null);
@@ -65,9 +65,9 @@ function Header({
       const fetchAvatar = async () => {
         try {
           const { data, error } = await supabase
-            .from("profiles")
-            .select("avatar_url")
-            .eq("id", user.id)
+            .from('profiles')
+            .select('avatar_url')
+            .eq('id', user.id)
             .single();
 
           if (!error && data?.avatar_url) {
@@ -76,7 +76,7 @@ function Header({
             setAvatarUrl(null);
           }
         } catch (err) {
-          console.error("Error fetching avatar:", err);
+          console.error('Error fetching avatar:', err);
         }
       };
       fetchAvatar();
@@ -99,34 +99,34 @@ function Header({
           { count: employerCount, error: employerError },
         ] = await Promise.all([
           supabase
-            .from("job_applications")
-            .select("*", { count: "exact", head: true })
-            .eq("applicant_id", user.id)
-            .eq("status", "pending"),
+            .from('job_applications')
+            .select('*', { count: 'exact', head: true })
+            .eq('applicant_id', user.id)
+            .eq('status', 'pending'),
 
           supabase
-            .from("job_applications")
-            .select("*", { count: "exact", head: true })
-            .eq("employer_id", user.id)
-            .eq("status", "pending"),
+            .from('job_applications')
+            .select('*', { count: 'exact', head: true })
+            .eq('employer_id', user.id)
+            .eq('status', 'pending'),
         ]);
 
         if (myError) {
-          console.error("Error fetching my applications count:", myError);
+          console.error('Error fetching my applications count:', myError);
         } else {
           setMyApplicationsCount(myCount || 0);
         }
 
         if (employerError) {
           console.error(
-            "Error fetching employer applications count:",
+            'Error fetching employer applications count:',
             employerError,
           );
         } else {
           setEmployerApplicationsCount(employerCount || 0);
         }
       } catch (error) {
-        console.error("Error fetching application counts:", error);
+        console.error('Error fetching application counts:', error);
       }
     };
 
@@ -134,50 +134,50 @@ function Header({
   }, [user?.id]);
 
   useEffect(() => {
-    if (currentPage === "home") setActiveLink("vacancies");
-    else if (currentPage === "saved") setActiveLink("saved");
-    else if (currentPage === "faq") setActiveLink("faq");
-    else if (currentPage === "profile") setActiveLink("profile");
-    else if (currentPage === "my-applications") setActiveLink("applications");
-    else if (currentPage === "my-jobs") setActiveLink("my-jobs");
-    else if (currentPage === "admin") setActiveLink("admin");
-    else if (currentPage === "settings") setActiveLink("settings");
-    else if (currentPage === "terms") setActiveLink("terms");
-    else if (currentPage === "privacy") setActiveLink("privacy");
-    else if (currentPage === "cookies") setActiveLink("cookies");
-    else if (currentPage === "rules") setActiveLink("rules");
-    else if (currentPage === "support") setActiveLink("support");
+    if (currentPage === 'home') setActiveLink('vacancies');
+    else if (currentPage === 'saved') setActiveLink('saved');
+    else if (currentPage === 'faq') setActiveLink('faq');
+    else if (currentPage === 'profile') setActiveLink('profile');
+    else if (currentPage === 'my-applications') setActiveLink('applications');
+    else if (currentPage === 'my-jobs') setActiveLink('my-jobs');
+    else if (currentPage === 'admin') setActiveLink('admin');
+    else if (currentPage === 'settings') setActiveLink('settings');
+    else if (currentPage === 'terms') setActiveLink('terms');
+    else if (currentPage === 'privacy') setActiveLink('privacy');
+    else if (currentPage === 'cookies') setActiveLink('cookies');
+    else if (currentPage === 'rules') setActiveLink('rules');
+    else if (currentPage === 'support') setActiveLink('support');
   }, [currentPage]);
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth > 768) setIsMobileMenuOpen(false);
     };
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
   }, []);
 
   useEffect(() => {
     if (isMobileMenuOpen) {
-      document.documentElement.style.overflow = "hidden";
-      document.body.style.overflow = "hidden";
-      document.body.style.touchAction = "none";
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden';
+      document.body.style.touchAction = 'none';
     } else {
-      document.documentElement.style.overflow = "";
-      document.body.style.overflow = "";
-      document.body.style.touchAction = "";
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+      document.body.style.touchAction = '';
     }
 
     return () => {
-      document.documentElement.style.overflow = "";
-      document.body.style.overflow = "";
-      document.body.style.touchAction = "";
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+      document.body.style.touchAction = '';
     };
   }, [isMobileMenuOpen]);
 
@@ -191,8 +191,8 @@ function Header({
       }
     };
 
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
   const handleNavigate = (page, link) => {
@@ -226,66 +226,66 @@ function Header({
       setIsProfileMenuOpen(false);
       setIsMobileMenuOpen(false);
     } catch (error) {
-      console.error("Logout error:", error);
+      console.error('Logout error:', error);
     }
   };
 
   // Допомога / Техпідтримка - веде на сторінку підтримки
   const handleSupport = () => {
-    onNavigate("support", "support");
+    onNavigate('support', 'support');
     setIsProfileMenuOpen(false);
     setIsMobileMenuOpen(false);
   };
 
   // FAQ - веде на сторінку FAQ
   const handleFaq = () => {
-    onNavigate("faq", "faq");
+    onNavigate('faq', 'faq');
     setIsProfileMenuOpen(false);
     setIsMobileMenuOpen(false);
   };
 
   const handleAnalytics = () => {
-    onNavigate("insights", "insights");
+    onNavigate('insights', 'insights');
     setIsProfileMenuOpen(false);
     setIsMobileMenuOpen(false);
   };
 
   const handleRules = () => {
-    onNavigate("rules", "rules");
+    onNavigate('rules', 'rules');
     setIsProfileMenuOpen(false);
     setIsMobileMenuOpen(false);
   };
 
   const handleSaved = () => {
-    onNavigate("saved", "saved");
+    onNavigate('saved', 'saved');
     setIsProfileMenuOpen(false);
     setIsMobileMenuOpen(false);
   };
 
   const handleProfile = () => {
-    setActiveLink("profile");
-    onNavigate("profile", "profile", user?.id);
+    setActiveLink('profile');
+    onNavigate('profile', 'profile', user?.id);
     setIsProfileMenuOpen(false);
     setIsMobileMenuOpen(false);
   };
 
   const handleEmployerApplications = () => {
-    setActiveLink("applications-inbox");
-    navigate("/applications/inbox");
+    setActiveLink('applications-inbox');
+    navigate('/applications/inbox');
     setIsProfileMenuOpen(false);
     setIsMobileMenuOpen(false);
   };
 
   const handleMyApplications = () => {
-    setActiveLink("applications-my");
-    navigate("/applications/my");
+    setActiveLink('applications-my');
+    navigate('/applications/my');
     setIsProfileMenuOpen(false);
     setIsMobileMenuOpen(false);
   };
 
   const handleMyJobs = () => {
-    setActiveLink("my-jobs");
-    navigate("/my-jobs");
+    setActiveLink('my-jobs');
+    navigate('/my-jobs');
     setIsProfileMenuOpen(false);
     setIsMobileMenuOpen(false);
   };
@@ -299,34 +299,34 @@ function Header({
   };
 
   const handleAdmin = () => {
-    setActiveLink("admin");
-    onNavigate("admin", "admin");
+    setActiveLink('admin');
+    onNavigate('admin', 'admin');
     setIsProfileMenuOpen(false);
     setIsMobileMenuOpen(false);
   };
 
   const handleHome = () => {
-    console.log("🏠 Going home - navigating without reload");
-    setActiveLink("vacancies");
-    onNavigate("home", "vacancies");
+    console.log('🏠 Going home - navigating without reload');
+    setActiveLink('vacancies');
+    onNavigate('home', 'vacancies');
     setIsMobileMenuOpen(false);
     setIsProfileMenuOpen(false);
   };
 
   // Функція для отримання ініціалів
   const getInitials = (name) => {
-    if (!name) return "?";
+    if (!name) return '?';
     return name
-      .split(" ")
+      .split(' ')
       .map((w) => w[0])
-      .join("")
+      .join('')
       .toUpperCase()
       .slice(0, 2);
   };
 
   return (
     <>
-      <header className={`header ${isScrolled ? "header--scrolled" : ""}`}>
+      <header className={`header ${isScrolled ? 'header--scrolled' : ''}`}>
         <div className="header-logo" onClick={handleHome}>
           <div className="header-logo-icon">
             <img src={logo} alt="Robota CZ logo" />
@@ -338,33 +338,33 @@ function Header({
 
         <nav className="header-nav">
           <button
-            className={`nav-link ${activeLink === "vacancies" ? "active" : ""}`}
+            className={`nav-link ${activeLink === 'vacancies' ? 'active' : ''}`}
             onClick={handleHome}
           >
             Вакансії
           </button>
           <button
-            className={`nav-link ${activeLink === "add" ? "active" : ""}`}
+            className={`nav-link ${activeLink === 'add' ? 'active' : ''}`}
             onClick={handleAddPost}
           >
             <span>Дати оголошення</span>
           </button>
           <button
-            className={`nav-link ${activeLink === "faq" ? "active" : ""}`}
+            className={`nav-link ${activeLink === 'faq' ? 'active' : ''}`}
             onClick={handleFaq}
           >
             <span>FAQ</span>
           </button>
           <button
-            className={`nav-link ${activeLink === "terms" ? "active" : ""}`}
-            onClick={() => onNavigate("terms", "terms")}
+            className={`nav-link ${activeLink === 'terms' ? 'active' : ''}`}
+            onClick={() => onNavigate('terms', 'terms')}
           >
             <span>Правила</span>
           </button>
 
           <button
-            className={`nav-link ${activeLink === "insights" ? "active" : ""}`}
-            onClick={() => onNavigate("insights", "insights")}
+            className={`nav-link ${activeLink === 'insights' ? 'active' : ''}`}
+            onClick={() => onNavigate('insights', 'insights')}
           >
             <BarChart3 size={16} />
             <span>Аналітика</span>
@@ -390,7 +390,7 @@ function Header({
           {/* Десктопний профіль */}
           <div className="desktop-profile" ref={desktopProfileRef}>
             <button
-              className={`desktop-profile-icon ${isProfileMenuOpen ? "active" : ""}`}
+              className={`desktop-profile-icon ${isProfileMenuOpen ? 'active' : ''}`}
               onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
               aria-label="Профіль"
             >
@@ -400,10 +400,10 @@ function Header({
                   alt={user.name}
                   className="desktop-profile-avatar-img"
                   style={{
-                    width: "24px",
-                    height: "24px",
-                    borderRadius: "50%",
-                    objectFit: "cover",
+                    width: '24px',
+                    height: '24px',
+                    borderRadius: '50%',
+                    objectFit: 'cover',
                   }}
                 />
               ) : user ? (
@@ -426,10 +426,10 @@ function Header({
                             src={avatarUrl}
                             alt={user.name}
                             style={{
-                              width: "40px",
-                              height: "40px",
-                              borderRadius: "50%",
-                              objectFit: "cover",
+                              width: '40px',
+                              height: '40px',
+                              borderRadius: '50%',
+                              objectFit: 'cover',
                             }}
                           />
                         ) : (
@@ -598,7 +598,7 @@ function Header({
         />
       )}
       <div
-        className={`mobile-menu ${isMobileMenuOpen ? "mobile-menu--open" : ""}`}
+        className={`mobile-menu ${isMobileMenuOpen ? 'mobile-menu--open' : ''}`}
       >
         <div className="mobile-menu-content">
           <div className="mobile-menu-header">
@@ -634,7 +634,7 @@ function Header({
               <div className="mobile-menu-section-title">Основне</div>
 
               <button
-                className={`mobile-nav-link ${activeLink === "vacancies" ? "active" : ""}`}
+                className={`mobile-nav-link ${activeLink === 'vacancies' ? 'active' : ''}`}
                 onClick={handleHome}
               >
                 <svg width="22" height="22" viewBox="0 0 20 20" fill="none">
@@ -658,7 +658,7 @@ function Header({
 
               {user && (
                 <button
-                  className={`mobile-nav-link ${activeLink === "saved" ? "active" : ""}`}
+                  className={`mobile-nav-link ${activeLink === 'saved' ? 'active' : ''}`}
                   onClick={handleSaved}
                 >
                   <Heart size={20} />
@@ -673,7 +673,7 @@ function Header({
                   <div className="mobile-menu-section-title">Робота</div>
 
                   <button
-                    className={`mobile-nav-link ${activeLink === "add" ? "active" : ""}`}
+                    className={`mobile-nav-link ${activeLink === 'add' ? 'active' : ''}`}
                     onClick={handleAddPost}
                   >
                     <PlusCircle size={20} />
@@ -681,7 +681,7 @@ function Header({
                   </button>
 
                   <button
-                    className={`mobile-nav-link ${activeLink === "my-jobs" ? "active" : ""}`}
+                    className={`mobile-nav-link ${activeLink === 'my-jobs' ? 'active' : ''}`}
                     onClick={handleMyJobs}
                   >
                     <Briefcase size={20} />
@@ -693,7 +693,7 @@ function Header({
                   <div className="mobile-menu-section-title">Відгуки</div>
 
                   <button
-                    className={`mobile-nav-link ${activeLink === "applications-my" ? "active" : ""}`}
+                    className={`mobile-nav-link ${activeLink === 'applications-my' ? 'active' : ''}`}
                     onClick={handleMyApplications}
                   >
                     <MessageSquare size={20} />
@@ -706,7 +706,7 @@ function Header({
                   </button>
 
                   <button
-                    className={`mobile-nav-link ${activeLink === "applications-inbox" ? "active" : ""}`}
+                    className={`mobile-nav-link ${activeLink === 'applications-inbox' ? 'active' : ''}`}
                     onClick={handleEmployerApplications}
                   >
                     <Inbox size={20} />
@@ -723,7 +723,7 @@ function Header({
                   <div className="mobile-menu-section-title">Акаунт</div>
 
                   <button
-                    className={`mobile-nav-link ${activeLink === "profile" ? "active" : ""}`}
+                    className={`mobile-nav-link ${activeLink === 'profile' ? 'active' : ''}`}
                     onClick={handleProfile}
                   >
                     <UserCheck size={20} />
@@ -731,7 +731,7 @@ function Header({
                   </button>
 
                   <button
-                    className={`mobile-nav-link ${activeLink === "settings" ? "active" : ""}`}
+                    className={`mobile-nav-link ${activeLink === 'settings' ? 'active' : ''}`}
                     onClick={handleSettings}
                   >
                     <Edit size={20} />
@@ -740,7 +740,7 @@ function Header({
 
                   {isAdmin && (
                     <button
-                      className={`mobile-nav-link ${activeLink === "admin" ? "active" : ""}`}
+                      className={`mobile-nav-link ${activeLink === 'admin' ? 'active' : ''}`}
                       onClick={handleAdmin}
                     >
                       <Shield size={20} />
@@ -755,7 +755,7 @@ function Header({
               <div className="mobile-menu-section-title">Допомога</div>
 
               <button
-                className={`mobile-nav-link ${activeLink === "analytics" ? "active" : ""}`}
+                className={`mobile-nav-link ${activeLink === 'analytics' ? 'active' : ''}`}
                 onClick={handleAnalytics}
               >
                 <TrendingUp size={20} />
@@ -763,7 +763,7 @@ function Header({
               </button>
 
               <button
-                className={`mobile-nav-link ${activeLink === "rules" ? "active" : ""}`}
+                className={`mobile-nav-link ${activeLink === 'rules' ? 'active' : ''}`}
                 onClick={handleRules}
               >
                 <Shield size={20} />
@@ -771,7 +771,7 @@ function Header({
               </button>
 
               <button
-                className={`mobile-nav-link ${activeLink === "faq" ? "active" : ""}`}
+                className={`mobile-nav-link ${activeLink === 'faq' ? 'active' : ''}`}
                 onClick={handleFaq}
               >
                 <HelpCircle size={20} />
@@ -779,7 +779,7 @@ function Header({
               </button>
 
               <button
-                className={`mobile-nav-link ${activeLink === "support" ? "active" : ""}`}
+                className={`mobile-nav-link ${activeLink === 'support' ? 'active' : ''}`}
                 onClick={handleSupport}
               >
                 <MessageSquare size={20} />

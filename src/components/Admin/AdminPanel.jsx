@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Users,
   Briefcase,
@@ -49,12 +49,12 @@ import {
   MousePointerClick,
   Link2,
   Calculator,
-} from "lucide-react";
-import { useAuth } from "../contexts/AuthContext";
-import { useToast } from "../ToastContainer";
-import { supabase } from "../../lib/supabase";
-import { useJobs } from "../contexts/JobsContext";
-import "./AdminPanel.css";
+} from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../ToastContainer';
+import { supabase } from '../../lib/supabase';
+import { useJobs } from '../contexts/JobsContext';
+import './AdminPanel.css';
 
 // Компонент статистичної картки
 const StatCard = ({
@@ -84,7 +84,7 @@ const StatCard = ({
       )}
       {trend && (
         <div
-          className={`stat-card-trend ${trend >= 0 ? "positive" : "negative"}`}
+          className={`stat-card-trend ${trend >= 0 ? 'positive' : 'negative'}`}
         >
           {trend >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
           <span>{Math.abs(trend)}%</span>
@@ -104,13 +104,13 @@ const UserDetailsModal = ({
   onViewProfile,
 }) => {
   const [isUpdating, setIsUpdating] = useState(false);
-  const [activeSection, setActiveSection] = useState("info"); // info, activity, stats
+  const [activeSection, setActiveSection] = useState('info'); // info, activity, stats
 
   if (!isOpen || !user) return null;
 
   const handleUpdateRole = async () => {
     setIsUpdating(true);
-    await onUpdateRole(user.id, user.is_admin ? "user" : "admin");
+    await onUpdateRole(user.id, user.is_admin ? 'user' : 'admin');
     setIsUpdating(false);
     onClose();
   };
@@ -129,36 +129,36 @@ const UserDetailsModal = ({
   // Отримання ініціалів для аватара
   const getInitials = () => {
     if (user.name) {
-      const names = user.name.split(" ");
+      const names = user.name.split(' ');
       if (names.length >= 2)
         return `${names[0][0]}${names[1][0]}`.toUpperCase();
       return user.name.slice(0, 2).toUpperCase();
     }
-    return "U";
+    return 'U';
   };
 
   // Форматування дати
   const formatDate = (dateString) => {
-    if (!dateString) return "—";
+    if (!dateString) return '—';
     const date = new Date(dateString);
-    return date.toLocaleDateString("uk-UA", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
+    return date.toLocaleDateString('uk-UA', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
     });
   };
 
   // Отримання кольору для ролі
   const roleColor = user.is_admin
     ? {
-        bg: "linear-gradient(135deg, #1D9E75 0%, #158564 100%)",
-        text: "#ffffff",
-        label: "Адміністратор",
+        bg: 'linear-gradient(135deg, #1D9E75 0%, #158564 100%)',
+        text: '#ffffff',
+        label: 'Адміністратор',
       }
     : {
-        bg: "linear-gradient(135deg, #6b7280 0%, #4b5563 100%)",
-        text: "#ffffff",
-        label: "Користувач",
+        bg: 'linear-gradient(135deg, #6b7280 0%, #4b5563 100%)',
+        text: '#ffffff',
+        label: 'Користувач',
       };
 
   return (
@@ -203,15 +203,15 @@ const UserDetailsModal = ({
               {roleColor.label}
             </div>
           </div>
-          <h2 className="modal-user-name">{user.name || "Без імені"}</h2>
+          <h2 className="modal-user-name">{user.name || 'Без імені'}</h2>
           <p className="modal-user-email">{user.email}</p>
         </div>
 
         {/* Навігаційні вкладки */}
         <div className="modal-tabs">
           <button
-            className={`modal-tab ${activeSection === "info" ? "active" : ""}`}
-            onClick={() => setActiveSection("info")}
+            className={`modal-tab ${activeSection === 'info' ? 'active' : ''}`}
+            onClick={() => setActiveSection('info')}
           >
             <svg
               width="16"
@@ -234,8 +234,8 @@ const UserDetailsModal = ({
             Особисті дані
           </button>
           <button
-            className={`modal-tab ${activeSection === "activity" ? "active" : ""}`}
-            onClick={() => setActiveSection("activity")}
+            className={`modal-tab ${activeSection === 'activity' ? 'active' : ''}`}
+            onClick={() => setActiveSection('activity')}
           >
             <svg
               width="16"
@@ -250,8 +250,8 @@ const UserDetailsModal = ({
             Активність
           </button>
           <button
-            className={`modal-tab ${activeSection === "stats" ? "active" : ""}`}
-            onClick={() => setActiveSection("stats")}
+            className={`modal-tab ${activeSection === 'stats' ? 'active' : ''}`}
+            onClick={() => setActiveSection('stats')}
           >
             <svg
               width="16"
@@ -272,7 +272,7 @@ const UserDetailsModal = ({
         {/* Вміст вкладок */}
         <div className="modal-body">
           {/* Інформаційна секція */}
-          {activeSection === "info" && (
+          {activeSection === 'info' && (
             <div className="modal-info-section">
               <div className="info-grid">
                 <div className="info-card">
@@ -280,8 +280,8 @@ const UserDetailsModal = ({
                     className="info-icon"
                     style={{
                       background:
-                        "linear-gradient(135deg, #e6f5ef 0%, #d1f0e5 100%)",
-                      color: "#1D9E75",
+                        'linear-gradient(135deg, #e6f5ef 0%, #d1f0e5 100%)',
+                      color: '#1D9E75',
                     }}
                   >
                     <svg
@@ -334,8 +334,8 @@ const UserDetailsModal = ({
                     className="info-icon"
                     style={{
                       background:
-                        "linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%)",
-                      color: "#4f46e5",
+                        'linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%)',
+                      color: '#4f46e5',
                     }}
                   >
                     <svg
@@ -361,8 +361,8 @@ const UserDetailsModal = ({
                     className="info-icon"
                     style={{
                       background:
-                        "linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)",
-                      color: "#d97706",
+                        'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)',
+                      color: '#d97706',
                     }}
                   >
                     <svg
@@ -391,8 +391,8 @@ const UserDetailsModal = ({
                     className="info-icon"
                     style={{
                       background:
-                        "linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%)",
-                      color: "#db2777",
+                        'linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%)',
+                      color: '#db2777',
                     }}
                   >
                     <svg
@@ -422,8 +422,8 @@ const UserDetailsModal = ({
                     className="info-icon"
                     style={{
                       background:
-                        "linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%)",
-                      color: "#0284c7",
+                        'linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%)',
+                      color: '#0284c7',
                     }}
                   >
                     <svg
@@ -450,7 +450,7 @@ const UserDetailsModal = ({
           )}
 
           {/* Секція активності */}
-          {activeSection === "activity" && (
+          {activeSection === 'activity' && (
             <div className="modal-activity-section">
               <div className="activity-timeline">
                 <div className="timeline-item">
@@ -485,7 +485,7 @@ const UserDetailsModal = ({
           )}
 
           {/* Секція статистики */}
-          {activeSection === "stats" && (
+          {activeSection === 'stats' && (
             <div className="modal-stats-section">
               <div className="stats-cards">
                 <div className="stat-item">
@@ -546,7 +546,7 @@ const UserDetailsModal = ({
                 <path d="M18 4L20 6L8 18L4 20L6 16L18 4Z" />
                 <line x1="16" y1="6" x2="18" y2="8" />
               </svg>
-              {isUpdating ? "Оновлення..." : "Зняти права адміна"}
+              {isUpdating ? 'Оновлення...' : 'Зняти права адміна'}
             </button>
           ) : (
             <button
@@ -564,7 +564,7 @@ const UserDetailsModal = ({
               >
                 <path d="M20 6L9 17L4 12" />
               </svg>
-              {isUpdating ? "Оновлення..." : "Зробити адміністратором"}
+              {isUpdating ? 'Оновлення...' : 'Зробити адміністратором'}
             </button>
           )}
 
@@ -595,12 +595,12 @@ const MobileUserCard = ({ user, onOpenDetails, onUpdateRole, onDelete }) => {
   // Закриття меню при кліку поза ним
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (showMenu && !event.target.closest(".mobile-menu-container")) {
+      if (showMenu && !event.target.closest('.mobile-menu-container')) {
         setShowMenu(false);
       }
     };
-    document.addEventListener("click", handleClickOutside);
-    return () => document.removeEventListener("click", handleClickOutside);
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
   }, [showMenu]);
 
   return (
@@ -615,11 +615,11 @@ const MobileUserCard = ({ user, onOpenDetails, onUpdateRole, onDelete }) => {
             />
           ) : (
             <div className="user-avatar-placeholder">
-              {user.name?.charAt(0) || "?"}
+              {user.name?.charAt(0) || '?'}
             </div>
           )}
           <div className="user-info">
-            <span className="user-name">{user.name || "Без імені"}</span>
+            <span className="user-name">{user.name || 'Без імені'}</span>
             <span className="user-email">{user.email}</span>
           </div>
         </div>
@@ -649,7 +649,7 @@ const MobileUserCard = ({ user, onOpenDetails, onUpdateRole, onDelete }) => {
               {user.is_admin ? (
                 <button
                   onClick={() => {
-                    onUpdateRole(user.id, "user");
+                    onUpdateRole(user.id, 'user');
                     setShowMenu(false);
                   }}
                 >
@@ -659,7 +659,7 @@ const MobileUserCard = ({ user, onOpenDetails, onUpdateRole, onDelete }) => {
               ) : (
                 <button
                   onClick={() => {
-                    onUpdateRole(user.id, "admin");
+                    onUpdateRole(user.id, 'admin');
                     setShowMenu(false);
                   }}
                 >
@@ -689,12 +689,12 @@ const MobileUserCard = ({ user, onOpenDetails, onUpdateRole, onDelete }) => {
       </div>
 
       <div className="mobile-user-badges">
-        <span className={`role-badge ${user.is_admin ? "admin" : "user"}`}>
-          {user.is_admin ? "Адміністратор" : "Користувач"}
+        <span className={`role-badge ${user.is_admin ? 'admin' : 'user'}`}>
+          {user.is_admin ? 'Адміністратор' : 'Користувач'}
         </span>
         <span className="date-badge">
           <Calendar size={12} />
-          {user.formattedDate || "—"}
+          {user.formattedDate || '—'}
         </span>
       </div>
 
@@ -717,16 +717,16 @@ const MobileUserCard = ({ user, onOpenDetails, onUpdateRole, onDelete }) => {
 
 // Компонент таблиці користувачів (адаптивний)
 const UsersTable = ({ users, isLoading, onUpdateRole, onDelete, onView }) => {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [roleFilter, setRoleFilter] = useState("all");
+  const [searchTerm, setSearchTerm] = useState('');
+  const [roleFilter, setRoleFilter] = useState('all');
   const [selectedUser, setSelectedUser] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth <= 768);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
   }, []);
 
   const filteredUsers = useMemo(() => {
@@ -736,9 +736,9 @@ const UsersTable = ({ users, isLoading, onUpdateRole, onDelete, onView }) => {
         user.email?.toLowerCase().includes(searchTerm.toLowerCase());
 
       const matchesRole =
-        roleFilter === "all" ||
-        (roleFilter === "admin" && user.is_admin) ||
-        (roleFilter === "user" && !user.is_admin);
+        roleFilter === 'all' ||
+        (roleFilter === 'admin' && user.is_admin) ||
+        (roleFilter === 'user' && !user.is_admin);
 
       return matchesSearch && matchesRole;
     });
@@ -750,7 +750,7 @@ const UsersTable = ({ users, isLoading, onUpdateRole, onDelete, onView }) => {
   };
 
   const handleViewProfile = (userId) => {
-    onView("profile", userId);
+    onView('profile', userId);
   };
 
   if (isLoading) {
@@ -842,12 +842,12 @@ const UsersTable = ({ users, isLoading, onUpdateRole, onDelete, onView }) => {
                             />
                           ) : (
                             <div className="user-avatar-placeholder">
-                              {user.name?.charAt(0) || "?"}
+                              {user.name?.charAt(0) || '?'}
                             </div>
                           )}
                           <div className="user-info">
                             <span className="user-name">
-                              {user.name || "Без імені"}
+                              {user.name || 'Без імені'}
                             </span>
                             <span className="user-email">{user.email}</span>
                           </div>
@@ -875,15 +875,15 @@ const UsersTable = ({ users, isLoading, onUpdateRole, onDelete, onView }) => {
                       </td>
                       <td>
                         <span
-                          className={`role-badge ${user.is_admin ? "admin" : "user"}`}
+                          className={`role-badge ${user.is_admin ? 'admin' : 'user'}`}
                         >
-                          {user.is_admin ? "Адміністратор" : "Користувач"}
+                          {user.is_admin ? 'Адміністратор' : 'Користувач'}
                         </span>
                       </td>
                       <td>
                         <div className="date-cell">
                           <Calendar size={14} />
-                          <span>{user.formattedDate || "—"}</span>
+                          <span>{user.formattedDate || '—'}</span>
                         </div>
                       </td>
                       <td>
@@ -899,7 +899,7 @@ const UsersTable = ({ users, isLoading, onUpdateRole, onDelete, onView }) => {
                           {user.is_admin ? (
                             <button
                               className="action-btn warning"
-                              onClick={() => onUpdateRole(user.id, "user")}
+                              onClick={() => onUpdateRole(user.id, 'user')}
                               title="Зняти права адміністратора"
                             >
                               <UserX size={16} />
@@ -908,7 +908,7 @@ const UsersTable = ({ users, isLoading, onUpdateRole, onDelete, onView }) => {
                           ) : (
                             <button
                               className="action-btn success"
-                              onClick={() => onUpdateRole(user.id, "admin")}
+                              onClick={() => onUpdateRole(user.id, 'admin')}
                               title="Зробити адміністратором"
                             >
                               <UserCheck size={16} />
@@ -995,7 +995,7 @@ const MobilePostCard = ({ post, onView, onDelete }) => {
       </div>
 
       <div className="mobile-post-meta">
-        <span className="company-name">{post.company || post.name || "—"}</span>
+        <span className="company-name">{post.company || post.name || '—'}</span>
         {post.city && (
           <span className="location">
             <MapPin size={12} />
@@ -1006,7 +1006,7 @@ const MobilePostCard = ({ post, onView, onDelete }) => {
 
       <div className="mobile-post-date">
         <Calendar size={12} />
-        <span>{new Date(post.created_at).toLocaleDateString("uk-UA")}</span>
+        <span>{new Date(post.created_at).toLocaleDateString('uk-UA')}</span>
       </div>
     </div>
   );
@@ -1022,8 +1022,8 @@ const PostsTable = ({
   onAddToTop,
   onRemoveFromTop,
 }) => {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [typeFilter, setTypeFilter] = useState("all");
+  const [searchTerm, setSearchTerm] = useState('');
+  const [typeFilter, setTypeFilter] = useState('all');
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
 
   const TOP_DURATION = 3 * 24 * 60 * 60 * 1000;
@@ -1035,7 +1035,7 @@ const PostsTable = ({
     const end = new Date(top_at).getTime() + TOP_DURATION;
     const diff = end - now;
 
-    if (diff <= 0) return "❌ TOP закінчився";
+    if (diff <= 0) return '❌ TOP закінчився';
 
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
     const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
@@ -1046,20 +1046,20 @@ const PostsTable = ({
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth <= 768);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
   }, []);
 
   const allPosts = useMemo(() => {
     const jobsList = jobs.map((j) => ({
       ...j,
-      type: "job",
-      typeLabel: "Вакансія",
+      type: 'job',
+      typeLabel: 'Вакансія',
     }));
     const resumesList = resumes.map((r) => ({
       ...r,
-      type: "resume",
-      typeLabel: "Резюме",
+      type: 'resume',
+      typeLabel: 'Резюме',
     }));
     return [...jobsList, ...resumesList].sort(
       (a, b) => new Date(b.created_at) - new Date(a.created_at),
@@ -1073,7 +1073,7 @@ const PostsTable = ({
         (post.company || post.name)
           ?.toLowerCase()
           .includes(searchTerm.toLowerCase());
-      const matchesType = typeFilter === "all" || post.type === typeFilter;
+      const matchesType = typeFilter === 'all' || post.type === typeFilter;
       return matchesSearch && matchesType;
     });
   }, [allPosts, searchTerm, typeFilter]);
@@ -1167,13 +1167,13 @@ const PostsTable = ({
                       </button>
 
                       {/* 🔥 TOP статус */}
-                      {post.type === "job" && post.top_at && (
+                      {post.type === 'job' && post.top_at && (
                         <div className="admin-top-status">
                           {getTopRemaining(post.top_at)}
                         </div>
                       )}
                     </td>
-                    <td>{post.company || post.name || "—"}</td>
+                    <td>{post.company || post.name || '—'}</td>
                     <td>
                       {post.city ? (
                         <div className="location-cell">
@@ -1181,7 +1181,7 @@ const PostsTable = ({
                           <span>{post.city}</span>
                         </div>
                       ) : (
-                        "—"
+                        '—'
                       )}
                     </td>
                     <td>
@@ -1189,7 +1189,7 @@ const PostsTable = ({
                         <Calendar size={14} />
                         <span>
                           {new Date(post.created_at).toLocaleDateString(
-                            "uk-UA",
+                            'uk-UA',
                           )}
                         </span>
                       </div>
@@ -1204,7 +1204,7 @@ const PostsTable = ({
                           <Eye size={16} />
                         </button>
 
-                        {post.type === "job" &&
+                        {post.type === 'job' &&
                           (post.top_at ? (
                             <button
                               className="action-btn warning"
@@ -1245,7 +1245,7 @@ const PostsTable = ({
 
 // Компонент діаграми активності
 const ActivityChart = ({ data }) => {
-  const days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"];
+  const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
   const maxValue = Math.max(...data, 1);
 
   // Отримуємо назви днів для останніх 7 днів
@@ -1381,10 +1381,10 @@ const ActivityLog = ({ logs, onViewAll }) => {
   const recentLogs = logs.slice(0, 5);
 
   const getActionIcon = (action) => {
-    if (action.includes("видалив")) return <Trash2 size={14} />;
-    if (action.includes("додав") || action.includes("створив"))
+    if (action.includes('видалив')) return <Trash2 size={14} />;
+    if (action.includes('додав') || action.includes('створив'))
       return <UserPlus size={14} />;
-    if (action.includes("оновив") || action.includes("змінив"))
+    if (action.includes('оновив') || action.includes('змінив'))
       return <Edit size={14} />;
     return <Activity size={14} />;
   };
@@ -1412,9 +1412,9 @@ const ActivityLog = ({ logs, onViewAll }) => {
               <div className="log-content">
                 <div className="log-action">{log.action}</div>
                 <div className="log-meta">
-                  <span>{log.admin?.name || "Адміністратор"}</span>
+                  <span>{log.admin?.name || 'Адміністратор'}</span>
                   <span className="log-time">
-                    {new Date(log.created_at).toLocaleString("uk-UA")}
+                    {new Date(log.created_at).toLocaleString('uk-UA')}
                   </span>
                 </div>
               </div>
@@ -1444,10 +1444,10 @@ const CampaignsTable = ({
     );
   }
 
-  const buildTrackingLink = (campaignCode, targetPath = "/") => {
-    const normalizedPath = targetPath?.startsWith("/")
+  const buildTrackingLink = (campaignCode, targetPath = '/') => {
+    const normalizedPath = targetPath?.startsWith('/')
       ? targetPath
-      : `/${targetPath || ""}`;
+      : `/${targetPath || ''}`;
     return `https://robota-cz.cz${normalizedPath}?campaign=${campaignCode}`;
   };
 
@@ -1522,7 +1522,7 @@ const CampaignsTable = ({
             onClick={onCreateCampaign}
             disabled={isCreatingCampaign}
           >
-            {isCreatingCampaign ? "Створення..." : "Створити посилання"}
+            {isCreatingCampaign ? 'Створення...' : 'Створити посилання'}
           </button>
         </div>
       </div>
@@ -1575,7 +1575,7 @@ const CampaignsTable = ({
                     <tr key={link.id}>
                       <td>{link.title}</td>
                       <td>{link.channel}</td>
-                      <td>{link.source_name || "—"}</td>
+                      <td>{link.source_name || '—'}</td>
                       <td>
                         <strong>{link.campaign_code}</strong>
                       </td>
@@ -1605,9 +1605,9 @@ const CampaignsTable = ({
                       <td>
                         {stats.last_click_at
                           ? new Date(stats.last_click_at).toLocaleString(
-                              "uk-UA",
+                              'uk-UA',
                             )
-                          : "—"}
+                          : '—'}
                       </td>
                     </tr>
                   );
@@ -1633,7 +1633,7 @@ function AdminPanel() {
 
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState("dashboard");
+  const [activeTab, setActiveTab] = useState('dashboard');
   const [stats, setStats] = useState({
     users: 0,
     jobs: 0,
@@ -1656,10 +1656,10 @@ function AdminPanel() {
 
   const [campaignLinks, setCampaignLinks] = useState([]);
   const [campaignForm, setCampaignForm] = useState({
-    title: "",
-    channel: "telegram",
-    sourceName: "",
-    targetPath: "/",
+    title: '',
+    channel: 'telegram',
+    sourceName: '',
+    targetPath: '/',
   });
   const [isCreatingCampaign, setIsCreatingCampaign] = useState(false);
 
@@ -1669,10 +1669,10 @@ function AdminPanel() {
   const [resumes, setResumes] = useState([]);
   const [logs, setLogs] = useState([]);
   const [settings, setSettings] = useState({
-    siteName: "Robota-CZ",
-    contactEmail: "",
-    contactPhone: "",
-    aboutText: "",
+    siteName: 'Robota-CZ',
+    contactEmail: '',
+    contactPhone: '',
+    aboutText: '',
   });
   const [isLoadingUsers, setIsLoadingUsers] = useState(false);
   const [isLoadingPosts, setIsLoadingPosts] = useState(false);
@@ -1680,10 +1680,10 @@ function AdminPanel() {
   // Support tickets state
   const [supportTickets, setSupportTickets] = useState([]);
   const [selectedTicket, setSelectedTicket] = useState(null);
-  const [replyMessage, setReplyMessage] = useState("");
+  const [replyMessage, setReplyMessage] = useState('');
   const [isLoadingTickets, setIsLoadingTickets] = useState(false);
   const [isSendingReply, setIsSendingReply] = useState(false);
-  const [ticketFilter, setTicketFilter] = useState("all");
+  const [ticketFilter, setTicketFilter] = useState('all');
 
   // Перевірка адміна
   useEffect(() => {
@@ -1696,9 +1696,9 @@ function AdminPanel() {
       try {
         // Перевіряємо наявність user_id в таблиці admins
         const { data, error } = await supabase
-          .from("admins")
-          .select("user_id, role")
-          .eq("user_id", user.id)
+          .from('admins')
+          .select('user_id, role')
+          .eq('user_id', user.id)
           .maybeSingle(); // використовуємо maybeSingle замість single
 
         setIsAdmin(!!data); // якщо data існує - користувач адмін
@@ -1715,7 +1715,7 @@ function AdminPanel() {
           await fetchCampaignStats(links);
         }
       } catch (err) {
-        console.error("Admin check error:", err);
+        console.error('Admin check error:', err);
         setIsAdmin(false);
       } finally {
         setIsLoading(false);
@@ -1727,7 +1727,7 @@ function AdminPanel() {
 
   const fetchStats = async () => {
     try {
-      const today = new Date().toISOString().split("T")[0];
+      const today = new Date().toISOString().split('T')[0];
 
       const [
         usersCount,
@@ -1741,42 +1741,42 @@ function AdminPanel() {
         todayVisits,
         uniqueVisitorsResult,
       ] = await Promise.all([
-        supabase.from("profiles").select("*", { count: "exact", head: true }),
-        supabase.from("jobs").select("*", { count: "exact", head: true }),
-        supabase.from("resumes").select("*", { count: "exact", head: true }),
+        supabase.from('profiles').select('*', { count: 'exact', head: true }),
+        supabase.from('jobs').select('*', { count: 'exact', head: true }),
+        supabase.from('resumes').select('*', { count: 'exact', head: true }),
         supabase
-          .from("profile_reviews")
-          .select("*", { count: "exact", head: true }),
+          .from('profile_reviews')
+          .select('*', { count: 'exact', head: true }),
         supabase
-          .from("page_visits")
-          .select("*", { count: "exact", head: true }),
+          .from('page_visits')
+          .select('*', { count: 'exact', head: true }),
 
         supabase
-          .from("profiles")
-          .select("*", { count: "exact", head: true })
-          .gte("joined_date", today),
+          .from('profiles')
+          .select('*', { count: 'exact', head: true })
+          .gte('joined_date', today),
 
         supabase
-          .from("jobs")
-          .select("*", { count: "exact", head: true })
-          .gte("created_at", today),
+          .from('jobs')
+          .select('*', { count: 'exact', head: true })
+          .gte('created_at', today),
 
         supabase
-          .from("resumes")
-          .select("*", { count: "exact", head: true })
-          .gte("created_at", today),
+          .from('resumes')
+          .select('*', { count: 'exact', head: true })
+          .gte('created_at', today),
 
         supabase
-          .from("page_visits")
-          .select("*", { count: "exact", head: true })
-          .gte("created_at", today),
+          .from('page_visits')
+          .select('*', { count: 'exact', head: true })
+          .gte('created_at', today),
 
-        supabase.rpc("get_unique_visitors_count"),
+        supabase.rpc('get_unique_visitors_count'),
       ]);
 
       if (uniqueVisitorsResult.error) {
         console.error(
-          "uniqueVisitorsResult error:",
+          'uniqueVisitorsResult error:',
           uniqueVisitorsResult.error,
         );
       }
@@ -1788,21 +1788,21 @@ function AdminPanel() {
       for (let i = 6; i >= 0; i--) {
         const date = new Date();
         date.setDate(date.getDate() - i);
-        const dateStr = date.toISOString().split("T")[0];
+        const dateStr = date.toISOString().split('T')[0];
         const nextDateStr = new Date(date.getTime() + 86400000)
           .toISOString()
-          .split("T")[0];
+          .split('T')[0];
 
         const { count: visitsDay } = await supabase
-          .from("page_visits")
-          .select("*", { count: "exact", head: true })
-          .gte("created_at", dateStr)
-          .lt("created_at", nextDateStr);
+          .from('page_visits')
+          .select('*', { count: 'exact', head: true })
+          .gte('created_at', dateStr)
+          .lt('created_at', nextDateStr);
 
         weekly.push(visitsDay || 0);
       }
 
-      console.log("📊 Статистика завантажена:", {
+      console.log('📊 Статистика завантажена:', {
         users: usersCount.count,
         jobs: jobsCount.count,
         resumes: resumesCount.count,
@@ -1824,8 +1824,8 @@ function AdminPanel() {
 
       setWeeklyData(weekly);
     } catch (error) {
-      console.error("Error fetching stats:", error);
-      showToast("Помилка завантаження статистики", "error");
+      console.error('Error fetching stats:', error);
+      showToast('Помилка завантаження статистики', 'error');
     }
   };
 
@@ -1833,15 +1833,15 @@ function AdminPanel() {
     setIsLoadingUsers(true);
     try {
       const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .order("joined_date", { ascending: false });
+        .from('profiles')
+        .select('*')
+        .order('joined_date', { ascending: false });
 
       if (error) throw error;
 
       const { data: admins, error: adminsError } = await supabase
-        .from("admins")
-        .select("user_id");
+        .from('admins')
+        .select('user_id');
 
       if (adminsError) throw adminsError;
 
@@ -1852,14 +1852,14 @@ function AdminPanel() {
         is_admin: adminIds.has(u.id),
         accountType: u.role, // employer / worker / job_seeker
         formattedDate: u.joined_date
-          ? new Date(u.joined_date).toLocaleDateString("uk-UA")
-          : "—",
+          ? new Date(u.joined_date).toLocaleDateString('uk-UA')
+          : '—',
       }));
 
       setUsers(usersWithRole);
     } catch (error) {
-      console.error("Error fetching users:", error);
-      showToast("Помилка завантаження користувачів", "error");
+      console.error('Error fetching users:', error);
+      showToast('Помилка завантаження користувачів', 'error');
     } finally {
       setIsLoadingUsers(false);
     }
@@ -1870,19 +1870,19 @@ function AdminPanel() {
     try {
       const [jobsData, resumesData] = await Promise.all([
         supabase
-          .from("jobs")
-          .select("*")
-          .order("created_at", { ascending: false }),
+          .from('jobs')
+          .select('*')
+          .order('created_at', { ascending: false }),
         supabase
-          .from("resumes")
-          .select("*")
-          .order("created_at", { ascending: false }),
+          .from('resumes')
+          .select('*')
+          .order('created_at', { ascending: false }),
       ]);
 
       setJobs(jobsData.data || []);
       setResumes(resumesData.data || []);
     } catch (error) {
-      console.error("Error fetching posts:", error);
+      console.error('Error fetching posts:', error);
     } finally {
       setIsLoadingPosts(false);
     }
@@ -1891,20 +1891,20 @@ function AdminPanel() {
   const fetchLogs = async () => {
     try {
       const { data, error } = await supabase
-        .from("admin_logs")
-        .select("*, admin:admin_id(name)")
-        .order("created_at", { ascending: false })
+        .from('admin_logs')
+        .select('*, admin:admin_id(name)')
+        .order('created_at', { ascending: false })
         .limit(20);
 
       if (!error && data) setLogs(data);
     } catch (error) {
-      console.error("Error fetching logs:", error);
+      console.error('Error fetching logs:', error);
     }
   };
 
   const logAdminAction = async (action, targetType, targetId, details = {}) => {
     try {
-      await supabase.from("admin_logs").insert({
+      await supabase.from('admin_logs').insert({
         admin_id: user.id,
         action,
         target_type: targetType,
@@ -1913,33 +1913,33 @@ function AdminPanel() {
       });
       fetchLogs();
     } catch (error) {
-      console.error("Error logging action:", error);
+      console.error('Error logging action:', error);
     }
   };
 
   const fetchSettings = async () => {
     try {
       const { data, error } = await supabase
-        .from("site_settings")
-        .select("*")
+        .from('site_settings')
+        .select('*')
         .single();
 
       if (data) {
         setSettings({
-          siteName: data.site_name || "Robota-CZ",
-          contactEmail: data.contact_email || "",
-          contactPhone: data.contact_phone || "",
-          aboutText: data.about_text || "",
+          siteName: data.site_name || 'Robota-CZ',
+          contactEmail: data.contact_email || '',
+          contactPhone: data.contact_phone || '',
+          aboutText: data.about_text || '',
         });
       }
     } catch (error) {
-      console.error("Error fetching settings:", error);
+      console.error('Error fetching settings:', error);
     }
   };
 
   const saveSettings = async () => {
     try {
-      const { error } = await supabase.from("site_settings").upsert({
+      const { error } = await supabase.from('site_settings').upsert({
         id: 1,
         site_name: settings.siteName,
         contact_email: settings.contactEmail,
@@ -1951,115 +1951,115 @@ function AdminPanel() {
       if (error) throw error;
 
       await logAdminAction(
-        "Оновлення налаштувань сайту",
-        "settings",
-        "site",
+        'Оновлення налаштувань сайту',
+        'settings',
+        'site',
         settings,
       );
-      showToast("Налаштування збережено!", "success");
+      showToast('Налаштування збережено!', 'success');
     } catch (error) {
-      console.error("Error saving settings:", error);
-      showToast("Помилка збереження", "error");
+      console.error('Error saving settings:', error);
+      showToast('Помилка збереження', 'error');
     }
   };
 
   const updateUserRole = async (userId, newRole) => {
     try {
-      if (newRole === "admin") {
+      if (newRole === 'admin') {
         // Додаємо також значення для поля role
-        const { error } = await supabase.from("admins").insert({
+        const { error } = await supabase.from('admins').insert({
           user_id: userId,
-          role: "admin", // Додаємо роль
+          role: 'admin', // Додаємо роль
         });
 
         if (error) throw error;
 
         await logAdminAction(
           `Додано ${userId} до адміністраторів`,
-          "user",
+          'user',
           userId,
         );
-        showToast("Користувача додано до адмінів", "success");
+        showToast('Користувача додано до адмінів', 'success');
       } else {
         const { error } = await supabase
-          .from("admins")
+          .from('admins')
           .delete()
-          .eq("user_id", userId);
+          .eq('user_id', userId);
 
         if (error) throw error;
 
         await logAdminAction(
           `Видалено адміністратора ${userId}`,
-          "user",
+          'user',
           userId,
         );
-        showToast("Права адміна видалено", "success");
+        showToast('Права адміна видалено', 'success');
       }
 
       fetchUsers();
     } catch (error) {
-      console.error("Error updating role:", error);
-      showToast(`Помилка оновлення ролі: ${error.message}`, "error");
+      console.error('Error updating role:', error);
+      showToast(`Помилка оновлення ролі: ${error.message}`, 'error');
     }
   };
 
   const deleteUser = async (userId) => {
-    if (!confirm("Ви впевнені, що хочете видалити цього користувача?")) return;
+    if (!confirm('Ви впевнені, що хочете видалити цього користувача?')) return;
 
     try {
-      await supabase.from("profiles").delete().eq("id", userId);
-      await logAdminAction(`Видалення користувача ${userId}`, "user", userId);
-      showToast("Користувача видалено", "success");
+      await supabase.from('profiles').delete().eq('id', userId);
+      await logAdminAction(`Видалення користувача ${userId}`, 'user', userId);
+      showToast('Користувача видалено', 'success');
       fetchUsers();
       fetchStats();
     } catch (error) {
-      console.error("Error deleting user:", error);
-      showToast("Помилка видалення", "error");
+      console.error('Error deleting user:', error);
+      showToast('Помилка видалення', 'error');
     }
   };
 
   const deletePost = async (id, type) => {
     if (!id) {
-      showToast("Немає ID оголошення", "error");
+      showToast('Немає ID оголошення', 'error');
       return;
     }
 
     if (!confirm(`Видалити оголошення з ID: ${id}?`)) return;
 
     try {
-      const table = type === "job" ? "jobs" : "resumes";
+      const table = type === 'job' ? 'jobs' : 'resumes';
 
       const { data, error } = await supabase
         .from(table)
         .delete()
-        .eq("id", id)
-        .select("id");
+        .eq('id', id)
+        .select('id');
 
       if (error) throw error;
 
       if (!data || data.length === 0) {
         throw new Error(
-          "Оголошення не видалилось. Можливо, немає DELETE policy в RLS або такого ID вже немає.",
+          'Оголошення не видалилось. Можливо, немає DELETE policy в RLS або такого ID вже немає.',
         );
       }
 
       await logAdminAction(
-        `Видалення ${type === "job" ? "вакансії" : "резюме"} ${id}`,
+        `Видалення ${type === 'job' ? 'вакансії' : 'резюме'} ${id}`,
         type,
         id,
       );
 
-      showToast("Оголошення видалено", "success");
+      showToast('Оголошення видалено', 'success');
 
       fetchJobsAndResumes();
       fetchStats();
 
-      if (type === "job") {
-        window.dispatchEvent(new CustomEvent("refresh-jobs"));
+      if (type === 'job') {
+        window.dispatchEvent(new CustomEvent('refresh-jobs'));
       }
     } catch (error) {
-      console.error("Error deleting post:", error);
-      showToast(`Помилка видалення: ${error.message}`, "error");
+      console.error('Error deleting post:', error);
+      showToast(`Помилка видалення: ${error.message}`, 'error');
     }
   };
 
@@ -2068,46 +2068,46 @@ function AdminPanel() {
       const now = new Date().toISOString();
 
       const { error } = await supabase
-        .from("jobs")
+        .from('jobs')
         .update({
           is_top: true,
           top_at: now,
         })
-        .eq("id", jobId);
+        .eq('id', jobId);
 
       if (error) throw error;
 
-      await logAdminAction("Додано в ТОП", "job", jobId);
+      await logAdminAction('Додано в ТОП', 'job', jobId);
 
-      showToast("Вакансія додана в ТОП 🔥", "success");
+      showToast('Вакансія додана в ТОП 🔥', 'success');
       fetchJobsAndResumes(); // оновлює адмінку
-      window.dispatchEvent(new CustomEvent("refresh-jobs"));
+      window.dispatchEvent(new CustomEvent('refresh-jobs'));
     } catch (error) {
       console.error(error);
-      showToast("Помилка додавання в ТОП", "error");
+      showToast('Помилка додавання в ТОП', 'error');
     }
   };
 
   const removeFromTop = async (jobId) => {
     try {
       const { error } = await supabase
-        .from("jobs")
+        .from('jobs')
         .update({
           is_top: false,
           top_at: null,
         })
-        .eq("id", jobId);
+        .eq('id', jobId);
 
       if (error) throw error;
 
-      await logAdminAction("Знято з ТОПу", "job", jobId);
+      await logAdminAction('Знято з ТОПу', 'job', jobId);
 
-      showToast("Вакансія знята з ТОПу ❌", "success");
+      showToast('Вакансія знята з ТОПу ❌', 'success');
       fetchJobsAndResumes(); // оновлює адмінку
-      window.dispatchEvent(new CustomEvent("refresh-jobs"));
+      window.dispatchEvent(new CustomEvent('refresh-jobs'));
     } catch (error) {
       console.error(error);
-      showToast("Помилка зняття з ТОПу", "error");
+      showToast('Помилка зняття з ТОПу', 'error');
     }
   };
 
@@ -2116,7 +2116,7 @@ function AdminPanel() {
     setIsLoadingTickets(true);
     try {
       let query = supabase
-        .from("support_tickets")
+        .from('support_tickets')
         .select(
           `
           *,
@@ -2124,10 +2124,10 @@ function AdminPanel() {
           replies:support_replies(count)
         `,
         )
-        .order("created_at", { ascending: false });
+        .order('created_at', { ascending: false });
 
-      if (ticketFilter !== "all") {
-        query = query.eq("status", ticketFilter);
+      if (ticketFilter !== 'all') {
+        query = query.eq('status', ticketFilter);
       }
 
       const { data, error } = await query;
@@ -2135,8 +2135,8 @@ function AdminPanel() {
       if (error) throw error;
       setSupportTickets(data || []);
     } catch (error) {
-      console.error("Error fetching support tickets:", error);
-      showToast("Помилка завантаження звернень", "error");
+      console.error('Error fetching support tickets:', error);
+      showToast('Помилка завантаження звернень', 'error');
     } finally {
       setIsLoadingTickets(false);
     }
@@ -2146,7 +2146,7 @@ function AdminPanel() {
     setIsLoadingReports(true);
     try {
       const { data, error } = await supabase
-        .from("reports")
+        .from('reports')
         .select(
           `
         *,
@@ -2154,13 +2154,13 @@ function AdminPanel() {
         reviewed_by_admin:reviewed_by(name)
       `,
         )
-        .order("created_at", { ascending: false });
+        .order('created_at', { ascending: false });
 
       if (error) throw error;
       setReports(data || []);
     } catch (error) {
-      console.error("Error fetching reports:", error);
-      showToast("Помилка завантаження скарг", "error");
+      console.error('Error fetching reports:', error);
+      showToast('Помилка завантаження скарг', 'error');
     } finally {
       setIsLoadingReports(false);
     }
@@ -2170,19 +2170,19 @@ function AdminPanel() {
   const updateReportStatus = async (reportId, newStatus) => {
     try {
       const { error } = await supabase
-        .from("reports")
+        .from('reports')
         .update({
           status: newStatus,
           reviewed_at: new Date().toISOString(),
           reviewed_by: user.id,
         })
-        .eq("id", reportId);
+        .eq('id', reportId);
 
       if (error) throw error;
 
       await logAdminAction(
         `Оновлено статус скарги на "${newStatus}"`,
-        "report",
+        'report',
         reportId,
         { status: newStatus },
       );
@@ -2203,39 +2203,39 @@ function AdminPanel() {
 
       showToast(
         `Статус скарги змінено на ${getStatusText(newStatus)}`,
-        "success",
+        'success',
       );
     } catch (error) {
-      console.error("Error updating report status:", error);
-      showToast("Помилка оновлення статусу", "error");
+      console.error('Error updating report status:', error);
+      showToast('Помилка оновлення статусу', 'error');
     }
   };
 
   // Видалення скарги
   const deleteReport = async (reportId) => {
-    console.log("🗑️ Видалення скарги з ID:", reportId);
+    console.log('🗑️ Видалення скарги з ID:', reportId);
 
-    if (!confirm("Ви впевнені, що хочете видалити цю скаргу?")) return;
+    if (!confirm('Ви впевнені, що хочете видалити цю скаргу?')) return;
 
     try {
       const { error } = await supabase
-        .from("reports")
+        .from('reports')
         .delete()
-        .eq("id", reportId);
+        .eq('id', reportId);
 
       if (error) throw error;
 
-      console.log("✅ Скарга видалена з БД");
+      console.log('✅ Скарга видалена з БД');
 
-      await logAdminAction("Видалення скарги", "report", reportId);
+      await logAdminAction('Видалення скарги', 'report', reportId);
 
       // ✅ ОНОВЛЮЄМО СПИСОК З БД
       await fetchReports();
 
-      showToast("Скаргу видалено", "success");
+      showToast('Скаргу видалено', 'success');
     } catch (error) {
-      console.error("Error deleting report:", error);
-      showToast("Помилка видалення скарги: " + error.message, "error");
+      console.error('Error deleting report:', error);
+      showToast('Помилка видалення скарги: ' + error.message, 'error');
     }
   };
 
@@ -2244,24 +2244,24 @@ function AdminPanel() {
     const targetType = report.target_type;
     const targetId = report.target_id;
 
-    let confirmMessage = "";
-    if (targetType === "job") confirmMessage = "Видалити цю вакансію?";
-    else if (targetType === "resume") confirmMessage = "Видалити це резюме?";
-    else confirmMessage = "Видалити цього користувача?";
+    let confirmMessage = '';
+    if (targetType === 'job') confirmMessage = 'Видалити цю вакансію?';
+    else if (targetType === 'resume') confirmMessage = 'Видалити це резюме?';
+    else confirmMessage = 'Видалити цього користувача?';
 
     if (!confirm(confirmMessage)) return;
 
     try {
-      let table = "";
-      if (targetType === "job") table = "jobs";
-      else if (targetType === "resume") table = "resumes";
-      else if (targetType === "user") table = "profiles";
+      let table = '';
+      if (targetType === 'job') table = 'jobs';
+      else if (targetType === 'resume') table = 'resumes';
+      else if (targetType === 'user') table = 'profiles';
 
       if (table) {
         const { error } = await supabase
           .from(table)
           .delete()
-          .eq("id", targetId);
+          .eq('id', targetId);
         if (error) throw error;
 
         await logAdminAction(
@@ -2272,11 +2272,11 @@ function AdminPanel() {
         );
 
         // Оновлюємо статус скарги на approved
-        await updateReportStatus(report.id, "approved");
+        await updateReportStatus(report.id, 'approved');
 
         showToast(
-          `${targetType === "job" ? "Вакансію" : targetType === "resume" ? "Резюме" : "Користувача"} видалено`,
-          "success",
+          `${targetType === 'job' ? 'Вакансію' : targetType === 'resume' ? 'Резюме' : 'Користувача'} видалено`,
+          'success',
         );
 
         // Оновлюємо статистику
@@ -2288,24 +2288,24 @@ function AdminPanel() {
         fetchReports();
       }
     } catch (error) {
-      console.error("Error deleting target:", error);
-      showToast("Помилка видалення", "error");
+      console.error('Error deleting target:', error);
+      showToast('Помилка видалення', 'error');
     }
   };
 
   // Отримання кольору статусу
   const getStatusColor = (status) => {
     switch (status) {
-      case "pending":
-        return { bg: "#fef3c7", color: "#d97706" };
-      case "reviewed":
-        return { bg: "#e0f2fe", color: "#0284c7" };
-      case "dismissed":
-        return { bg: "#fee2e2", color: "#dc2626" };
-      case "approved":
-        return { bg: "#d1fae5", color: "#059669" };
+      case 'pending':
+        return { bg: '#fef3c7', color: '#d97706' };
+      case 'reviewed':
+        return { bg: '#e0f2fe', color: '#0284c7' };
+      case 'dismissed':
+        return { bg: '#fee2e2', color: '#dc2626' };
+      case 'approved':
+        return { bg: '#d1fae5', color: '#059669' };
       default:
-        return { bg: "#f3f4f6", color: "#6b7280" };
+        return { bg: '#f3f4f6', color: '#6b7280' };
     }
   };
 
@@ -2313,15 +2313,15 @@ function AdminPanel() {
     try {
       const [ticketRes, repliesRes] = await Promise.all([
         supabase
-          .from("support_tickets")
-          .select("*, user:user_id(name, email, avatar_url)")
-          .eq("id", ticketId)
+          .from('support_tickets')
+          .select('*, user:user_id(name, email, avatar_url)')
+          .eq('id', ticketId)
           .single(),
         supabase
-          .from("support_replies")
-          .select("*")
-          .eq("ticket_id", ticketId)
-          .order("created_at", { ascending: true }),
+          .from('support_replies')
+          .select('*')
+          .eq('ticket_id', ticketId)
+          .order('created_at', { ascending: true }),
       ]);
 
       if (ticketRes.error) throw ticketRes.error;
@@ -2331,50 +2331,50 @@ function AdminPanel() {
         replies: repliesRes.data || [],
       });
     } catch (error) {
-      console.error("Error fetching ticket details:", error);
-      showToast("Помилка завантаження деталей", "error");
+      console.error('Error fetching ticket details:', error);
+      showToast('Помилка завантаження деталей', 'error');
     }
   };
 
   const sendReplyToTicket = async () => {
     if (!replyMessage.trim()) {
-      showToast("Введіть текст відповіді", "error");
+      showToast('Введіть текст відповіді', 'error');
       return;
     }
 
     setIsSendingReply(true);
 
     try {
-      const { error } = await supabase.from("support_replies").insert({
+      const { error } = await supabase.from('support_replies').insert({
         ticket_id: selectedTicket.id,
         author_id: user.id,
-        author_type: "admin",
+        author_type: 'admin',
         message: replyMessage,
       });
 
       if (error) throw error;
 
-      if (selectedTicket.status === "open") {
+      if (selectedTicket.status === 'open') {
         await supabase
-          .from("support_tickets")
-          .update({ status: "in_progress", updated_at: new Date() })
-          .eq("id", selectedTicket.id);
+          .from('support_tickets')
+          .update({ status: 'in_progress', updated_at: new Date() })
+          .eq('id', selectedTicket.id);
       }
 
       await logAdminAction(
-        "Відповідь на звернення до техпідтримки",
-        "support_ticket",
+        'Відповідь на звернення до техпідтримки',
+        'support_ticket',
         selectedTicket.id,
         { message: replyMessage },
       );
 
-      showToast("Відповідь надіслано", "success");
-      setReplyMessage("");
+      showToast('Відповідь надіслано', 'success');
+      setReplyMessage('');
       fetchTicketDetails(selectedTicket.id);
       fetchSupportTickets();
     } catch (error) {
-      console.error("Error sending reply:", error);
-      showToast("Помилка надсилання відповіді", "error");
+      console.error('Error sending reply:', error);
+      showToast('Помилка надсилання відповіді', 'error');
     } finally {
       setIsSendingReply(false);
     }
@@ -2383,53 +2383,53 @@ function AdminPanel() {
   const updateTicketStatus = async (ticketId, newStatus) => {
     try {
       const { error } = await supabase
-        .from("support_tickets")
+        .from('support_tickets')
         .update({
           status: newStatus,
           updated_at: new Date().toISOString(),
-          ...(newStatus === "resolved" && {
+          ...(newStatus === 'resolved' && {
             resolved_at: new Date().toISOString(),
           }),
         })
-        .eq("id", ticketId);
+        .eq('id', ticketId);
 
       if (error) throw error;
 
       await logAdminAction(
-        "Зміна статусу звернення",
-        "support_ticket",
+        'Зміна статусу звернення',
+        'support_ticket',
         ticketId,
         { status: newStatus },
       );
 
       const statusMessages = {
-        open: "Відкрито",
-        in_progress: "В роботі",
-        resolved: "Вирішено",
-        closed: "Закрито",
+        open: 'Відкрито',
+        in_progress: 'В роботі',
+        resolved: 'Вирішено',
+        closed: 'Закрито',
       };
 
-      showToast(`Статус змінено на ${statusMessages[newStatus]}`, "success");
+      showToast(`Статус змінено на ${statusMessages[newStatus]}`, 'success');
       fetchSupportTickets();
       if (selectedTicket?.id === ticketId) {
         setSelectedTicket({ ...selectedTicket, status: newStatus });
       }
     } catch (error) {
-      console.error("Error updating ticket status:", error);
-      showToast("Помилка зміни статусу", "error");
+      console.error('Error updating ticket status:', error);
+      showToast('Помилка зміни статусу', 'error');
     }
   };
 
   const getStatusText = (status) => {
     switch (status) {
-      case "pending":
-        return "Очікує";
-      case "reviewed":
-        return "Переглянуто";
-      case "dismissed":
-        return "Відхилено";
-      case "approved":
-        return "Підтверджено";
+      case 'pending':
+        return 'Очікує';
+      case 'reviewed':
+        return 'Переглянуто';
+      case 'dismissed':
+        return 'Відхилено';
+      case 'approved':
+        return 'Підтверджено';
       default:
         return status;
     }
@@ -2437,11 +2437,11 @@ function AdminPanel() {
 
   const getCategoryText = (category) => {
     const categories = {
-      technical: "Технічна проблема",
-      billing: "Оплата",
-      question: "Питання",
-      complaint: "Скарга",
-      other: "Інше",
+      technical: 'Технічна проблема',
+      billing: 'Оплата',
+      question: 'Питання',
+      complaint: 'Скарга',
+      other: 'Інше',
     };
     return categories[category] || category;
   };
@@ -2454,26 +2454,26 @@ function AdminPanel() {
     fetchSupportTickets();
     fetchCampaignLinks();
     fetchCampaignStats();
-    showToast("Дані оновлено", "success");
+    showToast('Дані оновлено', 'success');
   };
 
   const slugifyCampaignPart = (value) => {
     return value
       .toLowerCase()
       .trim()
-      .replace(/['"`’]/g, "")
-      .replace(/\s+/g, "_")
-      .replace(/[^a-z0-9_]/g, "_")
-      .replace(/_+/g, "_")
-      .replace(/^_+|_+$/g, "");
+      .replace(/['"`’]/g, '')
+      .replace(/\s+/g, '_')
+      .replace(/[^a-z0-9_]/g, '_')
+      .replace(/_+/g, '_')
+      .replace(/^_+|_+$/g, '');
   };
 
   const fetchCampaignLinks = async () => {
     try {
       const { data, error } = await supabase
-        .from("campaign_links")
-        .select("*")
-        .order("created_at", { ascending: false });
+        .from('campaign_links')
+        .select('*')
+        .order('created_at', { ascending: false });
 
       if (error) throw error;
 
@@ -2481,8 +2481,8 @@ function AdminPanel() {
       setCampaignLinks(links);
       return links;
     } catch (error) {
-      console.error("Error fetching campaign links:", error);
-      showToast("Помилка завантаження створених посилань", "error");
+      console.error('Error fetching campaign links:', error);
+      showToast('Помилка завантаження створених посилань', 'error');
       return [];
     }
   };
@@ -2491,17 +2491,17 @@ function AdminPanel() {
     const title = campaignForm.title.trim();
     const channel = campaignForm.channel.trim();
     const sourceName = campaignForm.sourceName.trim();
-    const targetPath = campaignForm.targetPath.trim() || "/";
+    const targetPath = campaignForm.targetPath.trim() || '/';
 
     if (!title) {
-      showToast("Введи назву кампанії", "error");
+      showToast('Введи назву кампанії', 'error');
       return;
     }
 
     if (!sourceName) {
       showToast(
-        "Введи назву Telegram каналу, групи Facebook або джерела",
-        "error",
+        'Введи назву Telegram каналу, групи Facebook або джерела',
+        'error',
       );
       return;
     }
@@ -2516,31 +2516,31 @@ function AdminPanel() {
 
       const campaignCode = `${safeChannel}_${safeSource}_${safeTitle}_${timestamp}`;
 
-      const { error } = await supabase.from("campaign_links").insert({
+      const { error } = await supabase.from('campaign_links').insert({
         title,
         channel,
         source_name: sourceName,
         campaign_code: campaignCode,
-        target_path: targetPath.startsWith("/") ? targetPath : `/${targetPath}`,
+        target_path: targetPath.startsWith('/') ? targetPath : `/${targetPath}`,
         created_by: user?.id || null,
       });
 
       if (error) throw error;
 
-      showToast("Посилання успішно створено", "success");
+      showToast('Посилання успішно створено', 'success');
 
       setCampaignForm({
-        title: "",
-        channel: "telegram",
-        sourceName: "",
-        targetPath: "/",
+        title: '',
+        channel: 'telegram',
+        sourceName: '',
+        targetPath: '/',
       });
 
       const links = await fetchCampaignLinks();
       await fetchCampaignStats(links);
     } catch (error) {
-      console.error("Error creating campaign link:", error);
-      showToast("Помилка створення посилання", "error");
+      console.error('Error creating campaign link:', error);
+      showToast('Помилка створення посилання', 'error');
     } finally {
       setIsCreatingCampaign(false);
     }
@@ -2550,137 +2550,57 @@ function AdminPanel() {
     setIsLoadingCampaigns(true);
 
     try {
-      const today = new Date().toISOString().split("T")[0];
-
-      const [
-        { data: clicksData, error: clicksError },
-        { data: registrationsData, error: registrationsError },
-      ] = await Promise.all([
-        supabase
-          .from("campaign_clicks")
-          .select("*")
-          .order("created_at", { ascending: false }),
-
-        supabase
-          .from("profiles")
-          .select("id, registration_campaign_code, joined_date"),
-      ]);
-
-      if (clicksError) throw clicksError;
-      if (registrationsError) throw registrationsError;
-
-      const clicksRows = clicksData || [];
-      const registrationsRows = registrationsData || [];
-
-      const groupedMap = new Map();
-
-      for (const item of clicksRows) {
-        const key = item.campaign_code;
-
-        if (!groupedMap.has(key)) {
-          groupedMap.set(key, {
-            campaign_code: key,
-            total_clicks: 0,
-            visitors: new Set(),
-            today_clicks: 0,
-            last_click_at: null,
-            registrations: 0,
-          });
-        }
-
-        const existing = groupedMap.get(key);
-        existing.total_clicks += 1;
-        existing.visitors.add(item.visitor_id);
-
-        if (item.created_at && item.created_at >= today) {
-          existing.today_clicks += 1;
-        }
-
-        if (
-          !existing.last_click_at ||
-          new Date(item.created_at) > new Date(existing.last_click_at)
-        ) {
-          existing.last_click_at = item.created_at;
-        }
-      }
-
-      for (const profile of registrationsRows) {
-        const campaignCode = profile.registration_campaign_code;
-        if (!campaignCode) continue;
-
-        if (!groupedMap.has(campaignCode)) {
-          groupedMap.set(campaignCode, {
-            campaign_code: campaignCode,
-            total_clicks: 0,
-            visitors: new Set(),
-            today_clicks: 0,
-            last_click_at: null,
-            registrations: 0,
-          });
-        }
-
-        const existing = groupedMap.get(campaignCode);
-        existing.registrations += 1;
-      }
-
-      const preparedRows = Array.from(groupedMap.values()).map((item) => {
-        const uniqueClicks = item.visitors.size;
-        const conversionRate =
-          uniqueClicks > 0
-            ? Number(((item.registrations / uniqueClicks) * 100).toFixed(1))
-            : 0;
-
-        return {
-          campaign_code: item.campaign_code,
-          total_clicks: item.total_clicks,
-          unique_clicks: uniqueClicks,
-          today_clicks: item.today_clicks,
-          last_click_at: item.last_click_at,
-          registrations: item.registrations,
-          conversion_rate: conversionRate,
-        };
-      });
-
-      preparedRows.sort((a, b) => b.total_clicks - a.total_clicks);
-
       const linksToUse = linksOverride ?? campaignLinks ?? [];
+
+      const { data, error } = await supabase.rpc('get_campaign_stats');
+
+      if (error) throw error;
+
+      const preparedRows = data || [];
 
       const activeCampaignCodes = new Set(
         linksToUse.map((item) => item.campaign_code),
       );
 
-      const activeClicksRows = clicksRows.filter((item) =>
+      const activeRows = preparedRows.filter((item) =>
         activeCampaignCodes.has(item.campaign_code),
       );
 
-      const uniqueActiveVisitors = new Set(
-        activeClicksRows.map((item) => item.visitor_id),
-      ).size;
+      const totalClicks = activeRows.reduce(
+        (sum, row) => sum + Number(row.total_clicks || 0),
+        0,
+      );
 
-      const todayActiveClicks = activeClicksRows.filter(
-        (item) => item.created_at && item.created_at >= today,
-      ).length;
+      const todayClicks = activeRows.reduce(
+        (sum, row) => sum + Number(row.today_clicks || 0),
+        0,
+      );
+
+      const uniqueClicks = activeRows.reduce(
+        (sum, row) => sum + Number(row.unique_clicks || 0),
+        0,
+      );
 
       setCampaignStats({
-        totalClicks: activeClicksRows.length,
-        uniqueClicks: uniqueActiveVisitors,
-        todayClicks: todayActiveClicks,
+        totalClicks,
+        uniqueClicks,
+        todayClicks,
       });
 
       setCampaignRows(preparedRows);
     } catch (error) {
-      console.error("Error fetching campaign stats:", error);
-      showToast("Помилка завантаження рекламної статистики", "error");
+      console.error('Error fetching campaign stats:', error);
+      showToast('Помилка завантаження рекламної статистики', 'error');
     } finally {
       setIsLoadingCampaigns(false);
     }
   };
 
   const handleViewPost = (type, id) => {
-    if (type === "profile") {
+    if (type === 'profile') {
       navigate(`/profile/${id}`);
     } else {
-      navigate(type === "job" ? `/job/${id}` : `/resume/${id}`);
+      navigate(type === 'job' ? `/job/${id}` : `/resume/${id}`);
     }
   };
 
@@ -2701,7 +2621,7 @@ function AdminPanel() {
         </div>
         <h2>Доступ заборонено</h2>
         <p>У вас немає прав адміністратора для доступу до цієї сторінки.</p>
-        <button className="btn-primary" onClick={() => navigate("/")}>
+        <button className="btn-primary" onClick={() => navigate('/')}>
           <Home size={18} />
           Повернутись на головну
         </button>
@@ -2718,14 +2638,14 @@ function AdminPanel() {
     onDeleteTarget,
     onViewTarget,
   }) => {
-    const [searchTerm, setSearchTerm] = useState("");
-    const [statusFilter, setStatusFilter] = useState("all");
+    const [searchTerm, setSearchTerm] = useState('');
+    const [statusFilter, setStatusFilter] = useState('all');
     const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
 
     useEffect(() => {
       const handleResize = () => setIsMobile(window.innerWidth <= 768);
-      window.addEventListener("resize", handleResize);
-      return () => window.removeEventListener("resize", handleResize);
+      window.addEventListener('resize', handleResize);
+      return () => window.removeEventListener('resize', handleResize);
     }, []);
 
     const filteredReports = useMemo(() => {
@@ -2740,7 +2660,7 @@ function AdminPanel() {
             .includes(searchTerm.toLowerCase());
 
         const matchesStatus =
-          statusFilter === "all" || report.status === statusFilter;
+          statusFilter === 'all' || report.status === statusFilter;
 
         return matchesSearch && matchesStatus;
       });
@@ -2795,11 +2715,11 @@ function AdminPanel() {
                   <div className="mobile-report-header">
                     <div className="report-target-info">
                       <span className="report-target-type">
-                        {report.target_type === "job"
-                          ? "📋 Вакансія"
-                          : report.target_type === "resume"
-                            ? "📄 Резюме"
-                            : "👤 Користувач"}
+                        {report.target_type === 'job'
+                          ? '📋 Вакансія'
+                          : report.target_type === 'resume'
+                            ? '📄 Резюме'
+                            : '👤 Користувач'}
                       </span>
                       <button
                         className="report-target-link"
@@ -2833,35 +2753,35 @@ function AdminPanel() {
 
                   <div className="mobile-report-meta">
                     <div className="report-reporter">
-                      👤 {report.reporter?.name || "Користувач"}
+                      👤 {report.reporter?.name || 'Користувач'}
                     </div>
                     <div className="report-date">
-                      📅{" "}
-                      {new Date(report.created_at).toLocaleDateString("uk-UA")}
+                      📅{' '}
+                      {new Date(report.created_at).toLocaleDateString('uk-UA')}
                     </div>
                   </div>
 
                   <div className="mobile-report-actions">
-                    {report.status === "pending" && (
+                    {report.status === 'pending' && (
                       <>
                         <button
                           className="action-btn success"
-                          onClick={() => onUpdateStatus(report.id, "reviewed")}
+                          onClick={() => onUpdateStatus(report.id, 'reviewed')}
                         >
                           <CheckCircle size={14} />
                           Переглянуто
                         </button>
                         <button
                           className="action-btn warning"
-                          onClick={() => onUpdateStatus(report.id, "dismissed")}
+                          onClick={() => onUpdateStatus(report.id, 'dismissed')}
                         >
                           <X size={14} />
                           Відхилити
                         </button>
                       </>
                     )}
-                    {(report.status === "reviewed" ||
-                      report.status === "pending") && (
+                    {(report.status === 'reviewed' ||
+                      report.status === 'pending') && (
                       <button
                         className="action-btn danger"
                         onClick={() => onDeleteTarget(report)}
@@ -2909,11 +2829,11 @@ function AdminPanel() {
                     <tr key={report.id}>
                       <td>
                         <span className="type-badge">
-                          {report.target_type === "job"
-                            ? "Вакансія"
-                            : report.target_type === "resume"
-                              ? "Резюме"
-                              : "Користувач"}
+                          {report.target_type === 'job'
+                            ? 'Вакансія'
+                            : report.target_type === 'resume'
+                              ? 'Резюме'
+                              : 'Користувач'}
                         </span>
                       </td>
                       <td>
@@ -2936,7 +2856,7 @@ function AdminPanel() {
                               title={report.description}
                             >
                               {report.description.length > 50
-                                ? report.description.slice(0, 50) + "..."
+                                ? report.description.slice(0, 50) + '...'
                                 : report.description}
                             </div>
                           )}
@@ -2948,10 +2868,10 @@ function AdminPanel() {
                             className="user-avatar-placeholder"
                             style={{ width: 28, height: 28 }}
                           >
-                            {report.reporter?.name?.charAt(0) || "?"}
+                            {report.reporter?.name?.charAt(0) || '?'}
                           </div>
                           <span className="user-name">
-                            {report.reporter?.name || "Невідомий"}
+                            {report.reporter?.name || 'Невідомий'}
                           </span>
                         </div>
                       </td>
@@ -2960,7 +2880,7 @@ function AdminPanel() {
                           <Calendar size={14} />
                           <span>
                             {new Date(report.created_at).toLocaleDateString(
-                              "uk-UA",
+                              'uk-UA',
                             )}
                           </span>
                         </div>
@@ -2971,9 +2891,9 @@ function AdminPanel() {
                           style={{
                             background: getStatusColor(report.status).bg,
                             color: getStatusColor(report.status).color,
-                            padding: "4px 12px",
-                            borderRadius: "999px",
-                            fontSize: "12px",
+                            padding: '4px 12px',
+                            borderRadius: '999px',
+                            fontSize: '12px',
                             fontWeight: 600,
                           }}
                         >
@@ -2982,12 +2902,12 @@ function AdminPanel() {
                       </td>
                       <td>
                         <div className="action-buttons">
-                          {report.status === "pending" && (
+                          {report.status === 'pending' && (
                             <>
                               <button
                                 className="action-btn success"
                                 onClick={() =>
-                                  updateReportStatus(report.id, "reviewed")
+                                  updateReportStatus(report.id, 'reviewed')
                                 }
                                 title="Позначити переглянутим"
                               >
@@ -2999,7 +2919,7 @@ function AdminPanel() {
                               <button
                                 className="action-btn warning"
                                 onClick={() =>
-                                  updateReportStatus(report.id, "dismissed")
+                                  updateReportStatus(report.id, 'dismissed')
                                 }
                                 title="Відхилити скаргу"
                               >
@@ -3008,8 +2928,8 @@ function AdminPanel() {
                               </button>
                             </>
                           )}
-                          {(report.status === "reviewed" ||
-                            report.status === "pending") && (
+                          {(report.status === 'reviewed' ||
+                            report.status === 'pending') && (
                             <button
                               className="action-btn danger"
                               onClick={() => deleteTargetByReport(report)}
@@ -3067,7 +2987,7 @@ function AdminPanel() {
               <RefreshCw size={16} />
               Оновити
             </button>
-            <button className="btn-primary" onClick={() => navigate("/")}>
+            <button className="btn-primary" onClick={() => navigate('/')}>
               <Home size={16} />
               На головну
             </button>
@@ -3077,15 +2997,15 @@ function AdminPanel() {
         {/* Tabs */}
         <div className="admin-tabs">
           <button
-            className={`tab ${activeTab === "dashboard" ? "active" : ""}`}
-            onClick={() => setActiveTab("dashboard")}
+            className={`tab ${activeTab === 'dashboard' ? 'active' : ''}`}
+            onClick={() => setActiveTab('dashboard')}
           >
             <BarChart3 size={16} />
             Огляд
           </button>
           <button
-            className={`tab ${activeTab === "users" ? "active" : ""}`}
-            onClick={() => setActiveTab("users")}
+            className={`tab ${activeTab === 'users' ? 'active' : ''}`}
+            onClick={() => setActiveTab('users')}
           >
             <Users size={16} />
             Користувачі
@@ -3094,56 +3014,56 @@ function AdminPanel() {
             )}
           </button>
           <button
-            className={`tab ${activeTab === "posts" ? "active" : ""}`}
-            onClick={() => setActiveTab("posts")}
+            className={`tab ${activeTab === 'posts' ? 'active' : ''}`}
+            onClick={() => setActiveTab('posts')}
           >
             <FileText size={16} />
             Оголошення
             <span className="tab-badge">{jobs.length + resumes.length}</span>
           </button>
           <button
-            className={`tab ${activeTab === "campaigns" ? "active" : ""}`}
-            onClick={() => setActiveTab("campaigns")}
+            className={`tab ${activeTab === 'campaigns' ? 'active' : ''}`}
+            onClick={() => setActiveTab('campaigns')}
           >
             <Link2 size={16} />
             Реклама
           </button>
           <button
-            className={`tab ${activeTab === "support" ? "active" : ""}`}
+            className={`tab ${activeTab === 'support' ? 'active' : ''}`}
             onClick={() => {
-              setActiveTab("support");
+              setActiveTab('support');
               fetchSupportTickets();
             }}
           >
             <MessageSquare size={16} />
             Техпідтримка
             {supportTickets.filter(
-              (t) => t.status === "open" || t.status === "in_progress",
+              (t) => t.status === 'open' || t.status === 'in_progress',
             ).length > 0 && (
               <span className="tab-badge warning">
                 {
                   supportTickets.filter(
-                    (t) => t.status === "open" || t.status === "in_progress",
+                    (t) => t.status === 'open' || t.status === 'in_progress',
                   ).length
                 }
               </span>
             )}
           </button>
           <button
-            className={`tab ${activeTab === "reports" ? "active" : ""}`}
-            onClick={() => setActiveTab("reports")}
+            className={`tab ${activeTab === 'reports' ? 'active' : ''}`}
+            onClick={() => setActiveTab('reports')}
           >
             <AlertCircle size={16} />
             Скарги
-            {reports.filter((r) => r.status === "pending").length > 0 && (
+            {reports.filter((r) => r.status === 'pending').length > 0 && (
               <span className="tab-badge warning">
-                {reports.filter((r) => r.status === "pending").length}
+                {reports.filter((r) => r.status === 'pending').length}
               </span>
             )}
           </button>
           <button
-            className={`tab ${activeTab === "settings" ? "active" : ""}`}
-            onClick={() => setActiveTab("settings")}
+            className={`tab ${activeTab === 'settings' ? 'active' : ''}`}
+            onClick={() => setActiveTab('settings')}
           >
             <Settings size={16} />
             Налаштування
@@ -3151,7 +3071,7 @@ function AdminPanel() {
         </div>
 
         {/* Dashboard Tab */}
-        {activeTab === "dashboard" && (
+        {activeTab === 'dashboard' && (
           <div className="dashboard-content">
             {/* Stats Grid */}
             <div className="stats-grid">
@@ -3160,27 +3080,27 @@ function AdminPanel() {
                 title="Користувачі"
                 value={stats.users}
                 todayValue={stats.todayUsers}
-                color={{ bg: "#e6f5ef", main: "#1D9E75" }}
+                color={{ bg: '#e6f5ef', main: '#1D9E75' }}
               />
               <StatCard
                 icon={Briefcase}
                 title="Вакансії"
                 value={stats.jobs}
                 todayValue={stats.todayJobs}
-                color={{ bg: "#eef2ff", main: "#4f46e5" }}
+                color={{ bg: '#eef2ff', main: '#4f46e5' }}
               />
               <StatCard
                 icon={FileText}
                 title="Резюме"
                 value={stats.resumes}
                 todayValue={stats.todayResumes}
-                color={{ bg: "#fef3c7", main: "#d97706" }}
+                color={{ bg: '#fef3c7', main: '#d97706' }}
               />
               <StatCard
                 icon={Star}
                 title="Відгуки"
                 value={stats.reviews}
-                color={{ bg: "#fce7f3", main: "#db2777" }}
+                color={{ bg: '#fce7f3', main: '#db2777' }}
               />
               <StatCard
                 icon={Eye}
@@ -3188,8 +3108,8 @@ function AdminPanel() {
                 value={stats.visits}
                 todayValue={stats.todayVisits}
                 color={{
-                  main: "#4f46e5",
-                  bg: "#eef2ff",
+                  main: '#4f46e5',
+                  bg: '#eef2ff',
                 }}
               />
               <StatCard
@@ -3197,8 +3117,8 @@ function AdminPanel() {
                 title="Унікальні відвідувачі"
                 value={stats.uniqueVisitors}
                 color={{
-                  main: "#8b5cf6",
-                  bg: "#f3e8ff",
+                  main: '#8b5cf6',
+                  bg: '#f3e8ff',
                 }}
               />
 
@@ -3208,10 +3128,10 @@ function AdminPanel() {
                 value={campaignStats.totalClicks}
                 todayValue={campaignStats.todayClicks}
                 color={{
-                  bg: "#eef2ff",
-                  main: "#4f46e5",
+                  bg: '#eef2ff',
+                  main: '#4f46e5',
                 }}
-                onClick={() => setActiveTab("campaigns")}
+                onClick={() => setActiveTab('campaigns')}
               />
 
               <StatCard
@@ -3219,10 +3139,10 @@ function AdminPanel() {
                 title="Унікальні з кампаній"
                 value={campaignStats.uniqueClicks}
                 color={{
-                  bg: "#f3e8ff",
-                  main: "#8b5cf6",
+                  bg: '#f3e8ff',
+                  main: '#8b5cf6',
                 }}
-                onClick={() => setActiveTab("campaigns")}
+                onClick={() => setActiveTab('campaigns')}
               />
 
               <StatCard
@@ -3230,10 +3150,10 @@ function AdminPanel() {
                 title="Кампаній"
                 value={campaignLinks.length}
                 color={{
-                  bg: "#e6f5ef",
-                  main: "#1D9E75",
+                  bg: '#e6f5ef',
+                  main: '#1D9E75',
                 }}
-                onClick={() => setActiveTab("campaigns")}
+                onClick={() => setActiveTab('campaigns')}
               />
             </div>
 
@@ -3253,11 +3173,11 @@ function AdminPanel() {
               <div className="actions-grid">
                 <button
                   className="action-card"
-                  onClick={() => setActiveTab("users")}
+                  onClick={() => setActiveTab('users')}
                 >
                   <div
                     className="action-icon"
-                    style={{ background: "#e6f5ef", color: "#1D9E75" }}
+                    style={{ background: '#e6f5ef', color: '#1D9E75' }}
                   >
                     <UserPlus size={20} />
                   </div>
@@ -3265,11 +3185,11 @@ function AdminPanel() {
                 </button>
                 <button
                   className="action-card"
-                  onClick={() => setActiveTab("posts")}
+                  onClick={() => setActiveTab('posts')}
                 >
                   <div
                     className="action-icon"
-                    style={{ background: "#eef2ff", color: "#4f46e5" }}
+                    style={{ background: '#eef2ff', color: '#4f46e5' }}
                   >
                     <FilePlus size={20} />
                   </div>
@@ -3277,11 +3197,11 @@ function AdminPanel() {
                 </button>
                 <button
                   className="action-card"
-                  onClick={() => setActiveTab("support")}
+                  onClick={() => setActiveTab('support')}
                 >
                   <div
                     className="action-icon"
-                    style={{ background: "#fef3c7", color: "#d97706" }}
+                    style={{ background: '#fef3c7', color: '#d97706' }}
                   >
                     <MessageSquare size={20} />
                   </div>
@@ -3289,11 +3209,11 @@ function AdminPanel() {
                 </button>
                 <button
                   className="action-card"
-                  onClick={() => setActiveTab("settings")}
+                  onClick={() => setActiveTab('settings')}
                 >
                   <div
                     className="action-icon"
-                    style={{ background: "#f3e8ff", color: "#9333ea" }}
+                    style={{ background: '#f3e8ff', color: '#9333ea' }}
                   >
                     <Settings size={20} />
                   </div>
@@ -3305,13 +3225,13 @@ function AdminPanel() {
             {/* Activity Log */}
             <ActivityLog
               logs={logs}
-              onViewAll={() => console.log("View all logs")}
+              onViewAll={() => console.log('View all logs')}
             />
           </div>
         )}
 
         {/* Users Tab */}
-        {activeTab === "users" && (
+        {activeTab === 'users' && (
           <div className="tab-content">
             <div className="content-header">
               <h2>Керування користувачами</h2>
@@ -3328,7 +3248,7 @@ function AdminPanel() {
         )}
 
         {/* Posts Tab */}
-        {activeTab === "posts" && (
+        {activeTab === 'posts' && (
           <div className="tab-content">
             <div className="content-header">
               <h2>Керування оголошеннями</h2>
@@ -3347,7 +3267,7 @@ function AdminPanel() {
         )}
 
         {/* Support Tab */}
-        {activeTab === "support" && (
+        {activeTab === 'support' && (
           <div className="tab-content">
             <div className="content-header">
               <h2>Техпідтримка</h2>
@@ -3394,7 +3314,7 @@ function AdminPanel() {
                     supportTickets.map((ticket) => (
                       <div
                         key={ticket.id}
-                        className={`ticket-item ${selectedTicket?.id === ticket.id ? "active" : ""}`}
+                        className={`ticket-item ${selectedTicket?.id === ticket.id ? 'active' : ''}`}
                         onClick={() => fetchTicketDetails(ticket.id)}
                       >
                         <div className="ticket-header">
@@ -3408,7 +3328,7 @@ function AdminPanel() {
                           <span>
                             {ticket.user?.name ||
                               ticket.user?.email ||
-                              "Користувач"}
+                              'Користувач'}
                           </span>
                         </div>
                         <div className="ticket-meta">
@@ -3417,7 +3337,7 @@ function AdminPanel() {
                           </span>
                           <span>
                             {new Date(ticket.created_at).toLocaleDateString(
-                              "uk-UA",
+                              'uk-UA',
                             )}
                           </span>
                           <span className="ticket-replies">
@@ -3450,11 +3370,11 @@ function AdminPanel() {
                           <span
                             className={`priority ${selectedTicket.priority}`}
                           >
-                            {selectedTicket.priority === "high"
-                              ? "Високий"
-                              : selectedTicket.priority === "medium"
-                                ? "Середній"
-                                : "Низький"}{" "}
+                            {selectedTicket.priority === 'high'
+                              ? 'Високий'
+                              : selectedTicket.priority === 'medium'
+                                ? 'Середній'
+                                : 'Низький'}{' '}
                             пріоритет
                           </span>
                         </div>
@@ -3463,75 +3383,75 @@ function AdminPanel() {
                         {/* Красиві кнопки статусу замість select */}
                         <div className="status-buttons">
                           <button
-                            className={`status-btn ${selectedTicket.status === "open" ? "active open" : ""}`}
+                            className={`status-btn ${selectedTicket.status === 'open' ? 'active open' : ''}`}
                             onClick={() =>
-                              updateTicketStatus(selectedTicket.id, "open")
+                              updateTicketStatus(selectedTicket.id, 'open')
                             }
                             disabled={
-                              selectedTicket.status === "closed" ||
-                              selectedTicket.status === "resolved"
+                              selectedTicket.status === 'closed' ||
+                              selectedTicket.status === 'resolved'
                             }
                             title={
-                              selectedTicket.status === "closed" ||
-                              selectedTicket.status === "resolved"
-                                ? "Неможливо змінити закритий/вирішений тікет"
-                                : ""
+                              selectedTicket.status === 'closed' ||
+                              selectedTicket.status === 'resolved'
+                                ? 'Неможливо змінити закритий/вирішений тікет'
+                                : ''
                             }
                           >
                             <AlertCircle size={14} />
                             Відкрито
                           </button>
                           <button
-                            className={`status-btn ${selectedTicket.status === "in_progress" ? "active progress" : ""}`}
+                            className={`status-btn ${selectedTicket.status === 'in_progress' ? 'active progress' : ''}`}
                             onClick={() =>
                               updateTicketStatus(
                                 selectedTicket.id,
-                                "in_progress",
+                                'in_progress',
                               )
                             }
                             disabled={
-                              selectedTicket.status === "closed" ||
-                              selectedTicket.status === "resolved"
+                              selectedTicket.status === 'closed' ||
+                              selectedTicket.status === 'resolved'
                             }
                             title={
-                              selectedTicket.status === "closed" ||
-                              selectedTicket.status === "resolved"
-                                ? "Неможливо змінити закритий/вирішений тікет"
-                                : ""
+                              selectedTicket.status === 'closed' ||
+                              selectedTicket.status === 'resolved'
+                                ? 'Неможливо змінити закритий/вирішений тікет'
+                                : ''
                             }
                           >
                             <Clock size={14} />В роботі
                           </button>
                           <button
-                            className={`status-btn ${selectedTicket.status === "resolved" ? "active resolved" : ""}`}
+                            className={`status-btn ${selectedTicket.status === 'resolved' ? 'active resolved' : ''}`}
                             onClick={() =>
-                              updateTicketStatus(selectedTicket.id, "resolved")
+                              updateTicketStatus(selectedTicket.id, 'resolved')
                             }
-                            disabled={selectedTicket.status === "closed"}
+                            disabled={selectedTicket.status === 'closed'}
                             title={
-                              selectedTicket.status === "closed"
-                                ? "Неможливо змінити закритий тікет"
-                                : ""
+                              selectedTicket.status === 'closed'
+                                ? 'Неможливо змінити закритий тікет'
+                                : ''
                             }
                           >
                             <CheckCircle size={14} />
                             Вирішено
                           </button>
                           <button
-                            className={`status-btn ${selectedTicket.status === "closed" ? "active closed" : ""}`}
+                            className={`status-btn ${selectedTicket.status === 'closed' ? 'active closed' : ''}`}
                             onClick={() =>
-                              updateTicketStatus(selectedTicket.id, "closed")
+                              updateTicketStatus(selectedTicket.id, 'closed')
                             }
                             disabled={
-                              selectedTicket.status === "resolved"
+                              selectedTicket.status === 'resolved'
                                 ? false
-                                : selectedTicket.status === "closed"
+                                : selectedTicket.status === 'closed'
                             }
                             title={
-                              selectedTicket.status !== "resolved" &&
-                              selectedTicket.status !== "closed"
-                                ? "Спочатку вирішіть тікет"
-                                : ""
+                              selectedTicket.status !== 'resolved' &&
+                              selectedTicket.status !== 'closed'
+                                ? 'Спочатку вирішіть тікет'
+                                : ''
                             }
                           >
                             <X size={14} />
@@ -3551,7 +3471,7 @@ function AdminPanel() {
                       </div>
                       <div className="user-details">
                         <strong>
-                          {selectedTicket.user?.name || "Користувач"}
+                          {selectedTicket.user?.name || 'Користувач'}
                         </strong>
                         <span>{selectedTicket.user?.email}</span>
                       </div>
@@ -3562,7 +3482,7 @@ function AdminPanel() {
                         <strong>Повідомлення користувача</strong>
                         <span>
                           {new Date(selectedTicket.created_at).toLocaleString(
-                            "uk-UA",
+                            'uk-UA',
                           )}
                         </span>
                       </div>
@@ -3582,17 +3502,17 @@ function AdminPanel() {
                         selectedTicket.replies.map((reply) => (
                           <div
                             key={reply.id}
-                            className={`reply-item ${reply.author_type === "admin" ? "admin" : "user"}`}
+                            className={`reply-item ${reply.author_type === 'admin' ? 'admin' : 'user'}`}
                           >
                             <div className="reply-header">
                               <strong>
-                                {reply.author_type === "admin"
-                                  ? "Техпідтримка"
-                                  : selectedTicket.user?.name || "Користувач"}
+                                {reply.author_type === 'admin'
+                                  ? 'Техпідтримка'
+                                  : selectedTicket.user?.name || 'Користувач'}
                               </strong>
                               <span>
                                 {new Date(reply.created_at).toLocaleString(
-                                  "uk-UA",
+                                  'uk-UA',
                                 )}
                               </span>
                             </div>
@@ -3603,11 +3523,11 @@ function AdminPanel() {
                     </div>
 
                     {/* Блок відповіді - заборонено для закритих/вирішених тікетів */}
-                    {selectedTicket.status === "resolved" ||
-                    selectedTicket.status === "closed" ? (
+                    {selectedTicket.status === 'resolved' ||
+                    selectedTicket.status === 'closed' ? (
                       <div className="reply-form-disabled">
                         <div className="disabled-message">
-                          {selectedTicket.status === "resolved" ? (
+                          {selectedTicket.status === 'resolved' ? (
                             <>
                               <CheckCircle size={24} />
                               <strong>Цей тікет вирішено</strong>
@@ -3668,7 +3588,7 @@ function AdminPanel() {
         )}
 
         {/* Settings Tab */}
-        {activeTab === "settings" && (
+        {activeTab === 'settings' && (
           <div className="tab-content">
             <div className="content-header">
               <h2>Налаштування сайту</h2>
@@ -3746,7 +3666,7 @@ function AdminPanel() {
           </div>
         )}
 
-        {activeTab === "campaigns" && (
+        {activeTab === 'campaigns' && (
           <div className="tab-content">
             <div className="content-header">
               <h2>Рекламні переходи</h2>
@@ -3765,7 +3685,7 @@ function AdminPanel() {
           </div>
         )}
 
-        {activeTab === "reports" && (
+        {activeTab === 'reports' && (
           <div className="tab-content">
             <div className="content-header">
               <h2>Керування скаргами</h2>
