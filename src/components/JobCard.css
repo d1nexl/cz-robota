@@ -885,7 +885,8 @@
   }
 
   .job-title-row {
-    padding-right: 56px;
+    padding-right: 150px;
+    min-height: 26px;
   }
 
   .salary-wrapper {
@@ -902,7 +903,12 @@
   }
 
   .job-status-badges {
-    flex-wrap: wrap;
+    position: absolute;
+    top: 14px;
+    right: 62px;
+    z-index: 3;
+    gap: 5px;
+    max-width: 86px;
   }
 
   .salary-wrapper {
@@ -996,7 +1002,7 @@
   }
 
   .save-btn {
-    top: 14px;
+    top: 7px;
     right: 14px;
   }
 
@@ -1011,11 +1017,58 @@
   }
 
   .job-status-badges {
-    order: 1;
+    position: absolute;
+    top: 19px;
+    right: 64px;
+    z-index: 3;
+    gap: 6px;
+    max-width: 100px;
+  }
+
+  .job-status-badge {
+    padding: 6px 11px;
+    font-size: 10px;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    border-radius: 999px;
+  }
+
+  .job-status-badge--hot {
+    font-size: 7.5px;
+    padding: 5px 7px;
+  }
+
+  .job-right-badges {
+    display: block;
+    width: 100%;
   }
 
   .salary-wrapper {
-    order: 2;
+    width: fit-content;
+    margin-top: 6px;
+  }
+
+  .job-title-row {
+    padding-top: 8px;
+    margin-bottom: 6px;
+  }
+
+  .job-company-info {
+    margin-bottom: 8px;
+  }
+
+  .job-tags {
+    margin-top: 3px;
+    margin-bottom: 4px;
+  }
+
+  .salary-wrapper {
+    margin-top: -2px;
+  }
+
+  .job-card-right {
+    margin-top: -2px;
   }
 }
 
@@ -1033,5 +1086,44 @@
 
   .job-info-item--location {
     width: 100%;
+  }
+
+  .job-status-badges {
+    top: 18px;
+    right: 56px;
+    max-width: 90px;
+  }
+
+  .job-status-badge {
+    padding: 5px 9px;
+    font-size: 9px;
+    letter-spacing: 0.03em;
+  }
+
+  .job-status-badge--hot {
+    font-size: 7px;
+    padding: 4px 6px;
+  }
+
+  .job-title-row {
+    padding-right: 130px;
+  }
+
+  .job-title {
+    font-size: 13px;
+  }
+
+  .job-tags {
+    margin-top: 2px;
+    margin-bottom: 3px;
+  }
+
+  .salary-wrapper {
+    margin-top: -3px;
+  }
+
+  .save-btn {
+    top: 9px;
+    right: 12px;
   }
 }
