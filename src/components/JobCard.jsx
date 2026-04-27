@@ -1,10 +1,10 @@
 // src/components/JobCard.jsx
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useSavedJobs } from "../components/contexts/SavedJobsContext";
-import { useToast } from "./ToastContainer";
-import { useAuth } from "../components/contexts/AuthContext";
-import { formatRelativeDate } from "../utils/dateUtils";
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useSavedJobs } from '../components/contexts/SavedJobsContext';
+import { useToast } from './ToastContainer';
+import { useAuth } from '../components/contexts/AuthContext';
+import { formatRelativeDate } from '../utils/dateUtils';
 import {
   Heart,
   Building2,
@@ -23,36 +23,36 @@ import {
   Lock,
   Flame,
   Crown,
-} from "lucide-react";
-import "./JobCard.css";
+} from 'lucide-react';
+import './JobCard.css';
 
 const getIndustryLabel = (industry) => {
   const industryMap = {
-    sklad: "Склад",
-    budivn: "Будівництво",
-    zavod: "Завод",
-    vyroba: "Виробництво",
-    logistika: "Логістика",
-    hotel: "Готельно-ресторанна справа",
-    restoran: "Ресторан",
-    kuchnya: "Кухня",
-    ofis: "Офіс",
-    admin: "Адміністрація",
-    dopomizhni: "Допоміжні роботи",
-    elektro: "Електрика",
-    auto: "Автомобільна галузь",
-    medytsyna: "Медицина",
-    servis: "Сервіс",
-    retail: "Торгівля",
-    riznorobochi: "Різноробочі",
-    pryb: "Прибирання",
-    kuhnia: "Кухня",
-    vodiy: "Водій",
-    driver: "Водій",
-    ridic: "Водій",
+    sklad: 'Склад',
+    budivn: 'Будівництво',
+    zavod: 'Завод',
+    vyroba: 'Виробництво',
+    logistika: 'Логістика',
+    hotel: 'Готельно-ресторанна справа',
+    restoran: 'Ресторан',
+    kuchnya: 'Кухня',
+    ofis: 'Офіс',
+    admin: 'Адміністрація',
+    dopomizhni: 'Допоміжні роботи',
+    elektro: 'Електрика',
+    auto: 'Автомобільна галузь',
+    medytsyna: 'Медицина',
+    servis: 'Сервіс',
+    retail: 'Торгівля',
+    riznorobochi: 'Різноробочі',
+    pryb: 'Прибирання',
+    kuhnia: 'Кухня',
+    vodiy: 'Водій',
+    driver: 'Водій',
+    ridic: 'Водій',
   };
 
-  if (!industry) return "";
+  if (!industry) return '';
 
   const key = industry.toLowerCase().trim();
 
@@ -65,24 +65,24 @@ const getHousingShortLabel = (job) => {
   const period = job?.housing_price_period;
   const note = job?.housing_note?.trim();
 
-  const shortPeriod = period === "day" ? "/доба" : "/міс";
+  const shortPeriod = period === 'day' ? '/доба' : '/міс';
 
-  if (job?.housing === "provide") {
-    if (paymentType === "free") return "Житло безкоштовно";
-    if (paymentType === "paid" && price)
+  if (job?.housing === 'provide') {
+    if (paymentType === 'free') return 'Житло безкоштовно';
+    if (paymentType === 'paid' && price)
       return `Житло ${price} Kč${shortPeriod}`;
-    return "Житло надається";
+    return 'Житло надається';
   }
 
-  if (job?.housing === "help") {
-    return note || "Допомога з житлом";
+  if (job?.housing === 'help') {
+    return note || 'Допомога з житлом';
   }
 
-  if (job?.housing === "not") {
-    return "Без житла";
+  if (job?.housing === 'not') {
+    return 'Без житла';
   }
 
-  return "";
+  return '';
 };
 
 function JobCard({ job, onLoginClick }) {
@@ -103,10 +103,10 @@ function JobCard({ job, onLoginClick }) {
 
   const handleCardClick = (e) => {
     if (
-      e.target.closest(".btn-contacts") ||
-      e.target.closest(".contact-item") ||
-      e.target.closest(".save-btn") ||
-      e.target.closest(".job-details-btn")
+      e.target.closest('.btn-contacts') ||
+      e.target.closest('.contact-item') ||
+      e.target.closest('.save-btn') ||
+      e.target.closest('.job-details-btn')
     ) {
       return;
     }
@@ -122,9 +122,9 @@ function JobCard({ job, onLoginClick }) {
     e.stopPropagation();
     toggleSaved(job);
     if (!saved) {
-      showToast(`"${job.title}" додано в обране`, "heart", 5000);
+      showToast(`"${job.title}" додано в обране`, 'heart', 5000);
     } else {
-      showToast(`"${job.title}" видалено з обраного`, "info", 5000);
+      showToast(`"${job.title}" видалено з обраного`, 'info', 5000);
     }
   };
 
@@ -134,8 +134,8 @@ function JobCard({ job, onLoginClick }) {
     // Перевірка авторизації
     if (!user) {
       showToast(
-        "🔒 Увійдіть в акаунт, щоб побачити контакти роботодавця",
-        "warning",
+        '🔒 Увійдіть в акаунт, щоб побачити контакти роботодавця',
+        'warning',
         4000,
       );
       return;
@@ -143,7 +143,7 @@ function JobCard({ job, onLoginClick }) {
 
     setShowContacts(!showContacts);
     if (!showContacts) {
-      showToast(`Контакти відкриті. Зв'яжіться з роботодавцем!`, "info", 5000);
+      showToast(`Контакти відкриті. Зв'яжіться з роботодавцем!`, 'info', 5000);
     }
   };
 
@@ -152,56 +152,56 @@ function JobCard({ job, onLoginClick }) {
 
     // Додаткова перевірка перед зв'язком
     if (!user) {
-      showToast("🔒 Увійдіть в акаунт, щоб зв'язатись", "warning", 4000);
+      showToast("🔒 Увійдіть в акаунт, щоб зв'язатись", 'warning', 4000);
       return;
     }
 
-    let link = "";
+    let link = '';
     switch (contact.type) {
-      case "phone":
-        link = `tel:${contact.value.replace(/[^0-9+]/g, "")}`;
+      case 'phone':
+        link = `tel:${contact.value.replace(/[^0-9+]/g, '')}`;
         break;
-      case "whatsapp":
-        link = `https://wa.me/${contact.value.replace(/[^0-9]/g, "")}`;
+      case 'whatsapp':
+        link = `https://wa.me/${contact.value.replace(/[^0-9]/g, '')}`;
         break;
-      case "viber":
-        link = `viber://chat?number=${contact.value.replace(/[^0-9]/g, "")}`;
+      case 'viber':
+        link = `viber://chat?number=${contact.value.replace(/[^0-9]/g, '')}`;
         break;
-      case "telegram":
-        link = `https://t.me/${contact.value.replace("@", "")}`;
+      case 'telegram':
+        link = `https://t.me/${contact.value.replace('@', '')}`;
         break;
-      case "email":
+      case 'email':
         link = `mailto:${contact.value}`;
         break;
     }
     if (link) {
-      window.open(link, "_blank");
+      window.open(link, '_blank');
     }
-    showToast(`Зв'язок через ${getContactLabel(contact.type)}`, "info", 2000);
+    showToast(`Зв'язок через ${getContactLabel(contact.type)}`, 'info', 2000);
   };
 
   const getContactLabel = (type) => {
     const labels = {
-      phone: "телефон",
-      whatsapp: "WhatsApp",
-      viber: "Viber",
-      telegram: "Telegram",
-      email: "email",
+      phone: 'телефон',
+      whatsapp: 'WhatsApp',
+      viber: 'Viber',
+      telegram: 'Telegram',
+      email: 'email',
     };
     return labels[type] || type;
   };
 
   const getContactIcon = (type) => {
     switch (type) {
-      case "phone":
+      case 'phone':
         return <Phone size={14} />;
-      case "whatsapp":
+      case 'whatsapp':
         return <MessageCircle size={14} />;
-      case "viber":
+      case 'viber':
         return <MessageSquare size={14} />;
-      case "telegram":
+      case 'telegram':
         return <Send size={14} />;
-      case "email":
+      case 'email':
         return <Mail size={14} />;
       default:
         return <Phone size={14} />;
@@ -209,13 +209,13 @@ function JobCard({ job, onLoginClick }) {
   };
 
   const formatNumber = (num) => {
-    return Math.round(num).toLocaleString("cs-CZ");
+    return Math.round(num).toLocaleString('cs-CZ');
   };
 
   const formatSalaryShort = (salary) => {
-    if (!salary) return "";
+    if (!salary) return '';
 
-    const clean = String(salary).replace(/[–—]/g, "-");
+    const clean = String(salary).replace(/[–—]/g, '-');
 
     const match = clean.match(/(\d+)\s*-\s*(\d+)/);
     if (!match) return salary;
@@ -260,25 +260,25 @@ function JobCard({ job, onLoginClick }) {
   const jobContacts = job.contacts || [];
 
   const extraBadges = [
-    job.housing === "provide" && { label: "Житло", color: "green" },
-    job.medical_insurance === true && { label: "Медстраховка", color: "green" },
-    job.advances === true && { label: "Є аванси", color: "amber" },
-    job.gender_audience === "male" && { label: "Для чоловіків" },
-    job.gender_audience === "female" && { label: "Для жінок" },
-    job.gender_audience === "all" && { label: "Для всіх" },
+    job.housing === 'provide' && { label: 'Житло', color: 'green' },
+    job.medical_insurance === true && { label: 'Медстраховка', color: 'green' },
+    job.advances === true && { label: 'Є аванси', color: 'amber' },
+    job.gender_audience === 'male' && { label: 'Для чоловіків' },
+    job.gender_audience === 'female' && { label: 'Для жінок' },
+    job.gender_audience === 'all' && { label: 'Для всіх' },
   ].filter(Boolean);
 
   const priorityTags = [
-    job.housing && { label: getHousingShortLabel(job), color: "green" },
-    job.medical_insurance === true && { label: "Медстраховка", color: "green" },
-    job.advances === true && { label: "Є аванси", color: "amber" },
-    job.gender_audience === "male" && { label: "Для чоловіків", color: null },
-    job.gender_audience === "female" && { label: "Для жінок", color: null },
-    job.gender_audience === "all" && { label: "Для всіх", color: null },
+    job.housing && { label: getHousingShortLabel(job), color: 'green' },
+    job.medical_insurance === true && { label: 'Медстраховка', color: 'green' },
+    job.advances === true && { label: 'Є аванси', color: 'amber' },
+    job.gender_audience === 'male' && { label: 'Для чоловіків', color: null },
+    job.gender_audience === 'female' && { label: 'Для жінок', color: null },
+    job.gender_audience === 'all' && { label: 'Для всіх', color: null },
   ].filter(Boolean);
 
   const normalizedJobTags = (job.tags || []).map((tag) =>
-    typeof tag === "object"
+    typeof tag === 'object'
       ? { label: tag.label, color: tag.color || null }
       : { label: tag, color: null },
   );
@@ -289,8 +289,8 @@ function JobCard({ job, onLoginClick }) {
     (tag, index, arr) =>
       arr.findIndex(
         (item) =>
-          (item.label || "").trim().toLowerCase() ===
-          (tag.label || "").trim().toLowerCase(),
+          (item.label || '').trim().toLowerCase() ===
+          (tag.label || '').trim().toLowerCase(),
       ) === index,
   );
 
@@ -300,11 +300,11 @@ function JobCard({ job, onLoginClick }) {
   return (
     <div
       className={`job-card 
-    ${job.isVip ? "job-card--vip" : ""} 
-    ${isTopJob ? "job-card--top" : ""}
-    ${(job.views || 0) >= 350 ? "job-card--hot" : ""}`}
+    ${job.isVip ? 'job-card--vip' : ''} 
+    ${isTopJob ? 'job-card--top' : ''}
+    ${(job.views || 0) >= 350 ? 'job-card--hot' : ''}`}
       onClick={handleCardClick}
-      style={{ cursor: "pointer" }}
+      style={{ cursor: 'pointer' }}
     >
       {job.isVip && <div className="vip-ribbon">VIP</div>}
 
@@ -315,27 +315,33 @@ function JobCard({ job, onLoginClick }) {
           </div>
 
           <div className="job-company-info">
-            <Building2 size={14} />
-            <span className="job-company">{job.company || "Роботодавець"}</span>
+            <span className="job-info-item">
+              <Building2 size={14} />
+              <span className="job-company">
+                {job.company || 'Роботодавець'}
+              </span>
+            </span>
 
             {job.industry && (
-              <>
+              <span className="job-info-item">
                 <Briefcase size={14} />
                 <span className="job-industry">
                   {getIndustryLabel(job.industry)}
                 </span>
-              </>
+              </span>
             )}
 
-            <MapPin size={14} />
-            <span className="job-location">{job.city}</span>
+            <span className="job-info-item job-info-item--location">
+              <MapPin size={14} />
+              <span className="job-location">{job.city}</span>
+            </span>
           </div>
 
           <div className="job-tags">
             {visibleTags.map((tag, index) => (
               <span
                 key={`${tag.label}-${index}`}
-                className={`tag ${tag.color ? `tag--${tag.color}` : ""}`}
+                className={`tag ${tag.color ? `tag--${tag.color}` : ''}`}
                 title={tag.label}
               >
                 {tag.label}
@@ -353,7 +359,7 @@ function JobCard({ job, onLoginClick }) {
         <div className="job-card-right">
           <div className="job-card-actions-top">
             <button className="save-btn" onClick={handleToggleSaved}>
-              <Heart size={18} fill={saved ? "currentColor" : "none"} />
+              <Heart size={18} fill={saved ? 'currentColor' : 'none'} />
             </button>
 
             <div className="job-right-badges">
@@ -407,7 +413,7 @@ function JobCard({ job, onLoginClick }) {
             <span>Детальніше</span>
           </button>
           <button
-            className={`btn-contacts ${showContacts ? "active" : ""}`}
+            className={`btn-contacts ${showContacts ? 'active' : ''}`}
             onClick={handleShowContacts}
           >
             {showContacts ? (
@@ -446,7 +452,7 @@ function JobCard({ job, onLoginClick }) {
                   if (onLoginClick) {
                     onLoginClick();
                   } else {
-                    showToast("🔐 Будь ласка, увійдіть в акаунт", "info", 3000);
+                    showToast('🔐 Будь ласка, увійдіть в акаунт', 'info', 3000);
                   }
                 }}
               >
