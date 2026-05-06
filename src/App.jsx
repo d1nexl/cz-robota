@@ -486,6 +486,18 @@ function AppContent() {
     } else if (page === 'faq') {
       navigate('/faq');
     } else if (page === 'home') {
+      if (link === 'vacancies') {
+        setListingType('vacancy');
+        navigate('/');
+
+        setTimeout(() => {
+          const main = document.querySelector('.main');
+          main?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 100);
+
+        return;
+      }
+
       handleHomeRefresh();
     } else if (page === 'admin') {
       navigate('/admin');
@@ -628,7 +640,10 @@ function AppContent() {
           element={<ResumeDetail onLoginClick={() => setIsLoginOpen(true)} />}
         />
 
-        <Route path="/saved" element={<SavedJobs />} />
+        <Route
+          path="/saved"
+          element={<SavedJobs onNavigate={handleNavigate} />}
+        />
         <Route path="/faq" element={<FAQ onNavigate={handleNavigate} />} />
         <Route path="/support" element={<SupportPage />} />
         <Route path="/terms" element={<LegalPages page="terms" />} />
