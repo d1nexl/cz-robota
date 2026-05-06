@@ -64,14 +64,12 @@ function SavedJobs({ onNavigate, onAddPostClick }) {
   const hasSearchResults = filteredJobs.length > 0;
 
   const handleCreateClick = () => {
-    if (onAddPostClick) {
-      onAddPostClick();
+    if (onNavigate) {
+      onNavigate('home', 'vacancies');
       return;
     }
 
-    if (onNavigate) {
-      onNavigate('home', 'vacancies');
-    }
+    window.location.href = '/';
   };
 
   return (
