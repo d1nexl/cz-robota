@@ -21,6 +21,9 @@ const glassCardClass =
   'rounded-[30px] border border-white/80 bg-white/90 shadow-[0_20px_60px_rgba(15,23,42,0.08)] ring-1 ring-slate-200/60 backdrop-blur';
 
 function SavedJobs({ onNavigate, onAddPostClick }) {
+  console.log('✅ SavedJobs component loaded from newest code');
+  console.log('✅ onNavigate in SavedJobs:', onNavigate);
+
   const { savedJobs = [] } = useSavedJobs();
   const [search, setSearch] = useState('');
 
