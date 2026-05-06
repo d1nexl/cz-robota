@@ -479,6 +479,10 @@ function AppContent() {
   };
 
   const handleNavigate = (page, link, userId = null) => {
+    console.log('🚀 handleNavigate called');
+    console.log('🚀 page:', page);
+    console.log('🚀 link:', link);
+
     if (page === 'profile') {
       navigate(userId ? `/profile/${userId}` : `/profile/${user?.id}`);
     } else if (page === 'saved') {
@@ -486,13 +490,26 @@ function AppContent() {
     } else if (page === 'faq') {
       navigate('/faq');
     } else if (page === 'home') {
+      console.log('🏠 HOME NAVIGATION');
+
       if (link === 'vacancies') {
+        console.log('💼 VACANCIES TAB');
+
         setListingType('vacancy');
+
         navigate('/');
 
         setTimeout(() => {
+          console.log('📜 SCROLLING');
+
           const main = document.querySelector('.main');
-          main?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+          console.log('📜 main:', main);
+
+          main?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+          });
         }, 100);
 
         return;
