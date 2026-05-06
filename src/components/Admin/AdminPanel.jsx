@@ -24,6 +24,7 @@ import {
   MessageSquare,
   MoreHorizontal,
   MousePointerClick,
+  Phone,
   PieChart,
   RefreshCw,
   Reply,
