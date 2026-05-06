@@ -358,7 +358,14 @@ function Header({
     setIsMobileMenuOpen(false);
   };
 
-  const handleHome = () => {
+  const handleLogoClick = () => {
+    setActiveLink('vacancies');
+    onNavigate('home', 'top');
+    setIsMobileMenuOpen(false);
+    setIsProfileMenuOpen(false);
+  };
+
+  const handleVacanciesClick = () => {
     setActiveLink('vacancies');
     onNavigate('home', 'vacancies');
     setIsMobileMenuOpen(false);
@@ -389,7 +396,7 @@ function Header({
       >
         <button
           type="button"
-          onClick={handleHome}
+          onClick={handleLogoClick}
           className="group flex min-w-0 items-center gap-2.5 transition hover:-translate-y-0.5 sm:gap-3"
           aria-label="Robota-CZ головна"
         >
@@ -409,7 +416,7 @@ function Header({
         <nav className="hidden items-center gap-1.5 rounded-full border border-white/70 bg-white/75 p-1.5 shadow-[0_10px_40px_rgba(15,23,42,0.06)] backdrop-blur-xl lg:flex">
           <button
             className={navBtn(activeLink === 'vacancies')}
-            onClick={handleHome}
+            onClick={handleVacanciesClick}
           >
             <BriefcaseBusiness size={16} />
             <span>Вакансії</span>
@@ -665,7 +672,7 @@ function Header({
               <button
                 type="button"
                 className="flex min-w-0 items-center gap-2.5"
-                onClick={handleHome}
+                onClick={handleLogoClick}
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-emerald-50 ring-1 ring-emerald-100">
                   <img
@@ -720,7 +727,7 @@ function Header({
               <div className="space-y-2">
                 <button
                   className={mobileItem(activeLink === 'vacancies')}
-                  onClick={handleHome}
+                  onClick={handleVacanciesClick}
                 >
                   <Briefcase size={20} />
                   <span>Вакансії</span>

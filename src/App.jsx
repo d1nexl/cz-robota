@@ -490,32 +490,22 @@ function AppContent() {
     } else if (page === 'faq') {
       navigate('/faq');
     } else if (page === 'home') {
-      console.log('🏠 HOME NAVIGATION');
+      setListingType('vacancy');
+      navigate('/');
 
       if (link === 'vacancies') {
-        console.log('💼 VACANCIES TAB');
-
-        setListingType('vacancy');
-
-        navigate('/');
-
         setTimeout(() => {
-          console.log('📜 SCROLLING');
-
           const main = document.querySelector('.main');
-
-          console.log('📜 main:', main);
-
-          main?.scrollIntoView({
-            behavior: 'smooth',
-            block: 'start',
-          });
+          main?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }, 100);
 
         return;
       }
 
-      handleHomeRefresh();
+      window.scrollTo({
+        top: 0,
+        behavior: 'smooth',
+      });
     } else if (page === 'admin') {
       navigate('/admin');
     } else if (page === 'terms') {
