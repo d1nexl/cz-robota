@@ -21,7 +21,6 @@ import RegisterModal from './components/Auth/RegisterModal';
 import FAQ from './components/FAQ';
 import PostModal from './components/PostModal';
 import Profile from './components/Profile';
-import { DebugPanel } from './components/DebugPanel';
 import MyJobs from './components/MyJobs';
 import SupportPage from './components/SupportPage'; // ✅ ДОДАНО
 import EmployerApplications from '../src/components/EmployerApplications';
