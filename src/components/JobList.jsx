@@ -457,7 +457,10 @@ function JobList({ filters, searchQuery = '', onAddPostClick }) {
   };
 
   return (
-    <div className="mx-auto w-full max-w-full min-w-0 flex-1 overflow-hidden px-2 sm:px-0">
+    <div
+      id="jobs-section"
+      className="mx-auto w-full max-w-full min-w-0 flex-1 overflow-hidden px-2 sm:px-0"
+    >
       <section className="mb-3 overflow-hidden rounded-[22px] border border-sky-200/70 bg-[radial-gradient(circle_at_top_right,rgba(56,189,248,0.18),transparent_34%),linear-gradient(135deg,rgba(239,246,255,0.96),rgba(248,250,252,0.98))] p-4 shadow-[0_16px_42px_rgba(14,165,233,0.10)] max-[380px]:rounded-[20px] max-[380px]:p-3 sm:mb-4 sm:rounded-[28px] sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 gap-4 max-[380px]:gap-2">

@@ -114,11 +114,29 @@ function Hero({ onSearch, onReset, hasActiveFilters }) {
     fetchStats();
   }, []);
 
+  function scrollToJobs() {
+    setTimeout(() => {
+      const jobsSection =
+        document.getElementById('jobs-section') ||
+        document.getElementById('vacancies') ||
+        document.querySelector('[data-jobs-section]');
+
+      if (jobsSection) {
+        jobsSection.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start',
+        });
+      }
+    }, 100);
+  }
+
   function handleSearch() {
     if (onSearch) {
       onSearch(query);
       setHasSearched(true);
     }
+
+    scrollToJobs();
   }
 
   function handleKeyDown(e) {
@@ -177,34 +195,42 @@ function Hero({ onSearch, onReset, hasActiveFilters }) {
 
           <div className="mt-6 max-w-4xl lg:max-w-2xl">
             <div className="rounded-[32px] border border-white/80 bg-white/75 p-2 shadow-[0_24px_70px_rgba(15,23,42,0.10)] backdrop-blur-2xl sm:p-3">
-              <div className="flex flex-col gap-2 rounded-[24px] border border-slate-200/80 bg-white p-2 shadow-inner sm:flex-row sm:items-center">
-                <div className="flex min-h-14 flex-1 items-center gap-3 rounded-2xl px-2 sm:px-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100">
+              <div className="flex flex-col gap-2 rounded-[24px] border border-slate-200/80 bg-white p-2 shadow-inner min-[481px]:flex-row min-[481px]:items-center">
+                <div className="flex min-h-13 flex-1 items-center gap-2 rounded-2xl px-2 min-[381px]:gap-3 sm:px-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100 min-[381px]:h-11 min-[381px]:w-11">
                     <Search size={20} />
                   </div>
-
                   <input
-                    className="w-full min-w-0 bg-transparent text-base font-semibold text-slate-900 outline-none placeholder:text-slate-400"
-                    placeholder="Посада, місто або ключове слово..."
+                    className="w-full min-w-0 bg-transparent text-[16px] font-medium text-slate-900 outline-none placeholder:text-slate-400 sm:text-base"
+                    placeholder="Посада, місто або слово..."
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     onKeyDown={handleKeyDown}
                   />
+                  {showResetButton && (
+                    <button
+                      type="button"
+                      onClick={handleReset}
+                      className="hidden h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-black text-slate-500 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 lg:inline-flex"
+                    >
+                      <X size={14} />
+                      Скинути
+                    </button>
+                  )}
                 </div>
 
                 <button
                   type="button"
                   onClick={handleSearch}
-                  className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-6 text-sm font-black text-white shadow-[0_14px_32px_rgba(16,185,129,0.30)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_42px_rgba(16,185,129,0.38)] active:translate-y-0 sm:w-auto sm:min-w-36"
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-6 text-sm font-black text-white shadow-[0_14px_32px_rgba(16,185,129,0.30)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_42px_rgba(16,185,129,0.38)] active:translate-y-0 min-[481px]:w-auto min-[481px]:min-w-36"
                 >
                   Шукати
                   <ArrowRight size={17} />
                 </button>
               </div>
             </div>
-
             {showResetButton && (
-              <div className="mt-3 flex justify-center lg:justify-start">
+              <div className="mt-3 flex justify-center lg:hidden">
                 <button
                   type="button"
                   onClick={handleReset}
