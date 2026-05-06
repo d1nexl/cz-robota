@@ -395,7 +395,7 @@ function FilterSection({
             </span>
           )}
 
-          <span className="min-w-0 truncate text-[12px] font-black uppercase tracking-[0.08em] text-slate-500">
+          <span className="min-w-0 flex-1 whitespace-normal break-words text-[12px] font-black uppercase leading-snug tracking-[0.06em] text-slate-500">
             {title}
           </span>
 
@@ -2370,7 +2370,7 @@ function Filters({
 
   return (
     <>
-      <aside className="desktop-filters-scroll sticky top-24 hidden max-h-[calc(100dvh-112px)] w-[240px] shrink-0 overflow-y-auto pr-2 lg:block">
+      <aside className="desktop-filters-scroll sticky top-24 hidden max-h-[calc(100dvh-112px)] w-[280px] shrink-0 overflow-y-auto pr-2 lg:block xl:w-[300px]">
         <DesktopFilters
           listingType={listingType}
           onListingTypeChange={onListingTypeChange}
