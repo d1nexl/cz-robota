@@ -400,7 +400,7 @@ function Header({
           className="group flex min-w-0 items-center gap-2.5 transition hover:-translate-y-0.5 sm:gap-3"
           aria-label="Robota-CZ головна"
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-emerald-100 bg-emerald-50 shadow-[0_10px_24px_rgba(16,185,129,0.12)] sm:h-12 sm:w-12">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-emerald-100 bg-emerald-50 shadow-[0_10px_24px_rgba(16,185,129,0.12)] min-[360px]:h-10 min-[360px]:w-10 sm:h-12 sm:w-12">
             <img
               src={logo}
               alt="Robota CZ logo"
@@ -408,7 +408,7 @@ function Header({
             />
           </span>
 
-          <span className="truncate text-[21px] font-black tracking-[-0.045em] text-slate-950 sm:text-[28px]">
+          <span className="truncate text-[16px] font-black tracking-[-0.055em] text-slate-950 min-[360px]:text-[21px] sm:text-[28px]">
             Robota<span className="text-emerald-600">-CZ</span>
           </span>
         </button>
@@ -449,7 +449,7 @@ function Header({
           </button>
         </nav>
 
-        <div className="flex items-center gap-2 sm:gap-2.5">
+        <div className="flex items-center gap-1.5 sm:gap-2.5">
           <a
             href="https://t.me/robotacz1_bot"
             target="_blank"

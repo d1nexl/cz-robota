@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
+import { createPortal } from 'react-dom';
+
 function NotificationBell({ user }) {
   const [notifications, setNotifications] = useState([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -35,10 +37,10 @@ function NotificationBell({ user }) {
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
-  const fetchNotifications = async () => {
+  const fetchNotifications = async ({ silent = false } = {}) => {
     if (!user?.id) return;
 
-    setIsLoading(true);
+    if (!silent) setIsLoading(true);
 
     try {
       const { data, error } = await supabase
@@ -56,7 +58,7 @@ function NotificationBell({ user }) {
     } catch (error) {
       console.error('Error fetching notifications:', error);
     } finally {
-      setIsLoading(false);
+      if (!silent) setIsLoading(false);
     }
   };
 
@@ -117,7 +119,7 @@ function NotificationBell({ user }) {
     if (!user?.id) return;
 
     const interval = setInterval(() => {
-      fetchNotifications();
+      fetchNotifications({ silent: true });
     }, 15000);
 
     return () => clearInterval(interval);
@@ -329,7 +331,7 @@ function NotificationBell({ user }) {
         onClick={() => handleNotificationClick(notification)}
         className={`group relative flex w-full min-w-0 items-start gap-3 border-b border-slate-100 text-left transition ${
           mobile
-            ? 'px-4 py-4 active:bg-slate-50 max-[360px]:gap-2 max-[360px]:px-3'
+            ? 'px-3 py-4 active:bg-slate-50 max-[360px]:gap-2 max-[360px]:px-2'
             : 'px-4 py-3.5 hover:bg-slate-50'
         } ${!notification.is_read ? 'bg-emerald-50/45' : 'bg-white'}`}
       >
@@ -380,12 +382,12 @@ function NotificationBell({ user }) {
   const EmptyState = ({ mobile = false }) => (
     <div
       className={`flex flex-1 items-center justify-center ${
-        mobile ? 'px-4 py-10' : 'px-5 py-10'
+        mobile ? 'px-3 py-8 max-[340px]:px-2 max-[340px]:py-6' : 'px-5 py-10'
       }`}
     >
       <div
         className={`w-full max-w-[340px] rounded-[26px] border border-slate-200 bg-[radial-gradient(circle_at_top,rgba(16,185,129,0.10),transparent_46%),linear-gradient(180deg,#ffffff,#f8fafc)] text-center shadow-[0_18px_45px_rgba(15,23,42,0.07)] ${
-          mobile ? 'p-6 max-[360px]:p-5' : 'p-6'
+          mobile ? 'p-5 max-[340px]:p-4' : 'p-6'
         }`}
       >
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] border border-emerald-100 bg-emerald-50 text-emerald-600 shadow-inner">
@@ -414,6 +416,67 @@ function NotificationBell({ user }) {
       Завантаження...
     </div>
   );
+
+  const mobileNotificationPanel =
+    isMobile && isOpen
+      ? createPortal(
+          <div className="fixed inset-0 z-[99999] flex h-[100dvh] w-[100dvw] flex-col overflow-hidden bg-white">
+            <div className="grid w-full grid-cols-[40px_1fr_40px] items-center gap-2 border-b border-slate-200 bg-white px-3 pb-3 pt-[calc(10px+env(safe-area-inset-top))] max-[340px]:grid-cols-[36px_1fr_36px] max-[340px]:px-2">
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 active:scale-95 max-[340px]:h-9 max-[340px]:w-9"
+                aria-label="Назад"
+              >
+                <ArrowLeft size={21} />
+              </button>
+
+              <div className="min-w-0 text-center">
+                <h3 className="truncate text-[19px] font-black tracking-[-0.04em] text-slate-950 max-[340px]:text-[17px]">
+                  Сповіщення
+                </h3>
+                <p className="mt-0.5 truncate text-xs font-bold text-slate-500 max-[340px]:text-[11px]">
+                  {unreadCount > 0
+                    ? `${unreadCount} непрочитаних`
+                    : 'Усе прочитано'}
+                </p>
+              </div>
+
+              {unreadCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={markAllAsRead}
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-emerald-100 bg-emerald-50 text-emerald-700 active:scale-95 max-[340px]:h-9 max-[340px]:w-9"
+                  aria-label="Позначити всі прочитаними"
+                >
+                  <Check size={20} strokeWidth={3} />
+                </button>
+              ) : (
+                <div className="h-10 w-10 max-[340px]:h-9 max-[340px]:w-9" />
+              )}
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white pb-[calc(14px+env(safe-area-inset-bottom))] [-webkit-overflow-scrolling:touch]">
+              {isLoading ? (
+                <LoadingState mobile />
+              ) : notifications.length === 0 ? (
+                <EmptyState mobile />
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {notifications.map((notification) => (
+                    <NotificationItem
+                      key={notification.id}
+                      notification={notification}
+                      mobile
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>,
+          document.body,
+        )
+      : null;
 
   if (!user) return null;
 
@@ -485,62 +548,7 @@ function NotificationBell({ user }) {
         </div>
       )}
 
-      {isMobile && isOpen && (
-        <div className="fixed inset-0 z-[9999] flex h-[100dvh] w-screen flex-col bg-[linear-gradient(180deg,#ffffff,#f8fafc)]">
-          <div className="sticky top-0 z-10 grid grid-cols-[40px_1fr_40px] items-center gap-2 border-b border-slate-200/80 bg-white/90 px-4 pb-3 pt-[calc(12px+env(safe-area-inset-top))] backdrop-blur-2xl max-[360px]:grid-cols-[36px_1fr_36px] max-[360px]:px-3">
-            <button
-              type="button"
-              onClick={() => setIsOpen(false)}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 transition active:scale-95 max-[360px]:h-9 max-[360px]:w-9"
-              aria-label="Назад"
-            >
-              <ArrowLeft size={21} />
-            </button>
-
-            <div className="min-w-0 text-center">
-              <h3 className="truncate text-[20px] font-black tracking-[-0.04em] text-slate-950 max-[360px]:text-lg">
-                Сповіщення
-              </h3>
-              <p className="mt-0.5 truncate text-xs font-bold text-slate-500 max-[360px]:text-[11px]">
-                {unreadCount > 0
-                  ? `${unreadCount} непрочитаних`
-                  : 'Усе прочитано'}
-              </p>
-            </div>
-
-            {unreadCount > 0 ? (
-              <button
-                type="button"
-                onClick={markAllAsRead}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-emerald-100 bg-emerald-50 text-emerald-700 transition active:scale-95 max-[360px]:h-9 max-[360px]:w-9"
-                aria-label="Позначити всі прочитаними"
-              >
-                <Check size={20} strokeWidth={3} />
-              </button>
-            ) : (
-              <div className="h-10 w-10 max-[360px]:h-9 max-[360px]:w-9" />
-            )}
-          </div>
-
-          <div className="flex-1 overflow-y-auto overscroll-contain pb-[calc(14px+env(safe-area-inset-bottom))] [-webkit-overflow-scrolling:touch]">
-            {isLoading ? (
-              <LoadingState mobile />
-            ) : notifications.length === 0 ? (
-              <EmptyState mobile />
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {notifications.map((notification) => (
-                  <NotificationItem
-                    key={notification.id}
-                    notification={notification}
-                    mobile
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      {mobileNotificationPanel}
     </div>
   );
 }
