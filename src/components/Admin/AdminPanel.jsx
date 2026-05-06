@@ -43,6 +43,7 @@ import {
   X,
   Zap,
   Info,
+  PhoneCall,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../ToastContainer';
@@ -2631,7 +2632,11 @@ function UserModal({ user, onClose, onUpdateRole, onDelete, onViewProfile }) {
 
         <div className="grid gap-3 p-5">
           <DetailRow Icon={Mail} label="Email" value={user.email || '—'} />
-          <DetailRow Icon={Phone} label="Телефон" value={user.phone || '—'} />
+          <DetailRow
+            Icon={PhoneCall}
+            label="Телефон"
+            value={user.phone || '—'}
+          />
           <DetailRow Icon={MapPin} label="Місто" value={user.location || '—'} />
           <DetailRow
             Icon={Calendar}
