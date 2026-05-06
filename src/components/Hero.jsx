@@ -1,8 +1,19 @@
-import { useState, useEffect, useRef } from "react";
-import { supabase } from "../lib/supabase";
-import "./Hero.css";
+import { useState, useEffect, useRef } from 'react';
+import {
+  Search,
+  X,
+  Sparkles,
+  MapPin,
+  BriefcaseBusiness,
+  UsersRound,
+  ArrowRight,
+  CheckCircle2,
+  Home,
+  Wallet,
+  Clock3,
+} from 'lucide-react';
+import { supabase } from '../lib/supabase';
 
-// хук який рахує від 0 до target числа за duration мілісекунд
 function useCountUp(target, duration = 1800) {
   const [count, setCount] = useState(0);
   const rafRef = useRef(null);
@@ -12,11 +23,11 @@ function useCountUp(target, duration = 1800) {
 
     function step(timestamp) {
       if (!startTime) startTime = timestamp;
+
       const elapsed = timestamp - startTime;
       const progress = Math.min(elapsed / duration, 1);
-
-      // easeOutExpo — швидко на початку, плавно в кінці
       const eased = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
+
       setCount(Math.floor(eased * target));
 
       if (progress < 1) {
@@ -25,18 +36,22 @@ function useCountUp(target, duration = 1800) {
     }
 
     rafRef.current = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(rafRef.current);
+
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
   }, [target, duration]);
 
   return count;
 }
 
-// форматуємо число з пробілом: 1240 → "1 240"
 function formatNumber(n) {
-  return n.toLocaleString("uk-UA").replace(",", " ");
+  return Number(n || 0)
+    .toLocaleString('uk-UA')
+    .replace(',', ' ');
 }
 
-function AnimatedStat({ target, label, delay = 0 }) {
+function AnimatedStat({ target, label, delay = 0, icon: Icon }) {
   const [started, setStarted] = useState(false);
 
   useEffect(() => {
@@ -47,43 +62,50 @@ function AnimatedStat({ target, label, delay = 0 }) {
   const count = useCountUp(started ? target : 0);
 
   return (
-    <div className="hero-stat">
-      <strong>{formatNumber(count)}</strong> {label}
+    <div className="group flex min-w-0 items-center gap-3 rounded-3xl border border-white/80 bg-white/75 px-4 py-3 shadow-[0_14px_34px_rgba(15,23,42,0.07)] backdrop-blur-2xl transition hover:-translate-y-0.5 hover:shadow-[0_18px_42px_rgba(15,23,42,0.10)]">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100 transition group-hover:bg-emerald-600 group-hover:text-white">
+        <Icon size={18} />
+      </div>
+
+      <div className="min-w-0 text-left leading-tight">
+        <div className="text-lg font-black tracking-tight text-slate-950">
+          {formatNumber(count)}
+        </div>
+        <div className="text-xs font-bold text-slate-500">{label}</div>
+      </div>
     </div>
   );
 }
 
-function Hero({ onSearch, onReset, hasActiveFilters, onAddListing }) {
-  const [query, setQuery] = useState("");
+function Hero({ onSearch, onReset, hasActiveFilters }) {
+  const [query, setQuery] = useState('');
   const [hasSearched, setHasSearched] = useState(false);
   const [stats, setStats] = useState({ jobsCount: 0, resumesCount: 0 });
   const [isLoadingStats, setIsLoadingStats] = useState(true);
 
-  // Завантаження реальної кількості з БД
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        // Отримуємо кількість вакансій
         const { count: jobsCount, error: jobsError } = await supabase
-          .from("jobs")
-          .select("*", { count: "exact", head: true });
+          .from('jobs')
+          .select('*', { count: 'exact', head: true });
 
-        if (jobsError) console.error("Error fetching jobs count:", jobsError);
+        if (jobsError) console.error('Error fetching jobs count:', jobsError);
 
-        // Отримуємо кількість резюме
         const { count: resumesCount, error: resumesError } = await supabase
-          .from("resumes")
-          .select("*", { count: "exact", head: true });
+          .from('resumes')
+          .select('*', { count: 'exact', head: true });
 
-        if (resumesError)
-          console.error("Error fetching resumes count:", resumesError);
+        if (resumesError) {
+          console.error('Error fetching resumes count:', resumesError);
+        }
 
         setStats({
           jobsCount: jobsCount || 0,
           resumesCount: resumesCount || 0,
         });
       } catch (error) {
-        console.error("Error fetching stats:", error);
+        console.error('Error fetching stats:', error);
       } finally {
         setIsLoadingStats(false);
       }
@@ -100,160 +122,230 @@ function Hero({ onSearch, onReset, hasActiveFilters, onAddListing }) {
   }
 
   function handleKeyDown(e) {
-    if (e.key === "Enter") handleSearch();
+    if (e.key === 'Enter') handleSearch();
   }
 
   function handleReset() {
-    setQuery("");
+    setQuery('');
     setHasSearched(false);
     if (onReset) onReset();
   }
 
-  // Показуємо кнопку скидання тільки якщо був пошук АБО є активні фільтри
   const showResetButton = hasSearched || hasActiveFilters;
 
-  // Якщо ще завантажуємо статистику, показуємо скелетон
-  if (isLoadingStats) {
-    return (
-      <section className="hero">
-        <div className="hero-badge">Робота в Чехії для українців</div>
-        <h1 className="hero-title">Знайти роботу в Чехії</h1>
-        <p className="hero-subtitle">
-          Прямий контакт з роботодавцем. Фільтри за містом, галуззю та
-          зарплатою.
-        </p>
-
-        <div className="hero-search-wrapper">
-          <div className="search-bar">
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
-              fill="none"
-              className="search-icon"
-            >
-              <circle
-                cx="6.5"
-                cy="6.5"
-                r="4.5"
-                stroke="#9a9a96"
-                strokeWidth="1.5"
-              />
-              <path
-                d="M10 10L14 14"
-                stroke="#9a9a96"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-            </svg>
-            <input
-              className="search-input"
-              placeholder={
-                window.innerWidth <= 480
-                  ? "Посада або місто..."
-                  : "Посада, місто, ключове слово..."
-              }
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={handleKeyDown}
-            />
-            <button className="hero-search-btn" onClick={handleSearch}>
-              Шукати
-            </button>
-          </div>
-        </div>
-
-        <div className="hero-stats hero-stats-loading">
-          <div className="hero-stat-skeleton"></div>
-          <div className="hero-stat-divider" />
-          <div className="hero-stat-skeleton"></div>
-          <div className="hero-stat-divider" />
-          <div className="hero-stat-skeleton wide"></div>
-        </div>
-
-        {/* Скелетон для кнопки */}
-        <div className="hero-add-wrapper">
-          <div className="hero-add-btn-skeleton"></div>
-        </div>
-      </section>
-    );
-  }
-
   return (
-    <section className="hero">
-      <div className="hero-badge">Робота в Чехії для українців</div>
-      <h1 className="hero-title">Знайти роботу в Чехії</h1>
-      <p className="hero-subtitle">
-        Прямий контакт з роботодавцем. Фільтри за містом, галуззю та зарплатою.
-      </p>
+    <section className="relative isolate overflow-hidden border-b border-slate-200/80 bg-[#f6faf8] px-4 pb-7 pt-8 sm:px-6 sm:pb-9 sm:pt-10 lg:pb-10 lg:pt-14 xl:pt-16">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_18%,rgba(16,185,129,0.20),transparent_28%),radial-gradient(circle_at_82%_14%,rgba(56,189,248,0.18),transparent_26%),linear-gradient(180deg,#ffffff_0%,#f7fbfa_52%,#f2f8f6_100%)]" />
+      <div className="pointer-events-none absolute left-1/2 top-0 h-px w-[86%] -translate-x-1/2 bg-gradient-to-r from-transparent via-emerald-300/80 to-transparent" />
+      <div className="pointer-events-none absolute -left-32 top-8 h-96 w-96 rounded-full bg-emerald-300/20 blur-3xl" />
+      <div className="pointer-events-none absolute -right-32 top-10 h-96 w-96 rounded-full bg-sky-300/20 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-0 left-1/2 h-40 w-[70%] -translate-x-1/2 rounded-full bg-white/60 blur-3xl" />
 
-      <div className="hero-search-wrapper">
-        <div className="search-bar">
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
-            className="search-icon"
-          >
-            <circle
-              cx="6.5"
-              cy="6.5"
-              r="4.5"
-              stroke="#9a9a96"
-              strokeWidth="1.5"
-            />
-            <path
-              d="M10 10L14 14"
-              stroke="#9a9a96"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-            />
-          </svg>
-          <input
-            className="search-input"
-            placeholder={
-              window.innerWidth <= 480
-                ? "Посада або місто..."
-                : "Посада, місто, ключове слово..."
-            }
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={handleKeyDown}
-          />
-          <button className="hero-search-btn" onClick={handleSearch}>
-            Шукати
-          </button>
-        </div>
+      <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-7 lg:grid-cols-[1.08fr_0.92fr] xl:gap-10">
+        <div className="text-center lg:text-left">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-200/80 bg-white/75 px-4 py-2 text-[11px] font-black uppercase tracking-[0.16em] text-emerald-700 shadow-sm backdrop-blur-xl sm:text-xs">
+            <Sparkles size={15} />
+            Robota-CZ
+          </div>
 
-        {showResetButton && (
-          <button className="search-reset-btn" onClick={handleReset}>
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-              <path
-                d="M1 1l12 12M13 1L1 13"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
+          <h1 className="text-balance text-[34px] font-black leading-[1.02] tracking-[-0.055em] text-slate-950 sm:text-5xl md:text-6xl lg:text-[68px] xl:text-7xl">
+            Робота в Чехії
+            <span className="block bg-gradient-to-r from-emerald-600 via-teal-500 to-sky-500 bg-clip-text text-transparent">
+              без зайвих пошуків
+            </span>
+          </h1>
+
+          <p className="mx-auto mt-5 max-w-2xl text-pretty text-sm leading-7 text-slate-600 sm:text-base md:text-lg lg:mx-0">
+            Знайди вакансії за містом, зарплатою, житлом, графіком та типом
+            роботи. Все зручно зібрано в одному місці.
+          </p>
+
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs font-bold text-slate-500 sm:text-sm lg:justify-start">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/75 px-3 py-1.5 shadow-sm ring-1 ring-slate-200/70">
+              <CheckCircle2 size={15} className="text-emerald-600" />
+              прямий контакт
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/75 px-3 py-1.5 shadow-sm ring-1 ring-slate-200/70">
+              <CheckCircle2 size={15} className="text-emerald-600" />
+              зручні фільтри
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/75 px-3 py-1.5 shadow-sm ring-1 ring-slate-200/70">
+              <CheckCircle2 size={15} className="text-emerald-600" />
+              швидкий пошук
+            </span>
+          </div>
+
+          <div className="mt-6 max-w-4xl lg:max-w-2xl">
+            <div className="rounded-[32px] border border-white/80 bg-white/75 p-2 shadow-[0_24px_70px_rgba(15,23,42,0.10)] backdrop-blur-2xl sm:p-3">
+              <div className="flex flex-col gap-2 rounded-[24px] border border-slate-200/80 bg-white p-2 shadow-inner sm:flex-row sm:items-center">
+                <div className="flex min-h-14 flex-1 items-center gap-3 rounded-2xl px-2 sm:px-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100">
+                    <Search size={20} />
+                  </div>
+
+                  <input
+                    className="w-full min-w-0 bg-transparent text-base font-semibold text-slate-900 outline-none placeholder:text-slate-400"
+                    placeholder="Посада, місто або ключове слово..."
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleSearch}
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-6 text-sm font-black text-white shadow-[0_14px_32px_rgba(16,185,129,0.30)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_42px_rgba(16,185,129,0.38)] active:translate-y-0 sm:w-auto sm:min-w-36"
+                >
+                  Шукати
+                  <ArrowRight size={17} />
+                </button>
+              </div>
+            </div>
+
+            {showResetButton && (
+              <div className="mt-3 flex justify-center lg:justify-start">
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/75 px-4 py-2 text-xs font-bold text-slate-500 shadow-sm backdrop-blur-xl transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
+                >
+                  <X size={14} />
+                  Скинути пошук
+                </button>
+              </div>
+            )}
+          </div>
+
+          {isLoadingStats ? (
+            <div className="mt-4 hidden max-w-4xl grid-cols-1 gap-3 sm:grid sm:grid-cols-3 lg:max-w-3xl">
+              <div className="h-[72px] animate-pulse rounded-3xl bg-white/75 shadow-sm" />
+              <div className="h-[72px] animate-pulse rounded-3xl bg-white/75 shadow-sm" />
+              <div className="h-[72px] animate-pulse rounded-3xl bg-white/75 shadow-sm" />
+            </div>
+          ) : (
+            <div className="mt-4 hidden max-w-4xl grid-cols-1 gap-3 sm:grid sm:grid-cols-3 lg:max-w-3xl">
+              <AnimatedStat
+                target={stats.jobsCount}
+                label="вакансій"
+                delay={250}
+                icon={BriefcaseBusiness}
               />
-            </svg>
-            Скинути пошук
-          </button>
-        )}
-      </div>
 
-      <div className="hero-stats">
-        <div className="hero-stats-counts">
-          <AnimatedStat target={stats.jobsCount} label="вакансій" delay={400} />
-          <div className="hero-stat-divider" />
-          <AnimatedStat
-            target={stats.resumesCount}
-            label="резюме"
-            delay={600}
-          />
+              <AnimatedStat
+                target={stats.resumesCount}
+                label="резюме"
+                delay={450}
+                icon={UsersRound}
+              />
+
+              <div className="group flex min-w-0 items-center gap-3 rounded-3xl border border-white/80 bg-white/75 px-3.5 py-3 shadow-[0_14px_34px_rgba(15,23,42,0.07)] backdrop-blur-2xl transition hover:-translate-y-0.5 hover:shadow-[0_18px_42px_rgba(15,23,42,0.10)]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100 transition group-hover:bg-emerald-600 group-hover:text-white">
+                  <MapPin size={18} />
+                </div>
+
+                <div className="min-w-0 text-left leading-tight">
+                  <div className="text-sm font-black leading-tight text-slate-950">
+                    Praha, Brno, Plzeň
+                  </div>
+                  <div className="text-xs font-bold text-slate-500">
+                    та інші міста
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
-        <div className="hero-stats-cities">
-          <strong>Praha, Brno, Plzeň</strong> та інші міста
+        <div className="hidden lg:block">
+          <div className="relative mx-auto max-w-[390px] xl:max-w-md">
+            <div className="absolute -left-8 top-10 h-24 w-24 rounded-full bg-emerald-300/30 blur-2xl" />
+            <div className="absolute -right-8 bottom-10 h-28 w-28 rounded-full bg-sky-300/30 blur-2xl" />
+
+            <div className="relative rounded-[34px] border border-white/80 bg-white/70 p-3 shadow-[0_26px_70px_rgba(15,23,42,0.13)] backdrop-blur-2xl xl:p-4">
+              <div className="rounded-[28px] border border-slate-200/80 bg-white p-5 shadow-inner">
+                <div className="mb-4 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-black uppercase tracking-[0.16em] text-emerald-600">
+                      Підібрано для тебе
+                    </p>
+                    <h3 className="mt-1 text-xl font-black tracking-tight text-slate-950">
+                      Вакансії з житлом
+                    </h3>
+                  </div>
+
+                  <div className="rounded-2xl bg-emerald-50 px-3 py-2 text-sm font-black text-emerald-700 ring-1 ring-emerald-100">
+                    194
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="rounded-3xl border border-slate-200 bg-slate-50/70 p-4">
+                    <div className="mb-3 flex items-start justify-between gap-3">
+                      <div>
+                        <h4 className="font-black text-slate-950">
+                          Працівник складу
+                        </h4>
+                        <p className="mt-1 text-sm font-semibold text-slate-500">
+                          Praha · повна зайнятість
+                        </p>
+                      </div>
+                      <span className="rounded-full bg-emerald-600 px-3 py-1 text-xs font-black text-white">
+                        TOP
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-slate-600 ring-1 ring-slate-200">
+                        <Wallet size={13} />
+                        180 Kč/год
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-slate-600 ring-1 ring-slate-200">
+                        <Home size={13} />
+                        житло
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="rounded-3xl border border-slate-200 bg-white p-4">
+                    <div className="mb-3 flex items-start justify-between gap-3">
+                      <div>
+                        <h4 className="font-black text-slate-950">
+                          Пакування товарів
+                        </h4>
+                        <p className="mt-1 text-sm font-semibold text-slate-500">
+                          Brno · денні зміни
+                        </p>
+                      </div>
+                      <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-600">
+                        Нове
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-600 ring-1 ring-slate-200">
+                        <Wallet size={13} />
+                        160 Kč/год
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-600 ring-1 ring-slate-200">
+                        <Clock3 size={13} />
+                        8–12 год
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-4 rounded-3xl bg-gradient-to-r from-emerald-600 to-teal-600 p-4 text-white shadow-[0_16px_36px_rgba(16,185,129,0.28)]">
+                  <p className="text-sm font-black">
+                    Обери фільтри — і дивись тільки потрібні вакансії
+                  </p>
+                  <p className="mt-1 text-xs font-semibold text-white/75">
+                    Місто, зарплата, житло, графік, тип договору
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>

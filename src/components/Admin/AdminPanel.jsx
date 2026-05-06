@@ -1,1639 +1,113 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Users,
-  Briefcase,
-  Eye,
-  TrendingUp,
-  TrendingDown,
-  RefreshCw,
-  ArrowLeft,
-  Shield,
-  Settings,
-  UserCheck,
-  UserX,
-  Trash2,
-  Search,
-  Calendar,
   Activity,
-  FileText,
-  BarChart3,
-  ChevronRight,
   AlertCircle,
+  ArrowLeft,
+  BarChart3,
+  Briefcase,
+  Calendar,
   CheckCircle,
+  ChevronRight,
   Clock,
-  MessageSquare,
-  Reply,
-  X,
-  Filter,
-  Download,
-  Mail,
-  Phone,
-  MapPin,
-  Award,
-  Star,
-  Zap,
-  PieChart,
-  TrendingUp as TrendingUpIcon,
-  UserPlus,
-  FilePlus,
-  CheckSquare,
-  MoreVertical,
-  Edit,
   Copy,
-  ExternalLink,
+  Download,
+  Eye,
+  FileText,
+  Filter,
   Home,
-  User,
-  Info,
+  Inbox,
+  Link2,
+  Mail,
+  MapPin,
+  Megaphone,
+  MessageSquare,
   MoreHorizontal,
   MousePointerClick,
-  Link2,
-  Calculator,
+  PieChart,
+  RefreshCw,
+  Reply,
+  Search,
+  Settings,
+  Shield,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Trash2,
+  TrendingUp,
+  User,
+  UserCheck,
+  UserPlus,
+  Users,
+  X,
+  Zap,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../ToastContainer';
 import { supabase } from '../../lib/supabase';
 import { useJobs } from '../contexts/JobsContext';
-import './AdminPanel.css';
 
-// Компонент статистичної картки
-const StatCard = ({
-  icon: Icon,
-  title,
-  value,
-  todayValue,
-  trend,
-  color,
-  onClick,
-}) => (
-  <div className="stat-card" onClick={onClick}>
-    <div
-      className="stat-card-icon"
-      style={{ background: color.bg, color: color.main }}
-    >
-      <Icon size={22} />
-    </div>
-    <div className="stat-card-content">
-      <span className="stat-card-title">{title}</span>
-      <span className="stat-card-value">{value.toLocaleString()}</span>
-      {todayValue !== undefined && (
-        <div className="stat-card-today">
-          <span className="stat-card-today-badge">+{todayValue}</span>
-          <span>сьогодні</span>
-        </div>
-      )}
-      {trend && (
-        <div
-          className={`stat-card-trend ${trend >= 0 ? 'positive' : 'negative'}`}
-        >
-          {trend >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
-          <span>{Math.abs(trend)}%</span>
-        </div>
-      )}
-    </div>
-  </div>
-);
+const pageClass =
+  'min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.10),transparent_30%),radial-gradient(circle_at_top_right,rgba(59,130,246,0.08),transparent_26%),linear-gradient(135deg,#f8fafc_0%,#f1f5f9_52%,#edf7f4_100%)] px-3 pb-8 pt-[88px] sm:px-5 sm:pt-[104px] lg:px-8';
 
-// Модальне вікно для деталей користувача
-const UserDetailsModal = ({
-  user,
-  isOpen,
-  onClose,
-  onUpdateRole,
-  onDelete,
-  onViewProfile,
-}) => {
-  const [isUpdating, setIsUpdating] = useState(false);
-  const [activeSection, setActiveSection] = useState('info'); // info, activity, stats
+const containerClass = 'mx-auto w-full max-w-[1480px]';
 
-  if (!isOpen || !user) return null;
+const glassCardClass =
+  'rounded-[28px] border border-white/80 bg-white/90 shadow-[0_20px_60px_rgba(15,23,42,0.07)] ring-1 ring-slate-200/60 backdrop-blur-xl';
 
-  const handleUpdateRole = async () => {
-    setIsUpdating(true);
-    await onUpdateRole(user.id, user.is_admin ? 'user' : 'admin');
-    setIsUpdating(false);
-    onClose();
-  };
+const inputClass =
+  'min-h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-emerald-200 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-100 max-[380px]:text-[16px]';
 
-  const handleDelete = async () => {
-    if (
-      confirm(
-        `Ви впевнені, що хочете видалити користувача "${user.name || user.email}"? Цю дію не можна скасувати.`,
-      )
-    ) {
-      await onDelete(user.id);
-      onClose();
-    }
-  };
+const selectClass =
+  'min-h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 outline-none transition hover:border-emerald-200 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-100';
 
-  // Отримання ініціалів для аватара
-  const getInitials = () => {
-    if (user.name) {
-      const names = user.name.split(' ');
-      if (names.length >= 2)
-        return `${names[0][0]}${names[1][0]}`.toUpperCase();
-      return user.name.slice(0, 2).toUpperCase();
-    }
-    return 'U';
-  };
+const textareaClass =
+  'min-h-[120px] w-full resize-none rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold leading-6 text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-emerald-200 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-100';
 
-  // Форматування дати
-  const formatDate = (dateString) => {
-    if (!dateString) return '—';
-    const date = new Date(dateString);
-    return date.toLocaleDateString('uk-UA', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
-  };
+const primaryButtonClass =
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 text-sm font-black text-white shadow-[0_14px_30px_rgba(16,185,129,0.24)] transition hover:-translate-y-0.5 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0';
 
-  // Отримання кольору для ролі
-  const roleColor = user.is_admin
-    ? {
-        bg: 'linear-gradient(135deg, #1D9E75 0%, #158564 100%)',
-        text: '#ffffff',
-        label: 'Адміністратор',
-      }
-    : {
-        bg: 'linear-gradient(135deg, #6b7280 0%, #4b5563 100%)',
-        text: '#ffffff',
-        label: 'Користувач',
-      };
+const softButtonClass =
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-black text-slate-600 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 active:translate-y-0';
 
-  return (
-    <div className="modal-overlay modern-modal-overlay" onClick={onClose}>
-      <div className="modern-modal" onClick={(e) => e.stopPropagation()}>
-        {/* Декоративний фоновий елемент */}
-        <div className="modal-glow" />
+const dangerButtonClass =
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-red-100 bg-red-50 px-4 text-sm font-black text-red-600 transition hover:-translate-y-0.5 hover:bg-red-100 active:translate-y-0';
 
-        {/* Кнопка закриття */}
-        <button className="modal-close-btn" onClick={onClose}>
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
+const tabs = [
+  { id: 'dashboard', label: 'Огляд', Icon: BarChart3 },
+  { id: 'users', label: 'Користувачі', Icon: Users },
+  { id: 'posts', label: 'Оголошення', Icon: Briefcase },
+  { id: 'support', label: 'Підтримка', Icon: MessageSquare },
+  { id: 'campaigns', label: 'Реклама', Icon: MousePointerClick },
+  { id: 'reports', label: 'Скарги', Icon: AlertCircle },
+  { id: 'settings', label: 'Налаштування', Icon: Settings },
+];
 
-        {/* Hero секція з аватаром */}
-        <div className="modal-hero">
-          <div className="modal-avatar-wrapper">
-            <div className="modal-avatar-ring">
-              <div className="modal-avatar">
-                {user.avatar_url ? (
-                  <img src={user.avatar_url} alt={user.name} />
-                ) : (
-                  <span className="avatar-initials">{getInitials()}</span>
-                )}
-              </div>
-            </div>
-            <div
-              className="modal-role-badge"
-              style={{ background: roleColor.bg }}
-            >
-              {roleColor.label}
-            </div>
-          </div>
-          <h2 className="modal-user-name">{user.name || 'Без імені'}</h2>
-          <p className="modal-user-email">{user.email}</p>
-        </div>
-
-        {/* Навігаційні вкладки */}
-        <div className="modal-tabs">
-          <button
-            className={`modal-tab ${activeSection === 'info' ? 'active' : ''}`}
-            onClick={() => setActiveSection('info')}
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="16" x2="12" y2="12" />
-              <circle
-                cx="12"
-                cy="8"
-                r="0.5"
-                fill="currentColor"
-                stroke="none"
-              />
-            </svg>
-            Особисті дані
-          </button>
-          <button
-            className={`modal-tab ${activeSection === 'activity' ? 'active' : ''}`}
-            onClick={() => setActiveSection('activity')}
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-            </svg>
-            Активність
-          </button>
-          <button
-            className={`modal-tab ${activeSection === 'stats' ? 'active' : ''}`}
-            onClick={() => setActiveSection('stats')}
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <line x1="18" y1="20" x2="18" y2="10" />
-              <line x1="12" y1="20" x2="12" y2="4" />
-              <line x1="6" y1="20" x2="6" y2="14" />
-            </svg>
-            Статистика
-          </button>
-        </div>
-
-        {/* Вміст вкладок */}
-        <div className="modal-body">
-          {/* Інформаційна секція */}
-          {activeSection === 'info' && (
-            <div className="modal-info-section">
-              <div className="info-grid">
-                <div className="info-card">
-                  <div
-                    className="info-icon"
-                    style={{
-                      background:
-                        'linear-gradient(135deg, #e6f5ef 0%, #d1f0e5 100%)',
-                      color: '#1D9E75',
-                    }}
-                  >
-                    <svg
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <rect x="2" y="2" width="20" height="20" rx="2.18" />
-                      <path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5" />
-                    </svg>
-                  </div>
-                  <div className="info-content">
-                    <label>ID користувача</label>
-                    <p className="user-id">{user.id}</p>
-                    <button
-                      className="copy-id-btn"
-                      onClick={() => {
-                        navigator.clipboard.writeText(user.id);
-                        // можна додати toast повідомлення
-                      }}
-                    >
-                      <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                      >
-                        <rect
-                          x="9"
-                          y="9"
-                          width="13"
-                          height="13"
-                          rx="2"
-                          ry="2"
-                        />
-                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                      </svg>
-                      Копіювати
-                    </button>
-                  </div>
-                </div>
-
-                <div className="info-card">
-                  <div
-                    className="info-icon"
-                    style={{
-                      background:
-                        'linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%)',
-                      color: '#4f46e5',
-                    }}
-                  >
-                    <svg
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-                      <polyline points="22,6 12,13 2,6" />
-                    </svg>
-                  </div>
-                  <div className="info-content">
-                    <label>Email</label>
-                    <p>{user.email}</p>
-                  </div>
-                </div>
-
-                <div className="info-card">
-                  <div
-                    className="info-icon"
-                    style={{
-                      background:
-                        'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)',
-                      color: '#d97706',
-                    }}
-                  >
-                    <svg
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.362 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.574 2.81.7A2 2 0 0 1 22 16.92z" />
-                    </svg>
-                  </div>
-                  <div className="info-content">
-                    <label>Телефон</label>
-                    <p>
-                      {user.phone || (
-                        <span className="no-data">Не вказано</span>
-                      )}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="info-card">
-                  <div
-                    className="info-icon"
-                    style={{
-                      background:
-                        'linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%)',
-                      color: '#db2777',
-                    }}
-                  >
-                    <svg
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                      <circle cx="12" cy="10" r="3" />
-                    </svg>
-                  </div>
-                  <div className="info-content">
-                    <label>Місто / Локація</label>
-                    <p>
-                      {user.location || (
-                        <span className="no-data">Не вказано</span>
-                      )}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="info-card">
-                  <div
-                    className="info-icon"
-                    style={{
-                      background:
-                        'linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%)',
-                      color: '#0284c7',
-                    }}
-                  >
-                    <svg
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                      <line x1="16" y1="2" x2="16" y2="6" />
-                      <line x1="8" y1="2" x2="8" y2="6" />
-                      <line x1="3" y1="10" x2="21" y2="10" />
-                    </svg>
-                  </div>
-                  <div className="info-content">
-                    <label>Дата реєстрації</label>
-                    <p>{formatDate(user.joined_date)}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Секція активності */}
-          {activeSection === 'activity' && (
-            <div className="modal-activity-section">
-              <div className="activity-timeline">
-                <div className="timeline-item">
-                  <div className="timeline-dot success" />
-                  <div className="timeline-content">
-                    <div className="timeline-title">
-                      Реєстрація на платформі
-                    </div>
-                    <div className="timeline-date">
-                      {formatDate(user.joined_date)}
-                    </div>
-                  </div>
-                </div>
-                {/* Тут можна додати більше подій активності з API */}
-                <div className="timeline-placeholder">
-                  <svg
-                    width="48"
-                    height="48"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                  >
-                    <circle cx="12" cy="12" r="10" />
-                    <line x1="12" y1="8" x2="12" y2="12" />
-                    <line x1="12" y1="16" x2="12.01" y2="16" />
-                  </svg>
-                  <p>Історія активності буде доступна найближчим часом</p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Секція статистики */}
-          {activeSection === 'stats' && (
-            <div className="modal-stats-section">
-              <div className="stats-cards">
-                <div className="stat-item">
-                  <div className="stat-value">0</div>
-                  <div className="stat-label">Опубліковано вакансій</div>
-                </div>
-                <div className="stat-item">
-                  <div className="stat-value">0</div>
-                  <div className="stat-label">Опубліковано резюме</div>
-                </div>
-                <div className="stat-item">
-                  <div className="stat-value">0</div>
-                  <div className="stat-label">Відгуків</div>
-                </div>
-                <div className="stat-item">
-                  <div className="stat-value">0</div>
-                  <div className="stat-label">Переглядів профілю</div>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Футер з кнопками дій */}
-        <div className="modal-footer-actions">
-          <button
-            className="modal-action-btn view-profile"
-            onClick={() => onViewProfile(user.id)}
-          >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-              <circle cx="12" cy="12" r="3" />
-            </svg>
-            Переглянути профіль
-          </button>
-
-          {user.is_admin ? (
-            <button
-              className="modal-action-btn warning"
-              onClick={handleUpdateRole}
-              disabled={isUpdating}
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path d="M18 4L20 6L8 18L4 20L6 16L18 4Z" />
-                <line x1="16" y1="6" x2="18" y2="8" />
-              </svg>
-              {isUpdating ? 'Оновлення...' : 'Зняти права адміна'}
-            </button>
-          ) : (
-            <button
-              className="modal-action-btn success"
-              onClick={handleUpdateRole}
-              disabled={isUpdating}
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path d="M20 6L9 17L4 12" />
-              </svg>
-              {isUpdating ? 'Оновлення...' : 'Зробити адміністратором'}
-            </button>
-          )}
-
-          <button className="modal-action-btn danger" onClick={handleDelete}>
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <polyline points="3 6 5 6 21 6" />
-              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-            </svg>
-            Видалити користувача
-          </button>
-        </div>
-      </div>
-    </div>
-  );
+const reportStatuses = {
+  new: 'Нова',
+  pending: 'Нова',
+  reviewed: 'Переглянуто',
+  resolved: 'Вирішено',
+  rejected: 'Відхилено',
 };
 
-// Мобільна картка користувача
-const MobileUserCard = ({ user, onOpenDetails, onUpdateRole, onDelete }) => {
-  const [showMenu, setShowMenu] = useState(false);
-
-  // Закриття меню при кліку поза ним
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (showMenu && !event.target.closest('.mobile-menu-container')) {
-        setShowMenu(false);
-      }
-    };
-    document.addEventListener('click', handleClickOutside);
-    return () => document.removeEventListener('click', handleClickOutside);
-  }, [showMenu]);
-
-  return (
-    <div className="mobile-user-card">
-      <div className="mobile-user-header">
-        <div className="user-cell">
-          {user.avatar_url ? (
-            <img
-              src={user.avatar_url}
-              alt={user.name}
-              className="user-avatar"
-            />
-          ) : (
-            <div className="user-avatar-placeholder">
-              {user.name?.charAt(0) || '?'}
-            </div>
-          )}
-          <div className="user-info">
-            <span className="user-name">{user.name || 'Без імені'}</span>
-            <span className="user-email">{user.email}</span>
-          </div>
-        </div>
-
-        <div className="mobile-menu-container">
-          <button
-            className="mobile-menu-btn"
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowMenu(!showMenu);
-            }}
-          >
-            <MoreVertical size={20} />
-          </button>
-
-          {showMenu && (
-            <div className="mobile-menu-dropdown">
-              <button
-                onClick={() => {
-                  onOpenDetails();
-                  setShowMenu(false);
-                }}
-              >
-                <Info size={16} />
-                Деталі
-              </button>
-              {user.is_admin ? (
-                <button
-                  onClick={() => {
-                    onUpdateRole(user.id, 'user');
-                    setShowMenu(false);
-                  }}
-                >
-                  <UserX size={16} />
-                  Зняти права
-                </button>
-              ) : (
-                <button
-                  onClick={() => {
-                    onUpdateRole(user.id, 'admin');
-                    setShowMenu(false);
-                  }}
-                >
-                  <UserCheck size={16} />
-                  Зробити адміном
-                </button>
-              )}
-              <button
-                className="danger"
-                onClick={() => {
-                  if (
-                    confirm(
-                      `Ви впевнені, що хочете видалити користувача "${user.name || user.email}"?`,
-                    )
-                  ) {
-                    onDelete(user.id);
-                    setShowMenu(false);
-                  }
-                }}
-              >
-                <Trash2 size={16} />
-                Видалити
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="mobile-user-badges">
-        <span className={`role-badge ${user.is_admin ? 'admin' : 'user'}`}>
-          {user.is_admin ? 'Адміністратор' : 'Користувач'}
-        </span>
-        <span className="date-badge">
-          <Calendar size={12} />
-          {user.formattedDate || '—'}
-        </span>
-      </div>
-
-      {user.phone && (
-        <div className="mobile-user-contact">
-          <Phone size={14} />
-          <span>{user.phone}</span>
-        </div>
-      )}
-
-      {user.location && (
-        <div className="mobile-user-location">
-          <MapPin size={14} />
-          <span>{user.location}</span>
-        </div>
-      )}
-    </div>
-  );
+const ticketStatuses = {
+  open: 'Відкрито',
+  in_progress: 'В роботі',
+  resolved: 'Вирішено',
+  closed: 'Закрито',
 };
 
-// Компонент таблиці користувачів (адаптивний)
-const UsersTable = ({ users, isLoading, onUpdateRole, onDelete, onView }) => {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [roleFilter, setRoleFilter] = useState('all');
-  const [selectedUser, setSelectedUser] = useState(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth <= 768);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  const filteredUsers = useMemo(() => {
-    return users.filter((user) => {
-      const matchesSearch =
-        user.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        user.email?.toLowerCase().includes(searchTerm.toLowerCase());
-
-      const matchesRole =
-        roleFilter === 'all' ||
-        (roleFilter === 'admin' && user.is_admin) ||
-        (roleFilter === 'user' && !user.is_admin);
-
-      return matchesSearch && matchesRole;
-    });
-  }, [users, searchTerm, roleFilter]);
-
-  const handleOpenDetails = (user) => {
-    setSelectedUser(user);
-    setIsModalOpen(true);
-  };
-
-  const handleViewProfile = (userId) => {
-    onView('profile', userId);
-  };
-
-  if (isLoading) {
-    return (
-      <div className="table-loading">
-        <div className="spinner" />
-        <p>Завантаження користувачів...</p>
-      </div>
-    );
-  }
-
-  return (
-    <>
-      <div className="data-table-container">
-        <div className="table-toolbar">
-          <div className="search-wrapper">
-            <input
-              type="text"
-              placeholder="Пошук за ім'ям або email..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <div className="filter-wrapper">
-            <Filter size={18} />
-            <select
-              value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
-            >
-              <option value="all">Всі ролі</option>
-              <option value="admin">Адміністратори</option>
-              <option value="user">Користувачі</option>
-            </select>
-          </div>
-        </div>
-
-        {isMobile ? (
-          // Mobile view - cards
-          <div className="mobile-users-list">
-            {filteredUsers.length === 0 ? (
-              <div className="empty-state">
-                <Users size={40} />
-                <p>Користувачів не знайдено</p>
-              </div>
-            ) : (
-              filteredUsers.map((user) => (
-                <MobileUserCard
-                  key={user.id}
-                  user={user}
-                  onOpenDetails={() => handleOpenDetails(user)}
-                  onUpdateRole={onUpdateRole}
-                  onDelete={onDelete}
-                />
-              ))
-            )}
-          </div>
-        ) : (
-          // Desktop view - table
-          <div className="table-wrapper">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Користувач</th>
-                  <th>Контакти</th>
-                  <th>Місто</th>
-                  <th>Роль</th>
-                  <th>Дата реєстрації</th>
-                  <th>Дії</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredUsers.length === 0 ? (
-                  <tr>
-                    <td colSpan="6" className="empty-state">
-                      <Users size={40} />
-                      <p>Користувачів не знайдено</p>
-                    </td>
-                  </tr>
-                ) : (
-                  filteredUsers.map((user) => (
-                    <tr key={user.id}>
-                      <td>
-                        <div className="user-cell">
-                          {user.avatar_url ? (
-                            <img
-                              src={user.avatar_url}
-                              alt={user.name}
-                              className="user-avatar"
-                            />
-                          ) : (
-                            <div className="user-avatar-placeholder">
-                              {user.name?.charAt(0) || '?'}
-                            </div>
-                          )}
-                          <div className="user-info">
-                            <span className="user-name">
-                              {user.name || 'Без імені'}
-                            </span>
-                            <span className="user-email">{user.email}</span>
-                          </div>
-                        </div>
-                      </td>
-                      <td>
-                        {user.phone ? (
-                          <div className="contact-cell">
-                            <Phone size={14} />
-                            <span>{user.phone}</span>
-                          </div>
-                        ) : (
-                          <span className="text-muted">—</span>
-                        )}
-                      </td>
-                      <td>
-                        {user.location ? (
-                          <div className="location-cell">
-                            <MapPin size={14} />
-                            <span>{user.location}</span>
-                          </div>
-                        ) : (
-                          <span className="text-muted">—</span>
-                        )}
-                      </td>
-                      <td>
-                        <span
-                          className={`role-badge ${user.is_admin ? 'admin' : 'user'}`}
-                        >
-                          {user.is_admin ? 'Адміністратор' : 'Користувач'}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="date-cell">
-                          <Calendar size={14} />
-                          <span>{user.formattedDate || '—'}</span>
-                        </div>
-                      </td>
-                      <td>
-                        <div className="action-buttons">
-                          <button
-                            className="action-btn info"
-                            onClick={() => handleOpenDetails(user)}
-                            title="Деталі"
-                          >
-                            <Info size={16} />
-                            <span className="action-label">Деталі</span>
-                          </button>
-                          {user.is_admin ? (
-                            <button
-                              className="action-btn warning"
-                              onClick={() => onUpdateRole(user.id, 'user')}
-                              title="Зняти права адміністратора"
-                            >
-                              <UserX size={16} />
-                              <span className="action-label">Зняти права</span>
-                            </button>
-                          ) : (
-                            <button
-                              className="action-btn success"
-                              onClick={() => onUpdateRole(user.id, 'admin')}
-                              title="Зробити адміністратором"
-                            >
-                              <UserCheck size={16} />
-                              <span className="action-label">
-                                Зробити адміном
-                              </span>
-                            </button>
-                          )}
-                          <button
-                            className="action-btn danger"
-                            onClick={() => onDelete(user.id)}
-                            title="Видалити користувача"
-                          >
-                            <Trash2 size={16} />
-                            <span className="action-label">Видалити</span>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      <UserDetailsModal
-        user={selectedUser}
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onUpdateRole={onUpdateRole}
-        onDelete={onDelete}
-        onViewProfile={handleViewProfile}
-      />
-    </>
-  );
-};
-
-// Мобільна картка оголошення
-const MobilePostCard = ({ post, onView, onDelete }) => {
-  const [showMenu, setShowMenu] = useState(false);
-
-  return (
-    <div className="mobile-post-card">
-      <div className="mobile-post-header">
-        <div>
-          <span className={`type-badge ${post.type}`}>{post.typeLabel}</span>
-          <h4 className="mobile-post-title">{post.title}</h4>
-        </div>
-
-        <div className="mobile-menu-container">
-          <button
-            className="mobile-menu-btn"
-            onClick={() => setShowMenu(!showMenu)}
-          >
-            <MoreHorizontal size={20} />
-          </button>
-
-          {showMenu && (
-            <div className="mobile-menu-dropdown">
-              <button
-                onClick={() => {
-                  onView(post.type, post.id);
-                  setShowMenu(false);
-                }}
-              >
-                <Eye size={16} />
-                Переглянути
-              </button>
-              <button
-                className="danger"
-                onClick={() => {
-                  onDelete(post.id, post.type);
-                  setShowMenu(false);
-                }}
-              >
-                <Trash2 size={16} />
-                Видалити
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="mobile-post-meta">
-        <span className="company-name">{post.company || post.name || '—'}</span>
-        {post.city && (
-          <span className="location">
-            <MapPin size={12} />
-            {post.city}
-          </span>
-        )}
-      </div>
-
-      <div className="mobile-post-date">
-        <Calendar size={12} />
-        <span>{new Date(post.created_at).toLocaleDateString('uk-UA')}</span>
-      </div>
-    </div>
-  );
-};
-
-// Компонент таблиці оголошень (адаптивний)
-const PostsTable = ({
-  jobs,
-  resumes,
-  isLoading,
-  onDelete,
-  onView,
-  onAddToTop,
-  onRemoveFromTop,
-}) => {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [typeFilter, setTypeFilter] = useState('all');
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
-
-  const TOP_DURATION = 3 * 24 * 60 * 60 * 1000;
-
-  const getTopRemaining = (top_at) => {
-    if (!top_at) return null;
-
-    const now = Date.now();
-    const end = new Date(top_at).getTime() + TOP_DURATION;
-    const diff = end - now;
-
-    if (diff <= 0) return '❌ TOP закінчився';
-
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-
-    if (days > 0) return `🔥 ${days} дн. в ТОПі`;
-    return `🔥 ${hours} год. в ТОПі`;
-  };
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth <= 768);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  const allPosts = useMemo(() => {
-    const jobsList = jobs.map((j) => ({
-      ...j,
-      type: 'job',
-      typeLabel: 'Вакансія',
-    }));
-    const resumesList = resumes.map((r) => ({
-      ...r,
-      type: 'resume',
-      typeLabel: 'Резюме',
-    }));
-    return [...jobsList, ...resumesList].sort(
-      (a, b) => new Date(b.created_at) - new Date(a.created_at),
-    );
-  }, [jobs, resumes]);
-
-  const filteredPosts = useMemo(() => {
-    return allPosts.filter((post) => {
-      const matchesSearch =
-        post.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (post.company || post.name)
-          ?.toLowerCase()
-          .includes(searchTerm.toLowerCase());
-      const matchesType = typeFilter === 'all' || post.type === typeFilter;
-      return matchesSearch && matchesType;
-    });
-  }, [allPosts, searchTerm, typeFilter]);
-
-  if (isLoading) {
-    return (
-      <div className="table-loading">
-        <div className="spinner" />
-        <p>Завантаження оголошень...</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="data-table-container">
-      <div className="table-toolbar">
-        <div className="search-wrapper">
-          <input
-            type="text"
-            placeholder="Пошук за назвою або компанією..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-        <div className="filter-wrapper">
-          <Filter size={18} />
-          <select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-          >
-            <option value="all">Всі оголошення</option>
-            <option value="job">Вакансії</option>
-            <option value="resume">Резюме</option>
-          </select>
-        </div>
-      </div>
-
-      {isMobile ? (
-        <div className="mobile-posts-list">
-          {filteredPosts.length === 0 ? (
-            <div className="empty-state">
-              <FileText size={40} />
-              <p>Оголошень не знайдено</p>
-            </div>
-          ) : (
-            filteredPosts.map((post) => (
-              <MobilePostCard
-                key={`${post.type}-${post.id}`}
-                post={post}
-                onView={onView}
-                onDelete={onDelete}
-              />
-            ))
-          )}
-        </div>
-      ) : (
-        <div className="table-wrapper">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Тип</th>
-                <th>Назва</th>
-                <th>Компанія / Ім'я</th>
-                <th>Місто</th>
-                <th>Дата</th>
-                <th>Дії</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredPosts.length === 0 ? (
-                <tr>
-                  <td colSpan="6" className="empty-state">
-                    <FileText size={40} />
-                    <p>Оголошень не знайдено</p>
-                  </td>
-                </tr>
-              ) : (
-                filteredPosts.map((post) => (
-                  <tr key={`${post.type}-${post.id}`}>
-                    <td>
-                      <span className={`type-badge ${post.type}`}>
-                        {post.typeLabel}
-                      </span>
-                    </td>
-                    <td>
-                      <button
-                        className="post-link"
-                        onClick={() => onView(post.type, post.id)}
-                      >
-                        {post.title}
-                      </button>
-
-                      {/* 🔥 TOP статус */}
-                      {post.type === 'job' && post.top_at && (
-                        <div className="admin-top-status">
-                          {getTopRemaining(post.top_at)}
-                        </div>
-                      )}
-                    </td>
-                    <td>{post.company || post.name || '—'}</td>
-                    <td>
-                      {post.city ? (
-                        <div className="location-cell">
-                          <MapPin size={14} />
-                          <span>{post.city}</span>
-                        </div>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td>
-                      <div className="date-cell">
-                        <Calendar size={14} />
-                        <span>
-                          {new Date(post.created_at).toLocaleDateString(
-                            'uk-UA',
-                          )}
-                        </span>
-                      </div>
-                    </td>
-                    <td>
-                      <div className="action-buttons">
-                        <button
-                          className="action-btn info"
-                          onClick={() => onView(post.type, post.id)}
-                          title="Переглянути"
-                        >
-                          <Eye size={16} />
-                        </button>
-
-                        {post.type === 'job' &&
-                          (post.top_at ? (
-                            <button
-                              className="action-btn warning"
-                              onClick={() => onRemoveFromTop(post.id)}
-                              title="Зняти з ТОПу"
-                            >
-                              ❌
-                            </button>
-                          ) : (
-                            <button
-                              className="action-btn success"
-                              onClick={() => onAddToTop(post.id)}
-                              title="Додати в ТОП"
-                            >
-                              🔥
-                            </button>
-                          ))}
-
-                        <button
-                          className="action-btn danger"
-                          onClick={() => onDelete(post.id, post.type)}
-                          title="Видалити"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  );
-};
-
-// Компонент діаграми активності
-const ActivityChart = ({ data }) => {
-  const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
-  const maxValue = Math.max(...data, 1);
-
-  // Отримуємо назви днів для останніх 7 днів
-  const getLast7Days = () => {
-    const result = [];
-    for (let i = 6; i >= 0; i--) {
-      const date = new Date();
-      date.setDate(date.getDate() - i);
-      result.push(days[date.getDay() === 0 ? 6 : date.getDay() - 1]);
-    }
-    return result;
-  };
-
-  const dayLabels = getLast7Days();
-
-  return (
-    <div className="chart-container">
-      <div className="chart-header">
-        <h3>Активність за тиждень</h3>
-        <span className="chart-period">Останні 7 днів</span>
-      </div>
-      <div className="bar-chart">
-        {data.map((value, i) => {
-          const height = Math.max(24, (value / maxValue) * 120);
-          return (
-            <div key={i} className="bar-item">
-              <div className="bar" style={{ height: `${height}px` }}>
-                <div className="bar-tooltip">{value} відвідувань</div>
-              </div>
-              <span className="bar-label">{dayLabels[i]}</span>
-              <span className="bar-value">{value}</span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
-
-// Компонент кругової діаграми
-const DonutChart = ({ jobs, resumes, users }) => {
-  const total = jobs + resumes + users;
-  const jobsPercent = total === 0 ? 0 : (jobs / total) * 100;
-  const resumesPercent = total === 0 ? 0 : (resumes / total) * 100;
-  const usersPercent = total === 0 ? 0 : (users / total) * 100;
-
-  return (
-    <div className="chart-container">
-      <div className="chart-header">
-        <h3>Розподіл контенту</h3>
-        <span className="chart-period">Всього: {total}</span>
-      </div>
-      <div className="donut-container">
-        <div className="donut-chart">
-          <svg viewBox="0 0 100 100" className="donut-svg">
-            <circle
-              cx="50"
-              cy="50"
-              r="40"
-              fill="none"
-              stroke="#eef2f6"
-              strokeWidth="12"
-            />
-            <circle
-              cx="50"
-              cy="50"
-              r="40"
-              fill="none"
-              stroke="#1D9E75"
-              strokeWidth="12"
-              strokeDasharray={`${jobsPercent * 2.51} ${(100 - jobsPercent) * 2.51}`}
-              strokeDashoffset="0"
-              transform="rotate(-90 50 50)"
-              className="donut-segment"
-            />
-            <circle
-              cx="50"
-              cy="50"
-              r="40"
-              fill="none"
-              stroke="#f59e0b"
-              strokeWidth="12"
-              strokeDasharray={`${resumesPercent * 2.51} ${(100 - resumesPercent) * 2.51}`}
-              strokeDashoffset={`-${jobsPercent * 2.51}`}
-              transform="rotate(-90 50 50)"
-              className="donut-segment"
-            />
-            <circle
-              cx="50"
-              cy="50"
-              r="40"
-              fill="none"
-              stroke="#8b5cf6"
-              strokeWidth="12"
-              strokeDasharray={`${usersPercent * 2.51} ${(100 - usersPercent) * 2.51}`}
-              strokeDashoffset={`-${(jobsPercent + resumesPercent) * 2.51}`}
-              transform="rotate(-90 50 50)"
-              className="donut-segment"
-            />
-          </svg>
-          <div className="donut-center">
-            <span className="donut-total">{total}</span>
-            <span className="donut-label">всього</span>
-          </div>
-        </div>
-        <div className="donut-legend">
-          <div className="legend-item">
-            <div className="legend-color jobs" />
-            <span>
-              Вакансії <strong>{jobs}</strong>
-            </span>
-          </div>
-          <div className="legend-item">
-            <div className="legend-color resumes" />
-            <span>
-              Резюме <strong>{resumes}</strong>
-            </span>
-          </div>
-          <div className="legend-item">
-            <div className="legend-color users" />
-            <span>
-              Користувачі <strong>{users}</strong>
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// Компонент журналу дій
-const ActivityLog = ({ logs, onViewAll }) => {
-  const recentLogs = logs.slice(0, 5);
-
-  const getActionIcon = (action) => {
-    if (action.includes('видалив')) return <Trash2 size={14} />;
-    if (action.includes('додав') || action.includes('створив'))
-      return <UserPlus size={14} />;
-    if (action.includes('оновив') || action.includes('змінив'))
-      return <Edit size={14} />;
-    return <Activity size={14} />;
-  };
-
-  return (
-    <div className="activity-log">
-      <div className="log-header">
-        <h3>Останні дії</h3>
-        {logs.length > 5 && (
-          <button className="view-all-btn" onClick={onViewAll}>
-            Всі дії <ChevronRight size={14} />
-          </button>
-        )}
-      </div>
-      <div className="log-list">
-        {recentLogs.length === 0 ? (
-          <div className="log-empty">
-            <Activity size={24} />
-            <p>Ще немає активності</p>
-          </div>
-        ) : (
-          recentLogs.map((log) => (
-            <div key={log.id} className="log-item">
-              <div className="log-icon">{getActionIcon(log.action)}</div>
-              <div className="log-content">
-                <div className="log-action">{log.action}</div>
-                <div className="log-meta">
-                  <span>{log.admin?.name || 'Адміністратор'}</span>
-                  <span className="log-time">
-                    {new Date(log.created_at).toLocaleString('uk-UA')}
-                  </span>
-                </div>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
-    </div>
-  );
-};
-
-const CampaignsTable = ({
-  rows,
-  isLoading,
-  campaignLinks,
-  campaignForm,
-  setCampaignForm,
-  onCreateCampaign,
-  isCreatingCampaign,
-}) => {
-  if (isLoading) {
-    return (
-      <div className="table-loading">
-        <div className="spinner" />
-        <p>Завантаження рекламної статистики...</p>
-      </div>
-    );
-  }
-
-  const buildTrackingLink = (campaignCode, targetPath = '/') => {
-    const normalizedPath = targetPath?.startsWith('/')
-      ? targetPath
-      : `/${targetPath || ''}`;
-    return `https://robota-cz.cz${normalizedPath}?campaign=${campaignCode}`;
-  };
-
-  return (
-    <div className="campaigns-page">
-      <div className="campaign-link-box">
-        <div>
-          <h3>Створити нове посилання</h3>
-          <p>
-            Створи окреме посилання для Telegram, Facebook, постів, реклами чи
-            тестів
-          </p>
-        </div>
-
-        <div className="campaign-generator-grid campaign-generator-grid-4">
-          <div className="campaign-field">
-            <label>Назва кампанії</label>
-            <input
-              type="text"
-              value={campaignForm.title}
-              onChange={(e) =>
-                setCampaignForm({ ...campaignForm, title: e.target.value })
-              }
-              placeholder="Наприклад: квітневі пости"
-            />
-          </div>
-
-          <div className="campaign-field">
-            <label>Канал</label>
-            <select
-              value={campaignForm.channel}
-              onChange={(e) =>
-                setCampaignForm({ ...campaignForm, channel: e.target.value })
-              }
-            >
-              <option value="telegram">Telegram</option>
-              <option value="facebook">Facebook</option>
-              <option value="viber">Viber</option>
-              <option value="instagram">Instagram</option>
-              <option value="other">Інше</option>
-            </select>
-          </div>
-
-          <div className="campaign-field">
-            <label>Telegram канал / FB група / джерело</label>
-            <input
-              type="text"
-              value={campaignForm.sourceName}
-              onChange={(e) =>
-                setCampaignForm({ ...campaignForm, sourceName: e.target.value })
-              }
-              placeholder="Наприклад: Prague Jobs UA"
-            />
-          </div>
-
-          <div className="campaign-field">
-            <label>Сторінка переходу</label>
-            <input
-              type="text"
-              value={campaignForm.targetPath}
-              onChange={(e) =>
-                setCampaignForm({ ...campaignForm, targetPath: e.target.value })
-              }
-              placeholder="/"
-            />
-          </div>
-        </div>
-
-        <div className="campaign-generator-actions">
-          <button
-            className="btn-primary"
-            onClick={onCreateCampaign}
-            disabled={isCreatingCampaign}
-          >
-            {isCreatingCampaign ? 'Створення...' : 'Створити посилання'}
-          </button>
-        </div>
-      </div>
-
-      <div className="data-table-container">
-        <div className="table-wrapper">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Назва</th>
-                <th>Канал</th>
-                <th>Джерело</th>
-                <th>Campaign code</th>
-                <th>Посилання</th>
-                <th>Кліки</th>
-                <th>Унікальні</th>
-                <th>Реєстрації</th>
-                <th>Конверсія</th>
-                <th>Сьогодні</th>
-                <th>Останній перехід</th>
-              </tr>
-            </thead>
-            <tbody>
-              {campaignLinks.length === 0 ? (
-                <tr>
-                  <td colSpan="11" className="empty-state">
-                    <MousePointerClick size={40} />
-                    <p>Поки що немає створених посилань</p>
-                  </td>
-                </tr>
-              ) : (
-                campaignLinks.map((link) => {
-                  const stats = rows.find(
-                    (row) => row.campaign_code === link.campaign_code,
-                  ) || {
-                    total_clicks: 0,
-                    unique_clicks: 0,
-                    registrations: 0,
-                    conversion_rate: 0,
-                    today_clicks: 0,
-                    last_click_at: null,
-                  };
-
-                  const fullLink = buildTrackingLink(
-                    link.campaign_code,
-                    link.target_path,
-                  );
-
-                  return (
-                    <tr key={link.id}>
-                      <td>{link.title}</td>
-                      <td>{link.channel}</td>
-                      <td>{link.source_name || '—'}</td>
-                      <td>
-                        <strong>{link.campaign_code}</strong>
-                      </td>
-                      <td>
-                        <div className="campaign-table-link">
-                          <input
-                            type="text"
-                            value={fullLink}
-                            readOnly
-                            className="campaign-link-input small"
-                          />
-                          <button
-                            className="btn-outline campaign-copy-btn"
-                            onClick={() =>
-                              navigator.clipboard.writeText(fullLink)
-                            }
-                          >
-                            Копіювати
-                          </button>
-                        </div>
-                      </td>
-                      <td>{stats.total_clicks}</td>
-                      <td>{stats.unique_clicks}</td>
-                      <td>{stats.registrations}</td>
-                      <td>{stats.conversion_rate}%</td>
-                      <td>{stats.today_clicks}</td>
-                      <td>
-                        {stats.last_click_at
-                          ? new Date(stats.last_click_at).toLocaleString(
-                              'uk-UA',
-                            )
-                          : '—'}
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// Головний компонент адмінпанелі
 function AdminPanel() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { showToast } = useToast();
   const { fetchJobs: refreshJobs } = useJobs();
 
-  const [reports, setReports] = useState([]);
-  const [isLoadingReports, setIsLoadingReports] = useState(false);
-
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('dashboard');
+
   const [stats, setStats] = useState({
     users: 0,
     jobs: 0,
@@ -1646,14 +120,36 @@ function AdminPanel() {
     todayResumes: 0,
     todayVisits: 0,
   });
+
+  const [weeklyData, setWeeklyData] = useState([0, 0, 0, 0, 0, 0, 0]);
   const [campaignStats, setCampaignStats] = useState({
     totalClicks: 0,
     uniqueClicks: 0,
     todayClicks: 0,
   });
-  const [campaignRows, setCampaignRows] = useState([]);
+
+  const [users, setUsers] = useState([]);
+  const [jobs, setJobs] = useState([]);
+  const [resumes, setResumes] = useState([]);
+  const [reports, setReports] = useState([]);
+  const [supportTickets, setSupportTickets] = useState([]);
+  const [selectedTicket, setSelectedTicket] = useState(null);
+  const [logs, setLogs] = useState([]);
+
+  const [isLoadingUsers, setIsLoadingUsers] = useState(false);
+  const [isLoadingPosts, setIsLoadingPosts] = useState(false);
+  const [isLoadingReports, setIsLoadingReports] = useState(false);
+  const [isLoadingTickets, setIsLoadingTickets] = useState(false);
   const [isLoadingCampaigns, setIsLoadingCampaigns] = useState(false);
 
+  const [search, setSearch] = useState('');
+  const [postFilter, setPostFilter] = useState('all');
+  const [ticketFilter, setTicketFilter] = useState('all');
+  const [replyMessage, setReplyMessage] = useState('');
+  const [isSendingReply, setIsSendingReply] = useState(false);
+  const [selectedUser, setSelectedUser] = useState(null);
+
+  const [campaignRows, setCampaignRows] = useState([]);
   const [campaignLinks, setCampaignLinks] = useState([]);
   const [campaignForm, setCampaignForm] = useState({
     title: '',
@@ -1663,29 +159,33 @@ function AdminPanel() {
   });
   const [isCreatingCampaign, setIsCreatingCampaign] = useState(false);
 
-  const [weeklyData, setWeeklyData] = useState([0, 0, 0, 0, 0, 0, 0]);
-  const [users, setUsers] = useState([]);
-  const [jobs, setJobs] = useState([]);
-  const [resumes, setResumes] = useState([]);
-  const [logs, setLogs] = useState([]);
   const [settings, setSettings] = useState({
     siteName: 'Robota-CZ',
     contactEmail: '',
     contactPhone: '',
     aboutText: '',
   });
-  const [isLoadingUsers, setIsLoadingUsers] = useState(false);
-  const [isLoadingPosts, setIsLoadingPosts] = useState(false);
 
-  // Support tickets state
-  const [supportTickets, setSupportTickets] = useState([]);
-  const [selectedTicket, setSelectedTicket] = useState(null);
-  const [replyMessage, setReplyMessage] = useState('');
-  const [isLoadingTickets, setIsLoadingTickets] = useState(false);
-  const [isSendingReply, setIsSendingReply] = useState(false);
-  const [ticketFilter, setTicketFilter] = useState('all');
+  const logAdminAction = useCallback(
+    async (action, targetType, targetId, details = {}) => {
+      if (!user?.id) return;
 
-  // Перевірка адміна
+      try {
+        await supabase.from('admin_logs').insert({
+          admin_id: user.id,
+          action,
+          target_type: targetType,
+          target_id: targetId,
+          details,
+        });
+        fetchLogs();
+      } catch (error) {
+        console.error('Error logging action:', error);
+      }
+    },
+    [user?.id],
+  );
+
   useEffect(() => {
     const checkAdmin = async () => {
       if (!user?.id) {
@@ -1694,28 +194,30 @@ function AdminPanel() {
       }
 
       try {
-        // Перевіряємо наявність user_id в таблиці admins
-        const { data, error } = await supabase
+        const { data } = await supabase
           .from('admins')
           .select('user_id, role')
           .eq('user_id', user.id)
-          .maybeSingle(); // використовуємо maybeSingle замість single
+          .maybeSingle();
 
-        setIsAdmin(!!data); // якщо data існує - користувач адмін
+        setIsAdmin(Boolean(data));
 
         if (data) {
-          fetchStats();
-          fetchUsers();
-          fetchJobsAndResumes();
-          fetchLogs();
-          fetchSettings();
-          fetchSupportTickets();
-          fetchReports();
+          await Promise.allSettled([
+            fetchStats(),
+            fetchUsers(),
+            fetchJobsAndResumes(),
+            fetchLogs(),
+            fetchSettings(),
+            fetchSupportTickets(),
+            fetchReports(),
+          ]);
+
           const links = await fetchCampaignLinks();
           await fetchCampaignStats(links);
         }
-      } catch (err) {
-        console.error('Admin check error:', err);
+      } catch (error) {
+        console.error('Admin check error:', error);
         setIsAdmin(false);
       } finally {
         setIsLoading(false);
@@ -1723,6 +225,7 @@ function AdminPanel() {
     };
 
     checkAdmin();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
   const fetchStats = async () => {
@@ -1750,41 +253,27 @@ function AdminPanel() {
         supabase
           .from('page_visits')
           .select('*', { count: 'exact', head: true }),
-
         supabase
           .from('profiles')
           .select('*', { count: 'exact', head: true })
           .gte('joined_date', today),
-
         supabase
           .from('jobs')
           .select('*', { count: 'exact', head: true })
           .gte('created_at', today),
-
         supabase
           .from('resumes')
           .select('*', { count: 'exact', head: true })
           .gte('created_at', today),
-
         supabase
           .from('page_visits')
           .select('*', { count: 'exact', head: true })
           .gte('created_at', today),
-
         supabase.rpc('get_unique_visitors_count'),
       ]);
 
-      if (uniqueVisitorsResult.error) {
-        console.error(
-          'uniqueVisitorsResult error:',
-          uniqueVisitorsResult.error,
-        );
-      }
-
-      const uniqueVisitors = Number(uniqueVisitorsResult.data || 0);
-
-      // ✅ ВИПРАВЛЕНА ЛОГІКА ДЛЯ weeklyData
       const weekly = [];
+
       for (let i = 6; i >= 0; i--) {
         const date = new Date();
         date.setDate(date.getDate() - i);
@@ -1793,21 +282,14 @@ function AdminPanel() {
           .toISOString()
           .split('T')[0];
 
-        const { count: visitsDay } = await supabase
+        const { count } = await supabase
           .from('page_visits')
           .select('*', { count: 'exact', head: true })
           .gte('created_at', dateStr)
           .lt('created_at', nextDateStr);
 
-        weekly.push(visitsDay || 0);
+        weekly.push(count || 0);
       }
-
-      console.log('📊 Статистика завантажена:', {
-        users: usersCount.count,
-        jobs: jobsCount.count,
-        resumes: resumesCount.count,
-        weekly: weekly,
-      });
 
       setStats({
         users: usersCount.count || 0,
@@ -1815,7 +297,7 @@ function AdminPanel() {
         resumes: resumesCount.count || 0,
         reviews: reviewsCount.count || 0,
         visits: visitsCount.count || 0,
-        uniqueVisitors: uniqueVisitors,
+        uniqueVisitors: Number(uniqueVisitorsResult.data || 0),
         todayUsers: todayUsers.count || 0,
         todayJobs: todayJobs.count || 0,
         todayResumes: todayResumes.count || 0,
@@ -1831,6 +313,7 @@ function AdminPanel() {
 
   const fetchUsers = async () => {
     setIsLoadingUsers(true);
+
     try {
       const { data, error } = await supabase
         .from('profiles')
@@ -1847,16 +330,15 @@ function AdminPanel() {
 
       const adminIds = new Set((admins || []).map((admin) => admin.user_id));
 
-      const usersWithRole = (data || []).map((u) => ({
-        ...u,
-        is_admin: adminIds.has(u.id),
-        accountType: u.role, // employer / worker / job_seeker
-        formattedDate: u.joined_date
-          ? new Date(u.joined_date).toLocaleDateString('uk-UA')
-          : '—',
-      }));
-
-      setUsers(usersWithRole);
+      setUsers(
+        (data || []).map((item) => ({
+          ...item,
+          is_admin: adminIds.has(item.id),
+          formattedDate: item.joined_date
+            ? new Date(item.joined_date).toLocaleDateString('uk-UA')
+            : '—',
+        })),
+      );
     } catch (error) {
       console.error('Error fetching users:', error);
       showToast('Помилка завантаження користувачів', 'error');
@@ -1867,6 +349,7 @@ function AdminPanel() {
 
   const fetchJobsAndResumes = async () => {
     setIsLoadingPosts(true);
+
     try {
       const [jobsData, resumesData] = await Promise.all([
         supabase
@@ -1883,6 +366,7 @@ function AdminPanel() {
       setResumes(resumesData.data || []);
     } catch (error) {
       console.error('Error fetching posts:', error);
+      showToast('Помилка завантаження оголошень', 'error');
     } finally {
       setIsLoadingPosts(false);
     }
@@ -1902,24 +386,9 @@ function AdminPanel() {
     }
   };
 
-  const logAdminAction = async (action, targetType, targetId, details = {}) => {
-    try {
-      await supabase.from('admin_logs').insert({
-        admin_id: user.id,
-        action,
-        target_type: targetType,
-        target_id: targetId,
-        details,
-      });
-      fetchLogs();
-    } catch (error) {
-      console.error('Error logging action:', error);
-    }
-  };
-
   const fetchSettings = async () => {
     try {
-      const { data, error } = await supabase
+      const { data } = await supabase
         .from('site_settings')
         .select('*')
         .single();
@@ -1956,20 +425,226 @@ function AdminPanel() {
         'site',
         settings,
       );
-      showToast('Налаштування збережено!', 'success');
+      showToast('Налаштування збережено', 'success');
     } catch (error) {
       console.error('Error saving settings:', error);
       showToast('Помилка збереження', 'error');
     }
   };
 
-  const updateUserRole = async (userId, newRole) => {
+  const fetchSupportTickets = async () => {
+    setIsLoadingTickets(true);
+
     try {
-      if (newRole === 'admin') {
-        // Додаємо також значення для поля role
+      const { data, error } = await supabase
+        .from('support_tickets')
+        .select(
+          '*, user:user_id(name,email,avatar_url), replies:support_replies(count)',
+        )
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      setSupportTickets(data || []);
+    } catch (error) {
+      console.error('Error fetching support tickets:', error);
+      showToast('Помилка завантаження звернень', 'error');
+    } finally {
+      setIsLoadingTickets(false);
+    }
+  };
+
+  const fetchTicketDetails = async (ticketId) => {
+    try {
+      const [ticketRes, repliesRes] = await Promise.all([
+        supabase
+          .from('support_tickets')
+          .select('*, user:user_id(name,email,avatar_url)')
+          .eq('id', ticketId)
+          .single(),
+        supabase
+          .from('support_replies')
+          .select('*')
+          .eq('ticket_id', ticketId)
+          .order('created_at', { ascending: true }),
+      ]);
+
+      if (ticketRes.error) throw ticketRes.error;
+
+      setSelectedTicket({
+        ...ticketRes.data,
+        replies: repliesRes.data || [],
+      });
+    } catch (error) {
+      console.error('Error fetching ticket details:', error);
+      showToast('Помилка завантаження деталей звернення', 'error');
+    }
+  };
+
+  const fetchReports = async () => {
+    setIsLoadingReports(true);
+
+    try {
+      const { data, error } = await supabase
+        .from('reports')
+        .select(
+          '*, reporter:reporter_id(name,email,avatar_url), reviewed_by_admin:reviewed_by(name)',
+        )
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      setReports(data || []);
+    } catch (error) {
+      console.error('Error fetching reports:', error);
+    } finally {
+      setIsLoadingReports(false);
+    }
+  };
+
+  const fetchCampaignLinks = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('campaign_links')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      setCampaignLinks(data || []);
+      return data || [];
+    } catch (error) {
+      console.error('Error fetching campaign links:', error);
+      setCampaignLinks([]);
+      return [];
+    }
+  };
+
+  const fetchCampaignStats = async (linksOverride = null) => {
+    setIsLoadingCampaigns(true);
+
+    try {
+      const linksToUse = linksOverride ?? campaignLinks ?? [];
+      const { data, error } = await supabase.rpc('get_campaign_stats');
+
+      if (error) throw error;
+
+      const preparedRows = data || [];
+      const activeCodes = new Set(linksToUse.map((item) => item.campaign_code));
+      const activeRows = preparedRows.filter((item) =>
+        activeCodes.has(item.campaign_code),
+      );
+
+      const totalClicks = activeRows.reduce(
+        (sum, row) => sum + Number(row.total_clicks || 0),
+        0,
+      );
+      const todayClicks = activeRows.reduce(
+        (sum, row) => sum + Number(row.today_clicks || 0),
+        0,
+      );
+      const uniqueClicks = activeRows.reduce(
+        (sum, row) => sum + Number(row.unique_clicks || 0),
+        0,
+      );
+
+      setCampaignStats({ totalClicks, uniqueClicks, todayClicks });
+      setCampaignRows(preparedRows);
+    } catch (error) {
+      console.error('Error fetching campaign stats:', error);
+      showToast('Помилка завантаження рекламної статистики', 'error');
+      setCampaignRows([]);
+    } finally {
+      setIsLoadingCampaigns(false);
+    }
+  };
+
+  const slugifyCampaignPart = (value) => {
+    return value
+      .toLowerCase()
+      .trim()
+      .replace(/[\'"`’]/g, '')
+      .replace(/\s+/g, '_')
+      .replace(/[^a-z0-9_]/g, '_')
+      .replace(/_+/g, '_')
+      .replace(/^_+|_+$/g, '');
+  };
+
+  const createCampaignLink = async () => {
+    const title = campaignForm.title.trim();
+    const channel = campaignForm.channel.trim();
+    const sourceName = campaignForm.sourceName.trim();
+    const targetPath = campaignForm.targetPath.trim() || '/';
+
+    if (!title) {
+      showToast('Введи назву кампанії', 'error');
+      return;
+    }
+
+    if (!sourceName) {
+      showToast('Введи Telegram канал, FB групу або джерело', 'error');
+      return;
+    }
+
+    setIsCreatingCampaign(true);
+
+    try {
+      const safeTitle = slugifyCampaignPart(title);
+      const safeChannel = slugifyCampaignPart(channel);
+      const safeSource = slugifyCampaignPart(sourceName);
+      const timestamp = Date.now().toString().slice(-6);
+      const campaignCode = `${safeChannel}_${safeSource}_${safeTitle}_${timestamp}`;
+
+      const { error } = await supabase.from('campaign_links').insert({
+        title,
+        channel,
+        source_name: sourceName,
+        campaign_code: campaignCode,
+        target_path: targetPath.startsWith('/') ? targetPath : `/${targetPath}`,
+        created_by: user?.id || null,
+      });
+
+      if (error) throw error;
+
+      showToast('Посилання успішно створено', 'success');
+
+      setCampaignForm({
+        title: '',
+        channel: 'telegram',
+        sourceName: '',
+        targetPath: '/',
+      });
+
+      const links = await fetchCampaignLinks();
+      await fetchCampaignStats(links);
+    } catch (error) {
+      console.error('Error creating campaign link:', error);
+      showToast('Помилка створення посилання', 'error');
+    } finally {
+      setIsCreatingCampaign(false);
+    }
+  };
+
+  const refreshAll = async () => {
+    await Promise.allSettled([
+      fetchStats(),
+      fetchUsers(),
+      fetchJobsAndResumes(),
+      fetchLogs(),
+      fetchSupportTickets(),
+      fetchReports(),
+      fetchCampaignStats(),
+    ]);
+
+    showToast('Дані оновлено', 'success');
+  };
+
+  const updateUserRole = async (userId, nextRole) => {
+    try {
+      if (nextRole === 'admin') {
         const { error } = await supabase.from('admins').insert({
           user_id: userId,
-          role: 'admin', // Додаємо роль
+          role: 'admin',
         });
 
         if (error) throw error;
@@ -1985,7 +660,6 @@ function AdminPanel() {
           .from('admins')
           .delete()
           .eq('user_id', userId);
-
         if (error) throw error;
 
         await logAdminAction(
@@ -2028,7 +702,6 @@ function AdminPanel() {
 
     try {
       const table = type === 'job' ? 'jobs' : 'resumes';
-
       const { data, error } = await supabase
         .from(table)
         .delete()
@@ -2038,9 +711,7 @@ function AdminPanel() {
       if (error) throw error;
 
       if (!data || data.length === 0) {
-        throw new Error(
-          'Оголошення не видалилось. Можливо, немає DELETE policy в RLS або такого ID вже немає.',
-        );
+        throw new Error('Оголошення не видалилось. Перевір RLS DELETE policy.');
       }
 
       await logAdminAction(
@@ -2048,297 +719,79 @@ function AdminPanel() {
         type,
         id,
       );
-
       showToast('Оголошення видалено', 'success');
 
       fetchJobsAndResumes();
       fetchStats();
-
-      if (type === 'job') {
-        window.dispatchEvent(new CustomEvent('refresh-jobs'));
-      }
     } catch (error) {
       console.error('Error deleting post:', error);
-      showToast(`Помилка видалення: ${error.message}`, 'error');
+      showToast(error.message || 'Помилка видалення', 'error');
     }
   };
 
-  const addToTop = async (jobId) => {
-    try {
-      const now = new Date().toISOString();
+  const toggleTopStatus = async (job) => {
+    if (!job?.id) return;
 
+    try {
+      const nextValue = !job.is_top;
       const { error } = await supabase
         .from('jobs')
-        .update({
-          is_top: true,
-          top_at: now,
-        })
-        .eq('id', jobId);
-
-      if (error) throw error;
-
-      await logAdminAction('Додано в ТОП', 'job', jobId);
-
-      showToast('Вакансія додана в ТОП 🔥', 'success');
-      fetchJobsAndResumes(); // оновлює адмінку
-      window.dispatchEvent(new CustomEvent('refresh-jobs'));
-    } catch (error) {
-      console.error(error);
-      showToast('Помилка додавання в ТОП', 'error');
-    }
-  };
-
-  const removeFromTop = async (jobId) => {
-    try {
-      const { error } = await supabase
-        .from('jobs')
-        .update({
-          is_top: false,
-          top_at: null,
-        })
-        .eq('id', jobId);
-
-      if (error) throw error;
-
-      await logAdminAction('Знято з ТОПу', 'job', jobId);
-
-      showToast('Вакансія знята з ТОПу ❌', 'success');
-      fetchJobsAndResumes(); // оновлює адмінку
-      window.dispatchEvent(new CustomEvent('refresh-jobs'));
-    } catch (error) {
-      console.error(error);
-      showToast('Помилка зняття з ТОПу', 'error');
-    }
-  };
-
-  // Support functions
-  const fetchSupportTickets = async () => {
-    setIsLoadingTickets(true);
-    try {
-      let query = supabase
-        .from('support_tickets')
-        .select(
-          `
-          *,
-          user:user_id(name, email, avatar_url),
-          replies:support_replies(count)
-        `,
-        )
-        .order('created_at', { ascending: false });
-
-      if (ticketFilter !== 'all') {
-        query = query.eq('status', ticketFilter);
-      }
-
-      const { data, error } = await query;
-
-      if (error) throw error;
-      setSupportTickets(data || []);
-    } catch (error) {
-      console.error('Error fetching support tickets:', error);
-      showToast('Помилка завантаження звернень', 'error');
-    } finally {
-      setIsLoadingTickets(false);
-    }
-  };
-
-  const fetchReports = async () => {
-    setIsLoadingReports(true);
-    try {
-      const { data, error } = await supabase
-        .from('reports')
-        .select(
-          `
-        *,
-        reporter:reporter_id(name, email, avatar_url),
-        reviewed_by_admin:reviewed_by(name)
-      `,
-        )
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      setReports(data || []);
-    } catch (error) {
-      console.error('Error fetching reports:', error);
-      showToast('Помилка завантаження скарг', 'error');
-    } finally {
-      setIsLoadingReports(false);
-    }
-  };
-
-  // Оновлення статусу скарги
-  const updateReportStatus = async (reportId, newStatus) => {
-    try {
-      const { error } = await supabase
-        .from('reports')
-        .update({
-          status: newStatus,
-          reviewed_at: new Date().toISOString(),
-          reviewed_by: user.id,
-        })
-        .eq('id', reportId);
+        .update({ is_top: nextValue })
+        .eq('id', job.id);
 
       if (error) throw error;
 
       await logAdminAction(
-        `Оновлено статус скарги на "${newStatus}"`,
-        'report',
-        reportId,
-        { status: newStatus },
+        nextValue ? 'Піднято вакансію в ТОП' : 'Знято вакансію з ТОП',
+        'job',
+        job.id,
       );
 
-      // ✅ Оновлюємо локальний стан
-      setReports((prev) =>
-        prev.map((r) =>
-          r.id === reportId
-            ? {
-                ...r,
-                status: newStatus,
-                reviewed_at: new Date().toISOString(),
-                reviewed_by: user.id,
-              }
-            : r,
+      setJobs((prev) =>
+        prev.map((item) =>
+          item.id === job.id ? { ...item, is_top: nextValue } : item,
         ),
       );
 
+      refreshJobs?.();
       showToast(
-        `Статус скарги змінено на ${getStatusText(newStatus)}`,
+        nextValue ? 'Вакансію піднято в ТОП' : 'Вакансію знято з ТОП',
         'success',
       );
     } catch (error) {
-      console.error('Error updating report status:', error);
-      showToast('Помилка оновлення статусу', 'error');
+      console.error('Error toggling top:', error);
+      showToast('Не вдалося змінити ТОП-статус', 'error');
     }
   };
 
-  // Видалення скарги
-  const deleteReport = async (reportId) => {
-    console.log('🗑️ Видалення скарги з ID:', reportId);
-
-    if (!confirm('Ви впевнені, що хочете видалити цю скаргу?')) return;
-
+  const updateTicketStatus = async (ticketId, status) => {
     try {
       const { error } = await supabase
-        .from('reports')
-        .delete()
-        .eq('id', reportId);
+        .from('support_tickets')
+        .update({ status })
+        .eq('id', ticketId);
 
       if (error) throw error;
 
-      console.log('✅ Скарга видалена з БД');
+      setSupportTickets((prev) =>
+        prev.map((ticket) =>
+          ticket.id === ticketId ? { ...ticket, status } : ticket,
+        ),
+      );
 
-      await logAdminAction('Видалення скарги', 'report', reportId);
-
-      // ✅ ОНОВЛЮЄМО СПИСОК З БД
-      await fetchReports();
-
-      showToast('Скаргу видалено', 'success');
+      setSelectedTicket((prev) =>
+        prev?.id === ticketId ? { ...prev, status } : prev,
+      );
+      showToast('Статус звернення оновлено', 'success');
     } catch (error) {
-      console.error('Error deleting report:', error);
-      showToast('Помилка видалення скарги: ' + error.message, 'error');
+      console.error('Error updating ticket:', error);
+      showToast('Не вдалося оновити статус', 'error');
     }
   };
 
-  // Видалення цільового контенту (вакансії/резюме/користувача) за скаргою
-  const deleteTargetByReport = async (report) => {
-    const targetType = report.target_type;
-    const targetId = report.target_id;
-
-    let confirmMessage = '';
-    if (targetType === 'job') confirmMessage = 'Видалити цю вакансію?';
-    else if (targetType === 'resume') confirmMessage = 'Видалити це резюме?';
-    else confirmMessage = 'Видалити цього користувача?';
-
-    if (!confirm(confirmMessage)) return;
-
-    try {
-      let table = '';
-      if (targetType === 'job') table = 'jobs';
-      else if (targetType === 'resume') table = 'resumes';
-      else if (targetType === 'user') table = 'profiles';
-
-      if (table) {
-        const { error } = await supabase
-          .from(table)
-          .delete()
-          .eq('id', targetId);
-        if (error) throw error;
-
-        await logAdminAction(
-          `Видалено ${targetType} за скаргою`,
-          targetType,
-          targetId,
-          { report_id: report.id },
-        );
-
-        // Оновлюємо статус скарги на approved
-        await updateReportStatus(report.id, 'approved');
-
-        showToast(
-          `${targetType === 'job' ? 'Вакансію' : targetType === 'resume' ? 'Резюме' : 'Користувача'} видалено`,
-          'success',
-        );
-
-        // Оновлюємо статистику
-        fetchStats();
-        fetchJobsAndResumes();
-        fetchUsers();
-
-        // ✅ Оновлюємо список скарг
-        fetchReports();
-      }
-    } catch (error) {
-      console.error('Error deleting target:', error);
-      showToast('Помилка видалення', 'error');
-    }
-  };
-
-  // Отримання кольору статусу
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'pending':
-        return { bg: '#fef3c7', color: '#d97706' };
-      case 'reviewed':
-        return { bg: '#e0f2fe', color: '#0284c7' };
-      case 'dismissed':
-        return { bg: '#fee2e2', color: '#dc2626' };
-      case 'approved':
-        return { bg: '#d1fae5', color: '#059669' };
-      default:
-        return { bg: '#f3f4f6', color: '#6b7280' };
-    }
-  };
-
-  const fetchTicketDetails = async (ticketId) => {
-    try {
-      const [ticketRes, repliesRes] = await Promise.all([
-        supabase
-          .from('support_tickets')
-          .select('*, user:user_id(name, email, avatar_url)')
-          .eq('id', ticketId)
-          .single(),
-        supabase
-          .from('support_replies')
-          .select('*')
-          .eq('ticket_id', ticketId)
-          .order('created_at', { ascending: true }),
-      ]);
-
-      if (ticketRes.error) throw ticketRes.error;
-
-      setSelectedTicket({
-        ...ticketRes.data,
-        replies: repliesRes.data || [],
-      });
-    } catch (error) {
-      console.error('Error fetching ticket details:', error);
-      showToast('Помилка завантаження деталей', 'error');
-    }
-  };
-
-  const sendReplyToTicket = async () => {
-    if (!replyMessage.trim()) {
-      showToast('Введіть текст відповіді', 'error');
+  const sendSupportReply = async () => {
+    if (!selectedTicket?.id || !replyMessage.trim()) {
+      showToast('Напишіть відповідь', 'warning');
       return;
     }
 
@@ -2349,1363 +802,1920 @@ function AdminPanel() {
         ticket_id: selectedTicket.id,
         author_id: user.id,
         author_type: 'admin',
-        message: replyMessage,
+        message: replyMessage.trim(),
       });
 
       if (error) throw error;
 
-      if (selectedTicket.status === 'open') {
-        await supabase
-          .from('support_tickets')
-          .update({ status: 'in_progress', updated_at: new Date() })
-          .eq('id', selectedTicket.id);
-      }
+      await supabase
+        .from('support_tickets')
+        .update({
+          status:
+            selectedTicket.status === 'open'
+              ? 'in_progress'
+              : selectedTicket.status,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', selectedTicket.id);
 
-      await logAdminAction(
-        'Відповідь на звернення до техпідтримки',
-        'support_ticket',
-        selectedTicket.id,
-        { message: replyMessage },
-      );
-
-      showToast('Відповідь надіслано', 'success');
       setReplyMessage('');
+      showToast('Відповідь надіслано', 'success');
       fetchTicketDetails(selectedTicket.id);
       fetchSupportTickets();
     } catch (error) {
       console.error('Error sending reply:', error);
-      showToast('Помилка надсилання відповіді', 'error');
+      showToast('Не вдалося надіслати відповідь', 'error');
     } finally {
       setIsSendingReply(false);
     }
   };
 
-  const updateTicketStatus = async (ticketId, newStatus) => {
+  const updateReportStatus = async (reportId, status) => {
     try {
       const { error } = await supabase
-        .from('support_tickets')
-        .update({
-          status: newStatus,
-          updated_at: new Date().toISOString(),
-          ...(newStatus === 'resolved' && {
-            resolved_at: new Date().toISOString(),
-          }),
-        })
-        .eq('id', ticketId);
+        .from('reports')
+        .update({ status })
+        .eq('id', reportId);
 
       if (error) throw error;
 
-      await logAdminAction(
-        'Зміна статусу звернення',
-        'support_ticket',
-        ticketId,
-        { status: newStatus },
+      setReports((prev) =>
+        prev.map((report) =>
+          report.id === reportId ? { ...report, status } : report,
+        ),
       );
 
-      const statusMessages = {
-        open: 'Відкрито',
-        in_progress: 'В роботі',
-        resolved: 'Вирішено',
-        closed: 'Закрито',
-      };
-
-      showToast(`Статус змінено на ${statusMessages[newStatus]}`, 'success');
-      fetchSupportTickets();
-      if (selectedTicket?.id === ticketId) {
-        setSelectedTicket({ ...selectedTicket, status: newStatus });
-      }
+      showToast('Статус скарги оновлено', 'success');
     } catch (error) {
-      console.error('Error updating ticket status:', error);
-      showToast('Помилка зміни статусу', 'error');
+      console.error('Error updating report:', error);
+      showToast('Помилка оновлення скарги', 'error');
     }
   };
 
-  const getStatusText = (status) => {
-    switch (status) {
-      case 'pending':
-        return 'Очікує';
-      case 'reviewed':
-        return 'Переглянуто';
-      case 'dismissed':
-        return 'Відхилено';
-      case 'approved':
-        return 'Підтверджено';
-      default:
-        return status;
-    }
-  };
+  const deleteReport = async (reportId) => {
+    if (!confirm('Видалити цю скаргу?')) return;
 
-  const getCategoryText = (category) => {
-    const categories = {
-      technical: 'Технічна проблема',
-      billing: 'Оплата',
-      question: 'Питання',
-      complaint: 'Скарга',
-      other: 'Інше',
-    };
-    return categories[category] || category;
-  };
-
-  const refreshAll = () => {
-    fetchStats();
-    fetchUsers();
-    fetchJobsAndResumes();
-    fetchLogs();
-    fetchSupportTickets();
-    fetchCampaignLinks();
-    fetchCampaignStats();
-    showToast('Дані оновлено', 'success');
-  };
-
-  const slugifyCampaignPart = (value) => {
-    return value
-      .toLowerCase()
-      .trim()
-      .replace(/['"`’]/g, '')
-      .replace(/\s+/g, '_')
-      .replace(/[^a-z0-9_]/g, '_')
-      .replace(/_+/g, '_')
-      .replace(/^_+|_+$/g, '');
-  };
-
-  const fetchCampaignLinks = async () => {
     try {
-      const { data, error } = await supabase
-        .from('campaign_links')
-        .select('*')
-        .order('created_at', { ascending: false });
-
+      const { error } = await supabase
+        .from('reports')
+        .delete()
+        .eq('id', reportId);
       if (error) throw error;
 
-      const links = data || [];
-      setCampaignLinks(links);
-      return links;
+      setReports((prev) => prev.filter((report) => report.id !== reportId));
+      showToast('Скаргу видалено', 'success');
     } catch (error) {
-      console.error('Error fetching campaign links:', error);
-      showToast('Помилка завантаження створених посилань', 'error');
-      return [];
+      console.error('Error deleting report:', error);
+      showToast('Помилка видалення скарги', 'error');
     }
   };
 
-  const createCampaignLink = async () => {
-    const title = campaignForm.title.trim();
-    const channel = campaignForm.channel.trim();
-    const sourceName = campaignForm.sourceName.trim();
-    const targetPath = campaignForm.targetPath.trim() || '/';
+  const handleViewPost = (item) => {
+    const id = item.target_id || item.id;
 
-    if (!title) {
-      showToast('Введи назву кампанії', 'error');
+    if (!id) return;
+
+    if (item.target_type === 'resume' || item.type === 'resume') {
+      navigate(`/resume/${id}`);
       return;
     }
 
-    if (!sourceName) {
-      showToast(
-        'Введи назву Telegram каналу, групи Facebook або джерела',
-        'error',
-      );
-      return;
-    }
+    navigate(`/job/${id}`);
+  };
 
-    setIsCreatingCampaign(true);
-
+  const copyText = async (value) => {
     try {
-      const safeTitle = slugifyCampaignPart(title);
-      const safeChannel = slugifyCampaignPart(channel);
-      const safeSource = slugifyCampaignPart(sourceName);
-      const timestamp = Date.now().toString().slice(-6);
-
-      const campaignCode = `${safeChannel}_${safeSource}_${safeTitle}_${timestamp}`;
-
-      const { error } = await supabase.from('campaign_links').insert({
-        title,
-        channel,
-        source_name: sourceName,
-        campaign_code: campaignCode,
-        target_path: targetPath.startsWith('/') ? targetPath : `/${targetPath}`,
-        created_by: user?.id || null,
-      });
-
-      if (error) throw error;
-
-      showToast('Посилання успішно створено', 'success');
-
-      setCampaignForm({
-        title: '',
-        channel: 'telegram',
-        sourceName: '',
-        targetPath: '/',
-      });
-
-      const links = await fetchCampaignLinks();
-      await fetchCampaignStats(links);
-    } catch (error) {
-      console.error('Error creating campaign link:', error);
-      showToast('Помилка створення посилання', 'error');
-    } finally {
-      setIsCreatingCampaign(false);
+      await navigator.clipboard.writeText(value);
+      showToast('Скопійовано', 'success');
+    } catch {
+      showToast('Не вдалося скопіювати', 'error');
     }
   };
 
-  const fetchCampaignStats = async (linksOverride = null) => {
-    setIsLoadingCampaigns(true);
+  const allPosts = useMemo(() => {
+    const formattedJobs = jobs.map((job) => ({
+      ...job,
+      type: 'job',
+      typeLabel: 'Вакансія',
+      owner: job.company || '—',
+      date: job.created_at,
+    }));
 
-    try {
-      const linksToUse = linksOverride ?? campaignLinks ?? [];
+    const formattedResumes = resumes.map((resume) => ({
+      ...resume,
+      type: 'resume',
+      typeLabel: 'Резюме',
+      owner: resume.name || resume.company || '—',
+      date: resume.created_at,
+    }));
 
-      const { data, error } = await supabase.rpc('get_campaign_stats');
+    return [...formattedJobs, ...formattedResumes].sort(
+      (a, b) => new Date(b.date || 0) - new Date(a.date || 0),
+    );
+  }, [jobs, resumes]);
 
-      if (error) throw error;
+  const filteredUsers = useMemo(() => {
+    const q = search.toLowerCase().trim();
 
-      const preparedRows = data || [];
+    if (!q) return users;
 
-      const activeCampaignCodes = new Set(
-        linksToUse.map((item) => item.campaign_code),
-      );
+    return users.filter((item) =>
+      [item.name, item.email, item.phone, item.location, item.id]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(q)),
+    );
+  }, [search, users]);
 
-      const activeRows = preparedRows.filter((item) =>
-        activeCampaignCodes.has(item.campaign_code),
-      );
+  const filteredPosts = useMemo(() => {
+    const q = search.toLowerCase().trim();
 
-      const totalClicks = activeRows.reduce(
-        (sum, row) => sum + Number(row.total_clicks || 0),
-        0,
-      );
+    return allPosts.filter((item) => {
+      const matchesFilter = postFilter === 'all' || item.type === postFilter;
+      const matchesSearch =
+        !q ||
+        [item.title, item.company, item.name, item.city, item.id]
+          .filter(Boolean)
+          .some((value) => String(value).toLowerCase().includes(q));
 
-      const todayClicks = activeRows.reduce(
-        (sum, row) => sum + Number(row.today_clicks || 0),
-        0,
-      );
+      return matchesFilter && matchesSearch;
+    });
+  }, [allPosts, postFilter, search]);
 
-      const uniqueClicks = activeRows.reduce(
-        (sum, row) => sum + Number(row.unique_clicks || 0),
-        0,
-      );
-
-      setCampaignStats({
-        totalClicks,
-        uniqueClicks,
-        todayClicks,
-      });
-
-      setCampaignRows(preparedRows);
-    } catch (error) {
-      console.error('Error fetching campaign stats:', error);
-      showToast('Помилка завантаження рекламної статистики', 'error');
-    } finally {
-      setIsLoadingCampaigns(false);
-    }
-  };
-
-  const handleViewPost = (type, id) => {
-    if (type === 'profile') {
-      navigate(`/profile/${id}`);
-    } else {
-      navigate(type === 'job' ? `/job/${id}` : `/resume/${id}`);
-    }
-  };
+  const filteredTickets = useMemo(() => {
+    if (ticketFilter === 'all') return supportTickets;
+    return supportTickets.filter((ticket) => ticket.status === ticketFilter);
+  }, [supportTickets, ticketFilter]);
 
   if (isLoading) {
     return (
-      <div className="admin-loading">
-        <div className="spinner-large" />
-        <p>Перевірка прав доступу...</p>
+      <div className={pageClass}>
+        <div className="flex min-h-[62vh] flex-col items-center justify-center gap-4">
+          <div className="relative">
+            <div className="h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-emerald-500" />
+            <div className="absolute inset-0 rounded-full bg-emerald-400/10 blur-xl" />
+          </div>
+          <p className="text-sm font-black text-slate-500">
+            Завантаження адмін-панелі...
+          </p>
+        </div>
       </div>
     );
   }
 
   if (!isAdmin) {
     return (
-      <div className="admin-error-page">
-        <div className="error-icon">
-          <Shield size={48} />
+      <div className={pageClass}>
+        <div
+          className={`${containerClass} flex min-h-[62vh] items-center justify-center`}
+        >
+          <section
+            className={`${glassCardClass} max-w-md px-6 py-10 text-center`}
+          >
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[28px] border border-red-100 bg-red-50 text-red-500">
+              <Shield size={40} />
+            </div>
+            <h1 className="mt-5 text-2xl font-black tracking-[-0.04em] text-slate-950">
+              Доступ заборонено
+            </h1>
+            <p className="mt-2 text-sm font-semibold leading-6 text-slate-500">
+              Ця сторінка доступна тільки адміністраторам Robota-CZ.
+            </p>
+            <button
+              type="button"
+              className={`${primaryButtonClass} mt-6 w-full`}
+              onClick={() => navigate('/')}
+            >
+              <Home size={16} />
+              На головну
+            </button>
+          </section>
         </div>
-        <h2>Доступ заборонено</h2>
-        <p>У вас немає прав адміністратора для доступу до цієї сторінки.</p>
-        <button className="btn-primary" onClick={() => navigate('/')}>
-          <Home size={18} />
-          Повернутись на головну
-        </button>
       </div>
     );
   }
 
-  // Компонент таблиці скарг
-  const ReportsTable = ({
-    reports,
-    isLoading,
-    onUpdateStatus,
-    onDeleteReport,
-    onDeleteTarget,
-    onViewTarget,
-  }) => {
-    const [searchTerm, setSearchTerm] = useState('');
-    const [statusFilter, setStatusFilter] = useState('all');
-    const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
-
-    useEffect(() => {
-      const handleResize = () => setIsMobile(window.innerWidth <= 768);
-      window.addEventListener('resize', handleResize);
-      return () => window.removeEventListener('resize', handleResize);
-    }, []);
-
-    const filteredReports = useMemo(() => {
-      return reports.filter((report) => {
-        const matchesSearch =
-          report.target_title
-            ?.toLowerCase()
-            .includes(searchTerm.toLowerCase()) ||
-          report.reason?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          report.reporter?.name
-            ?.toLowerCase()
-            .includes(searchTerm.toLowerCase());
-
-        const matchesStatus =
-          statusFilter === 'all' || report.status === statusFilter;
-
-        return matchesSearch && matchesStatus;
-      });
-    }, [reports, searchTerm, statusFilter]);
-
-    if (isLoading) {
-      return (
-        <div className="table-loading">
-          <div className="spinner" />
-          <p>Завантаження скарг...</p>
-        </div>
-      );
-    }
-
-    return (
-      <div className="data-table-container">
-        <div className="table-toolbar">
-          <div className="search-wrapper">
-            <Search size={18} />
-            <input
-              type="text"
-              placeholder="Пошук за назвою, причиною або користувачем..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <div className="filter-wrapper">
-            <Filter size={18} />
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-            >
-              <option value="all">Всі статуси</option>
-              <option value="pending">Очікує</option>
-              <option value="reviewed">Переглянуто</option>
-              <option value="dismissed">Відхилено</option>
-              <option value="approved">Підтверджено</option>
-            </select>
-          </div>
-        </div>
-
-        {isMobile ? (
-          <div className="mobile-reports-list">
-            {filteredReports.length === 0 ? (
-              <div className="empty-state">
-                <AlertCircle size={40} />
-                <p>Скарг не знайдено</p>
-              </div>
-            ) : (
-              filteredReports.map((report) => (
-                <div key={report.id} className="mobile-report-card">
-                  <div className="mobile-report-header">
-                    <div className="report-target-info">
-                      <span className="report-target-type">
-                        {report.target_type === 'job'
-                          ? '📋 Вакансія'
-                          : report.target_type === 'resume'
-                            ? '📄 Резюме'
-                            : '👤 Користувач'}
-                      </span>
-                      <button
-                        className="report-target-link"
-                        onClick={() =>
-                          onViewTarget(report.target_type, report.target_id)
-                        }
-                      >
-                        {report.target_title || report.target_id.slice(0, 20)}
-                      </button>
-                    </div>
-                    <div
-                      className="report-status-badge"
-                      style={{
-                        background: getStatusColor(report.status).bg,
-                        color: getStatusColor(report.status).color,
-                      }}
-                    >
-                      {getStatusText(report.status)}
-                    </div>
-                  </div>
-
-                  <div className="mobile-report-reason">
-                    <strong>Причина:</strong> {report.reason}
-                  </div>
-
-                  {report.description && (
-                    <div className="mobile-report-description">
-                      <strong>Коментар:</strong> {report.description}
-                    </div>
-                  )}
-
-                  <div className="mobile-report-meta">
-                    <div className="report-reporter">
-                      👤 {report.reporter?.name || 'Користувач'}
-                    </div>
-                    <div className="report-date">
-                      📅{' '}
-                      {new Date(report.created_at).toLocaleDateString('uk-UA')}
-                    </div>
-                  </div>
-
-                  <div className="mobile-report-actions">
-                    {report.status === 'pending' && (
-                      <>
-                        <button
-                          className="action-btn success"
-                          onClick={() => onUpdateStatus(report.id, 'reviewed')}
-                        >
-                          <CheckCircle size={14} />
-                          Переглянуто
-                        </button>
-                        <button
-                          className="action-btn warning"
-                          onClick={() => onUpdateStatus(report.id, 'dismissed')}
-                        >
-                          <X size={14} />
-                          Відхилити
-                        </button>
-                      </>
-                    )}
-                    {(report.status === 'reviewed' ||
-                      report.status === 'pending') && (
-                      <button
-                        className="action-btn danger"
-                        onClick={() => onDeleteTarget(report)}
-                      >
-                        <Trash2 size={14} />
-                        Видалити контент
-                      </button>
-                    )}
-                    <button
-                      className="action-btn info"
-                      onClick={() => onDeleteReport(report.id)}
-                    >
-                      <Trash2 size={14} />
-                      Видалити скаргу
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        ) : (
-          <div className="table-wrapper">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Тип</th>
-                  <th>Ціль</th>
-                  <th>Причина</th>
-                  <th>Скаржник</th>
-                  <th>Дата</th>
-                  <th>Статус</th>
-                  <th>Дії</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredReports.length === 0 ? (
-                  <tr>
-                    <td colSpan="7" className="empty-state">
-                      <AlertCircle size={40} />
-                      <p>Скарг не знайдено</p>
-                    </td>
-                  </tr>
-                ) : (
-                  filteredReports.map((report) => (
-                    <tr key={report.id}>
-                      <td>
-                        <span className="type-badge">
-                          {report.target_type === 'job'
-                            ? 'Вакансія'
-                            : report.target_type === 'resume'
-                              ? 'Резюме'
-                              : 'Користувач'}
-                        </span>
-                      </td>
-                      <td>
-                        <button
-                          className="post-link"
-                          onClick={() =>
-                            onViewTarget(report.target_type, report.target_id)
-                          }
-                        >
-                          {report.target_title || report.target_id.slice(0, 20)}
-                          ...
-                        </button>
-                      </td>
-                      <td>
-                        <div className="report-reason-cell">
-                          <strong>{report.reason}</strong>
-                          {report.description && (
-                            <div
-                              className="report-description-hint"
-                              title={report.description}
-                            >
-                              {report.description.length > 50
-                                ? report.description.slice(0, 50) + '...'
-                                : report.description}
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                      <td>
-                        <div className="user-cell">
-                          <div
-                            className="user-avatar-placeholder"
-                            style={{ width: 28, height: 28 }}
-                          >
-                            {report.reporter?.name?.charAt(0) || '?'}
-                          </div>
-                          <span className="user-name">
-                            {report.reporter?.name || 'Невідомий'}
-                          </span>
-                        </div>
-                      </td>
-                      <td>
-                        <div className="date-cell">
-                          <Calendar size={14} />
-                          <span>
-                            {new Date(report.created_at).toLocaleDateString(
-                              'uk-UA',
-                            )}
-                          </span>
-                        </div>
-                      </td>
-                      <td>
-                        <span
-                          className="report-status"
-                          style={{
-                            background: getStatusColor(report.status).bg,
-                            color: getStatusColor(report.status).color,
-                            padding: '4px 12px',
-                            borderRadius: '999px',
-                            fontSize: '12px',
-                            fontWeight: 600,
-                          }}
-                        >
-                          {getStatusText(report.status)}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="action-buttons">
-                          {report.status === 'pending' && (
-                            <>
-                              <button
-                                className="action-btn success"
-                                onClick={() =>
-                                  updateReportStatus(report.id, 'reviewed')
-                                }
-                                title="Позначити переглянутим"
-                              >
-                                <CheckCircle size={16} />
-                                <span className="action-label">
-                                  Переглянуто
-                                </span>
-                              </button>
-                              <button
-                                className="action-btn warning"
-                                onClick={() =>
-                                  updateReportStatus(report.id, 'dismissed')
-                                }
-                                title="Відхилити скаргу"
-                              >
-                                <X size={16} />
-                                <span className="action-label">Відхилити</span>
-                              </button>
-                            </>
-                          )}
-                          {(report.status === 'reviewed' ||
-                            report.status === 'pending') && (
-                            <button
-                              className="action-btn danger"
-                              onClick={() => deleteTargetByReport(report)}
-                              title="Видалити цільовий контент"
-                            >
-                              <Trash2 size={16} />
-                              <span className="action-label">
-                                Видалити контент
-                              </span>
-                            </button>
-                          )}
-                          <button
-                            className="action-btn info"
-                            onClick={() => deleteReport(report.id)}
-                            title="Видалити скаргу"
-                          >
-                            <Trash2 size={16} />
-                            <span className="action-label">
-                              Видалити скаргу
-                            </span>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-    );
-  };
+  const totalPosts = stats.jobs + stats.resumes;
+  const pendingReports = reports.filter((item) =>
+    ['new', 'pending', undefined, null].includes(item.status),
+  ).length;
+  const openTickets = supportTickets.filter((item) =>
+    ['open', 'in_progress'].includes(item.status),
+  ).length;
 
   return (
-    <div className="admin-panel">
-      <div className="admin-container">
-        {/* Header */}
-        <div className="admin-header">
-          <div className="header-left">
-            <div className="logo-area">
-              <div className="logo-icon">
-                <Shield size={24} />
-              </div>
-              <div>
-                <h1>Адмін панель</h1>
-                <p className="header-subtitle">
-                  Управління сайтом {settings.siteName}
-                </p>
-              </div>
-            </div>
-          </div>
-          <div className="header-right">
-            <button className="btn-outline" onClick={refreshAll}>
-              <RefreshCw size={16} />
-              Оновити
-            </button>
-            <button className="btn-primary" onClick={() => navigate('/')}>
-              <Home size={16} />
-              На головну
-            </button>
-          </div>
-        </div>
+    <div className={pageClass}>
+      <div className={containerClass}>
+        <header
+          className={`${glassCardClass} relative overflow-hidden p-4 sm:p-6`}
+        >
+          <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-emerald-300/20 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 left-12 h-56 w-56 rounded-full bg-blue-300/20 blur-3xl" />
 
-        {/* Tabs */}
-        <div className="admin-tabs">
-          <button
-            className={`tab ${activeTab === 'dashboard' ? 'active' : ''}`}
-            onClick={() => setActiveTab('dashboard')}
-          >
-            <BarChart3 size={16} />
-            Огляд
-          </button>
-          <button
-            className={`tab ${activeTab === 'users' ? 'active' : ''}`}
-            onClick={() => setActiveTab('users')}
-          >
-            <Users size={16} />
-            Користувачі
-            {users.length > 0 && (
-              <span className="tab-badge">{users.length}</span>
-            )}
-          </button>
-          <button
-            className={`tab ${activeTab === 'posts' ? 'active' : ''}`}
-            onClick={() => setActiveTab('posts')}
-          >
-            <FileText size={16} />
-            Оголошення
-            <span className="tab-badge">{jobs.length + resumes.length}</span>
-          </button>
-          <button
-            className={`tab ${activeTab === 'campaigns' ? 'active' : ''}`}
-            onClick={() => setActiveTab('campaigns')}
-          >
-            <Link2 size={16} />
-            Реклама
-          </button>
-          <button
-            className={`tab ${activeTab === 'support' ? 'active' : ''}`}
-            onClick={() => {
-              setActiveTab('support');
-              fetchSupportTickets();
-            }}
-          >
-            <MessageSquare size={16} />
-            Техпідтримка
-            {supportTickets.filter(
-              (t) => t.status === 'open' || t.status === 'in_progress',
-            ).length > 0 && (
-              <span className="tab-badge warning">
-                {
-                  supportTickets.filter(
-                    (t) => t.status === 'open' || t.status === 'in_progress',
-                  ).length
-                }
-              </span>
-            )}
-          </button>
-          <button
-            className={`tab ${activeTab === 'reports' ? 'active' : ''}`}
-            onClick={() => setActiveTab('reports')}
-          >
-            <AlertCircle size={16} />
-            Скарги
-            {reports.filter((r) => r.status === 'pending').length > 0 && (
-              <span className="tab-badge warning">
-                {reports.filter((r) => r.status === 'pending').length}
-              </span>
-            )}
-          </button>
-          <button
-            className={`tab ${activeTab === 'settings' ? 'active' : ''}`}
-            onClick={() => setActiveTab('settings')}
-          >
-            <Settings size={16} />
-            Налаштування
-          </button>
-        </div>
+          <div className="relative grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+            <div className="min-w-0">
+              <button
+                type="button"
+                className="mb-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white/80 px-4 text-sm font-black text-slate-600 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:text-emerald-700"
+                onClick={() => navigate('/')}
+              >
+                <ArrowLeft size={16} />
+                На сайт
+              </button>
 
-        {/* Dashboard Tab */}
-        {activeTab === 'dashboard' && (
-          <div className="dashboard-content">
-            {/* Stats Grid */}
-            <div className="stats-grid">
-              <StatCard
-                icon={Users}
-                title="Користувачі"
-                value={stats.users}
-                todayValue={stats.todayUsers}
-                color={{ bg: '#e6f5ef', main: '#1D9E75' }}
-              />
-              <StatCard
-                icon={Briefcase}
-                title="Вакансії"
-                value={stats.jobs}
-                todayValue={stats.todayJobs}
-                color={{ bg: '#eef2ff', main: '#4f46e5' }}
-              />
-              <StatCard
-                icon={FileText}
-                title="Резюме"
-                value={stats.resumes}
-                todayValue={stats.todayResumes}
-                color={{ bg: '#fef3c7', main: '#d97706' }}
-              />
-              <StatCard
-                icon={Star}
-                title="Відгуки"
-                value={stats.reviews}
-                color={{ bg: '#fce7f3', main: '#db2777' }}
-              />
-              <StatCard
-                icon={Eye}
-                title="Відвідування сайту"
-                value={stats.visits}
-                todayValue={stats.todayVisits}
-                color={{
-                  main: '#4f46e5',
-                  bg: '#eef2ff',
-                }}
-              />
-              <StatCard
-                icon={Users}
-                title="Унікальні відвідувачі"
-                value={stats.uniqueVisitors}
-                color={{
-                  main: '#8b5cf6',
-                  bg: '#f3e8ff',
-                }}
-              />
-
-              <StatCard
-                icon={MousePointerClick}
-                title="Кліки кампаній"
-                value={campaignStats.totalClicks}
-                todayValue={campaignStats.todayClicks}
-                color={{
-                  bg: '#eef2ff',
-                  main: '#4f46e5',
-                }}
-                onClick={() => setActiveTab('campaigns')}
-              />
-
-              <StatCard
-                icon={Users}
-                title="Унікальні з кампаній"
-                value={campaignStats.uniqueClicks}
-                color={{
-                  bg: '#f3e8ff',
-                  main: '#8b5cf6',
-                }}
-                onClick={() => setActiveTab('campaigns')}
-              />
-
-              <StatCard
-                icon={Link2}
-                title="Кампаній"
-                value={campaignLinks.length}
-                color={{
-                  bg: '#e6f5ef',
-                  main: '#1D9E75',
-                }}
-                onClick={() => setActiveTab('campaigns')}
-              />
-            </div>
-
-            {/* Charts Section */}
-            <div className="charts-section">
-              <ActivityChart data={weeklyData} />
-              <DonutChart
-                jobs={stats.jobs}
-                resumes={stats.resumes}
-                users={stats.users}
-              />
-            </div>
-
-            {/* Quick Actions */}
-            <div className="quick-actions">
-              <h3>Швидкі дії</h3>
-              <div className="actions-grid">
-                <button
-                  className="action-card"
-                  onClick={() => setActiveTab('users')}
-                >
-                  <div
-                    className="action-icon"
-                    style={{ background: '#e6f5ef', color: '#1D9E75' }}
-                  >
-                    <UserPlus size={20} />
-                  </div>
-                  <span>Користувачі</span>
-                </button>
-                <button
-                  className="action-card"
-                  onClick={() => setActiveTab('posts')}
-                >
-                  <div
-                    className="action-icon"
-                    style={{ background: '#eef2ff', color: '#4f46e5' }}
-                  >
-                    <FilePlus size={20} />
-                  </div>
-                  <span>Оголошення</span>
-                </button>
-                <button
-                  className="action-card"
-                  onClick={() => setActiveTab('support')}
-                >
-                  <div
-                    className="action-icon"
-                    style={{ background: '#fef3c7', color: '#d97706' }}
-                  >
-                    <MessageSquare size={20} />
-                  </div>
-                  <span>Техпідтримка</span>
-                </button>
-                <button
-                  className="action-card"
-                  onClick={() => setActiveTab('settings')}
-                >
-                  <div
-                    className="action-icon"
-                    style={{ background: '#f3e8ff', color: '#9333ea' }}
-                  >
-                    <Settings size={20} />
-                  </div>
-                  <span>Налаштування</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Activity Log */}
-            <ActivityLog
-              logs={logs}
-              onViewAll={() => console.log('View all logs')}
-            />
-          </div>
-        )}
-
-        {/* Users Tab */}
-        {activeTab === 'users' && (
-          <div className="tab-content">
-            <div className="content-header">
-              <h2>Керування користувачами</h2>
-              <p>Управління ролями та видалення користувачів</p>
-            </div>
-            <UsersTable
-              users={users}
-              isLoading={isLoadingUsers}
-              onUpdateRole={updateUserRole}
-              onDelete={deleteUser}
-              onView={handleViewPost}
-            />
-          </div>
-        )}
-
-        {/* Posts Tab */}
-        {activeTab === 'posts' && (
-          <div className="tab-content">
-            <div className="content-header">
-              <h2>Керування оголошеннями</h2>
-              <p>Перегляд та видалення вакансій та резюме</p>
-            </div>
-            <PostsTable
-              jobs={jobs}
-              resumes={resumes}
-              isLoading={isLoadingPosts}
-              onDelete={deletePost}
-              onView={handleViewPost}
-              onAddToTop={addToTop}
-              onRemoveFromTop={removeFromTop}
-            />
-          </div>
-        )}
-
-        {/* Support Tab */}
-        {activeTab === 'support' && (
-          <div className="tab-content">
-            <div className="content-header">
-              <h2>Техпідтримка</h2>
-              <p>Відповіді на звернення користувачів</p>
-            </div>
-
-            <div className="support-container">
-              {/* Tickets List */}
-              <div className="tickets-list">
-                <div className="tickets-header">
-                  <div className="tickets-filter">
-                    <select
-                      value={ticketFilter}
-                      onChange={(e) => {
-                        setTicketFilter(e.target.value);
-                        fetchSupportTickets();
-                      }}
-                      className="filter-select"
-                    >
-                      <option value="all">Всі звернення</option>
-                      <option value="open">Відкриті</option>
-                      <option value="in_progress">В роботі</option>
-                      <option value="resolved">Вирішені</option>
-                      <option value="closed">Закриті</option>
-                    </select>
-                    <button className="btn-icon" onClick={fetchSupportTickets}>
-                      <RefreshCw size={16} />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="tickets-scroll">
-                  {isLoadingTickets ? (
-                    <div className="loading-state">
-                      <div className="spinner" />
-                      <p>Завантаження...</p>
-                    </div>
-                  ) : supportTickets.length === 0 ? (
-                    <div className="empty-state">
-                      <MessageSquare size={48} />
-                      <p>Немає звернень</p>
-                    </div>
-                  ) : (
-                    supportTickets.map((ticket) => (
-                      <div
-                        key={ticket.id}
-                        className={`ticket-item ${selectedTicket?.id === ticket.id ? 'active' : ''}`}
-                        onClick={() => fetchTicketDetails(ticket.id)}
-                      >
-                        <div className="ticket-header">
-                          <div className="ticket-subject">{ticket.subject}</div>
-                          <div className={`ticket-status ${ticket.status}`}>
-                            {getStatusText(ticket.status)}
-                          </div>
-                        </div>
-                        <div className="ticket-user">
-                          <Users size={12} />
-                          <span>
-                            {ticket.user?.name ||
-                              ticket.user?.email ||
-                              'Користувач'}
-                          </span>
-                        </div>
-                        <div className="ticket-meta">
-                          <span className="ticket-category">
-                            {getCategoryText(ticket.category)}
-                          </span>
-                          <span>
-                            {new Date(ticket.created_at).toLocaleDateString(
-                              'uk-UA',
-                            )}
-                          </span>
-                          <span className="ticket-replies">
-                            <MessageSquare size={10} />
-                            {ticket.replies?.[0]?.count || 0}
-                          </span>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
+              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.12em] text-emerald-700">
+                <ShieldCheck size={13} />
+                Admin workspace
               </div>
 
-              {/* Ticket Details */}
-              <div className="ticket-details">
-                {selectedTicket ? (
-                  <>
-                    <div className="details-header">
-                      <div>
-                        <h3>{selectedTicket.subject}</h3>
-                        <div className="details-meta">
-                          <span
-                            className={`ticket-status ${selectedTicket.status}`}
-                          >
-                            {getStatusText(selectedTicket.status)}
-                          </span>
-                          <span className="ticket-category">
-                            {getCategoryText(selectedTicket.category)}
-                          </span>
-                          <span
-                            className={`priority ${selectedTicket.priority}`}
-                          >
-                            {selectedTicket.priority === 'high'
-                              ? 'Високий'
-                              : selectedTicket.priority === 'medium'
-                                ? 'Середній'
-                                : 'Низький'}{' '}
-                            пріоритет
-                          </span>
-                        </div>
-                      </div>
-                      <div className="details-actions">
-                        {/* Красиві кнопки статусу замість select */}
-                        <div className="status-buttons">
-                          <button
-                            className={`status-btn ${selectedTicket.status === 'open' ? 'active open' : ''}`}
-                            onClick={() =>
-                              updateTicketStatus(selectedTicket.id, 'open')
-                            }
-                            disabled={
-                              selectedTicket.status === 'closed' ||
-                              selectedTicket.status === 'resolved'
-                            }
-                            title={
-                              selectedTicket.status === 'closed' ||
-                              selectedTicket.status === 'resolved'
-                                ? 'Неможливо змінити закритий/вирішений тікет'
-                                : ''
-                            }
-                          >
-                            <AlertCircle size={14} />
-                            Відкрито
-                          </button>
-                          <button
-                            className={`status-btn ${selectedTicket.status === 'in_progress' ? 'active progress' : ''}`}
-                            onClick={() =>
-                              updateTicketStatus(
-                                selectedTicket.id,
-                                'in_progress',
-                              )
-                            }
-                            disabled={
-                              selectedTicket.status === 'closed' ||
-                              selectedTicket.status === 'resolved'
-                            }
-                            title={
-                              selectedTicket.status === 'closed' ||
-                              selectedTicket.status === 'resolved'
-                                ? 'Неможливо змінити закритий/вирішений тікет'
-                                : ''
-                            }
-                          >
-                            <Clock size={14} />В роботі
-                          </button>
-                          <button
-                            className={`status-btn ${selectedTicket.status === 'resolved' ? 'active resolved' : ''}`}
-                            onClick={() =>
-                              updateTicketStatus(selectedTicket.id, 'resolved')
-                            }
-                            disabled={selectedTicket.status === 'closed'}
-                            title={
-                              selectedTicket.status === 'closed'
-                                ? 'Неможливо змінити закритий тікет'
-                                : ''
-                            }
-                          >
-                            <CheckCircle size={14} />
-                            Вирішено
-                          </button>
-                          <button
-                            className={`status-btn ${selectedTicket.status === 'closed' ? 'active closed' : ''}`}
-                            onClick={() =>
-                              updateTicketStatus(selectedTicket.id, 'closed')
-                            }
-                            disabled={
-                              selectedTicket.status === 'resolved'
-                                ? false
-                                : selectedTicket.status === 'closed'
-                            }
-                            title={
-                              selectedTicket.status !== 'resolved' &&
-                              selectedTicket.status !== 'closed'
-                                ? 'Спочатку вирішіть тікет'
-                                : ''
-                            }
-                          >
-                            <X size={14} />
-                            Закрито
-                          </button>
-                        </div>
-                      </div>
-                    </div>
+              <h1 className="mt-3 text-[30px] font-black leading-tight tracking-[-0.055em] text-slate-950 max-[380px]:text-[25px] sm:text-4xl">
+                Адмін-панель Robota-CZ
+              </h1>
 
-                    <div className="user-info-card">
-                      <div className="user-avatar">
-                        {selectedTicket.user?.avatar_url ? (
-                          <img src={selectedTicket.user.avatar_url} alt="" />
-                        ) : (
-                          <Users size={20} />
-                        )}
-                      </div>
-                      <div className="user-details">
-                        <strong>
-                          {selectedTicket.user?.name || 'Користувач'}
-                        </strong>
-                        <span>{selectedTicket.user?.email}</span>
-                      </div>
-                    </div>
-
-                    <div className="original-message">
-                      <div className="message-header">
-                        <strong>Повідомлення користувача</strong>
-                        <span>
-                          {new Date(selectedTicket.created_at).toLocaleString(
-                            'uk-UA',
-                          )}
-                        </span>
-                      </div>
-                      <div className="message-text">
-                        {selectedTicket.message}
-                      </div>
-                    </div>
-
-                    <div className="replies-section">
-                      <strong>Історія відповідей</strong>
-                      {selectedTicket.replies?.length === 0 ? (
-                        <div className="no-replies">
-                          <MessageSquare size={24} />
-                          <p>Ще немає відповідей</p>
-                        </div>
-                      ) : (
-                        selectedTicket.replies.map((reply) => (
-                          <div
-                            key={reply.id}
-                            className={`reply-item ${reply.author_type === 'admin' ? 'admin' : 'user'}`}
-                          >
-                            <div className="reply-header">
-                              <strong>
-                                {reply.author_type === 'admin'
-                                  ? 'Техпідтримка'
-                                  : selectedTicket.user?.name || 'Користувач'}
-                              </strong>
-                              <span>
-                                {new Date(reply.created_at).toLocaleString(
-                                  'uk-UA',
-                                )}
-                              </span>
-                            </div>
-                            <div className="reply-text">{reply.message}</div>
-                          </div>
-                        ))
-                      )}
-                    </div>
-
-                    {/* Блок відповіді - заборонено для закритих/вирішених тікетів */}
-                    {selectedTicket.status === 'resolved' ||
-                    selectedTicket.status === 'closed' ? (
-                      <div className="reply-form-disabled">
-                        <div className="disabled-message">
-                          {selectedTicket.status === 'resolved' ? (
-                            <>
-                              <CheckCircle size={24} />
-                              <strong>Цей тікет вирішено</strong>
-                              <p>
-                                Якщо у користувача виникнуть додаткові питання,
-                                він зможе відкрити нове звернення.
-                              </p>
-                            </>
-                          ) : (
-                            <>
-                              <X size={24} />
-                              <strong>Цей тікет закрито</strong>
-                              <p>
-                                Для відповіді на закритий тікет, спочатку
-                                змініть його статус на "Відкрито" або "В
-                                роботі".
-                              </p>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="reply-form">
-                        <textarea
-                          value={replyMessage}
-                          onChange={(e) => setReplyMessage(e.target.value)}
-                          placeholder="Напишіть відповідь користувачу..."
-                          rows={4}
-                        />
-                        <div className="reply-actions">
-                          <button
-                            className="btn-send"
-                            onClick={sendReplyToTicket}
-                            disabled={isSendingReply || !replyMessage.trim()}
-                          >
-                            {isSendingReply ? (
-                              <div className="spinner-small" />
-                            ) : (
-                              <>
-                                <Reply size={16} />
-                                Надіслати відповідь
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <div className="no-selection">
-                    <MessageSquare size={48} />
-                    <p>Виберіть звернення для перегляду</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Settings Tab */}
-        {activeTab === 'settings' && (
-          <div className="tab-content">
-            <div className="content-header">
-              <h2>Налаштування сайту</h2>
-              <p>Основні параметри та контактна інформація</p>
-            </div>
-
-            <div className="settings-container">
-              <div className="settings-group">
-                <h3>Основна інформація</h3>
-                <div className="settings-field">
-                  <label>Назва сайту</label>
-                  <input
-                    type="text"
-                    value={settings.siteName}
-                    onChange={(e) =>
-                      setSettings({ ...settings, siteName: e.target.value })
-                    }
-                    placeholder="Назва сайту"
-                  />
-                </div>
-                <div className="settings-field">
-                  <label>Контактний Email</label>
-                  <div className="field-icon">
-                    <Mail size={18} />
-                    <input
-                      type="email"
-                      value={settings.contactEmail}
-                      onChange={(e) =>
-                        setSettings({
-                          ...settings,
-                          contactEmail: e.target.value,
-                        })
-                      }
-                      placeholder="admin@example.com"
-                    />
-                  </div>
-                </div>
-                <div className="settings-field">
-                  <label>Контактний телефон</label>
-                  <div className="field-icon">
-                    <Phone size={18} />
-                    <input
-                      type="tel"
-                      value={settings.contactPhone}
-                      onChange={(e) =>
-                        setSettings({
-                          ...settings,
-                          contactPhone: e.target.value,
-                        })
-                      }
-                      placeholder="+420 XXX XXX XXX"
-                    />
-                  </div>
-                </div>
-                <div className="settings-field">
-                  <label>Про сайт</label>
-                  <textarea
-                    value={settings.aboutText}
-                    onChange={(e) =>
-                      setSettings({ ...settings, aboutText: e.target.value })
-                    }
-                    placeholder="Інформація про сайт..."
-                    rows={5}
-                  />
-                </div>
-              </div>
-
-              <div className="settings-actions">
-                <button className="btn-save" onClick={saveSettings}>
-                  <CheckSquare size={18} />
-                  Зберегти налаштування
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'campaigns' && (
-          <div className="tab-content">
-            <div className="content-header">
-              <h2>Рекламні переходи</h2>
-              <p>Статистика переходів по рекламних посиланнях</p>
-            </div>
-
-            <CampaignsTable
-              rows={campaignRows}
-              isLoading={isLoadingCampaigns}
-              campaignLinks={campaignLinks}
-              campaignForm={campaignForm}
-              setCampaignForm={setCampaignForm}
-              onCreateCampaign={createCampaignLink}
-              isCreatingCampaign={isCreatingCampaign}
-            />
-          </div>
-        )}
-
-        {activeTab === 'reports' && (
-          <div className="tab-content">
-            <div className="content-header">
-              <h2>Керування скаргами</h2>
-              <p>
-                Перегляд та обробка скарг на вакансії, резюме та користувачів
+              <p className="mt-2 max-w-2xl text-sm font-semibold leading-6 text-slate-500 sm:text-[15px]">
+                Керуйте користувачами, оголошеннями, скаргами, підтримкою та
+                рекламними переходами в одному чистому кабінеті.
               </p>
             </div>
-            <ReportsTable
+
+            <div className="grid gap-2 sm:grid-cols-2 lg:min-w-[360px]">
+              <button
+                type="button"
+                className={softButtonClass}
+                onClick={refreshAll}
+              >
+                <RefreshCw size={16} />
+                Оновити
+              </button>
+              <button
+                type="button"
+                className={primaryButtonClass}
+                onClick={() => setActiveTab('reports')}
+              >
+                <AlertCircle size={16} />
+                Скарги: {pendingReports}
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <div className="mt-4 overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch]">
+          <nav className={`${glassCardClass} flex min-w-max gap-1.5 p-1.5`}>
+            {tabs.map(({ id, label, Icon }) => {
+              const isActive = activeTab === id;
+              const badge =
+                id === 'reports'
+                  ? pendingReports
+                  : id === 'support'
+                    ? openTickets
+                    : null;
+
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setActiveTab(id)}
+                  className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-3.5 text-xs font-black transition sm:px-4 ${
+                    isActive
+                      ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-[0_10px_24px_rgba(16,185,129,0.24)]'
+                      : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
+                  }`}
+                >
+                  <Icon size={15} />
+                  <span>{label}</span>
+                  {badge ? (
+                    <span
+                      className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] ${
+                        isActive
+                          ? 'bg-white/20 text-white'
+                          : 'bg-red-100 text-red-600'
+                      }`}
+                    >
+                      {badge}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <main className="mt-4">
+          {activeTab === 'dashboard' && (
+            <DashboardTab
+              stats={stats}
+              totalPosts={totalPosts}
+              weeklyData={weeklyData}
+              campaignStats={campaignStats}
+              logs={logs}
+              setActiveTab={setActiveTab}
+            />
+          )}
+
+          {activeTab === 'users' && (
+            <UsersTab
+              users={filteredUsers}
+              isLoading={isLoadingUsers}
+              search={search}
+              setSearch={setSearch}
+              onUpdateRole={updateUserRole}
+              onDelete={deleteUser}
+              onViewProfile={(id) => navigate(`/profile/${id}`)}
+              onOpenDetails={setSelectedUser}
+            />
+          )}
+
+          {activeTab === 'posts' && (
+            <PostsTab
+              posts={filteredPosts}
+              isLoading={isLoadingPosts}
+              search={search}
+              setSearch={setSearch}
+              postFilter={postFilter}
+              setPostFilter={setPostFilter}
+              onDelete={deletePost}
+              onView={handleViewPost}
+              onToggleTop={toggleTopStatus}
+            />
+          )}
+
+          {activeTab === 'support' && (
+            <SupportTab
+              tickets={filteredTickets}
+              allTickets={supportTickets}
+              isLoading={isLoadingTickets}
+              selectedTicket={selectedTicket}
+              setSelectedTicket={setSelectedTicket}
+              onSelectTicket={fetchTicketDetails}
+              ticketFilter={ticketFilter}
+              setTicketFilter={setTicketFilter}
+              replyMessage={replyMessage}
+              setReplyMessage={setReplyMessage}
+              isSendingReply={isSendingReply}
+              onSendReply={sendSupportReply}
+              onUpdateStatus={updateTicketStatus}
+            />
+          )}
+
+          {activeTab === 'campaigns' && (
+            <CampaignsTab
+              rows={campaignRows}
+              links={campaignLinks}
+              isLoading={isLoadingCampaigns}
+              stats={campaignStats}
+              form={campaignForm}
+              setForm={setCampaignForm}
+              onCreate={createCampaignLink}
+              isCreating={isCreatingCampaign}
+              onCopy={copyText}
+            />
+          )}
+
+          {activeTab === 'reports' && (
+            <ReportsTab
               reports={reports}
               isLoading={isLoadingReports}
               onUpdateStatus={updateReportStatus}
               onDeleteReport={deleteReport}
-              onDeleteTarget={deleteTargetByReport}
               onViewTarget={handleViewPost}
             />
+          )}
+
+          {activeTab === 'settings' && (
+            <SettingsTab
+              settings={settings}
+              setSettings={setSettings}
+              onSave={saveSettings}
+            />
+          )}
+        </main>
+      </div>
+
+      {selectedUser && (
+        <UserModal
+          user={selectedUser}
+          onClose={() => setSelectedUser(null)}
+          onUpdateRole={updateUserRole}
+          onDelete={deleteUser}
+          onViewProfile={(id) => navigate(`/profile/${id}`)}
+        />
+      )}
+    </div>
+  );
+}
+
+function DashboardTab({
+  stats,
+  totalPosts,
+  weeklyData,
+  campaignStats,
+  logs,
+  setActiveTab,
+}) {
+  const maxWeekly = Math.max(...weeklyData, 1);
+  const postsTotal = Math.max(totalPosts, 1);
+  const jobsPercent = Math.round((stats.jobs / postsTotal) * 100);
+  const resumesPercent = 100 - jobsPercent;
+
+  return (
+    <div className="grid gap-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <StatCard
+          Icon={Users}
+          label="Користувачі"
+          value={stats.users}
+          today={stats.todayUsers}
+          tone="emerald"
+        />
+        <StatCard
+          Icon={Briefcase}
+          label="Оголошення"
+          value={totalPosts}
+          today={(stats.todayJobs || 0) + (stats.todayResumes || 0)}
+          tone="blue"
+        />
+        <StatCard
+          Icon={Eye}
+          label="Перегляди"
+          value={stats.visits}
+          today={stats.todayVisits}
+          tone="violet"
+        />
+        <StatCard
+          Icon={UserCheck}
+          label="Унікальні"
+          value={stats.uniqueVisitors}
+          tone="emerald"
+        />
+        <StatCard
+          Icon={MousePointerClick}
+          label="Реклама"
+          value={campaignStats.totalClicks}
+          today={campaignStats.todayClicks}
+          tone="amber"
+        />
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[1.2fr_0.8fr]">
+        <section className={`${glassCardClass} p-4 sm:p-5`}>
+          <PanelHeader
+            Icon={BarChart3}
+            title="Відвідування за 7 днів"
+            subtitle="Активність по днях"
+          />
+
+          <div className="mt-6 flex h-52 items-end gap-2 sm:gap-4">
+            {weeklyData.map((value, index) => {
+              const height = Math.max(8, (value / maxWeekly) * 100);
+              const date = new Date();
+              date.setDate(date.getDate() - (6 - index));
+
+              return (
+                <div
+                  key={index}
+                  className="flex min-w-0 flex-1 flex-col items-center gap-2"
+                >
+                  <div className="relative flex h-40 w-full items-end justify-center rounded-2xl bg-slate-50 p-1 ring-1 ring-slate-100">
+                    <div
+                      className="w-full max-w-[46px] rounded-xl bg-gradient-to-t from-emerald-600 to-teal-400 shadow-[0_10px_24px_rgba(16,185,129,0.16)] transition-all duration-500 hover:scale-[1.03]"
+                      style={{ height: `${height}%` }}
+                      title={`${value} переглядів`}
+                    />
+                  </div>
+                  <div className="text-center">
+                    <div className="text-[11px] font-black text-slate-700">
+                      {value}
+                    </div>
+                    <div className="text-[10px] font-bold text-slate-400">
+                      {date.toLocaleDateString('uk-UA', { weekday: 'short' })}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
+        </section>
+
+        <section className={`${glassCardClass} p-4 sm:p-5`}>
+          <PanelHeader
+            Icon={PieChart}
+            title="Структура оголошень"
+            subtitle="Вакансії проти резюме"
+          />
+
+          <div className="mt-6 grid gap-4 sm:grid-cols-[160px_1fr] sm:items-center">
+            <div
+              className="relative mx-auto h-40 w-40 rounded-full bg-[conic-gradient(#10b981_0deg,#10b981_var(--jobs),#f59e0b_var(--jobs),#f59e0b_360deg)] p-4 shadow-inner"
+              style={{ '--jobs': `${jobsPercent * 3.6}deg` }}
+            >
+              <div className="flex h-full w-full flex-col items-center justify-center rounded-full bg-white text-center shadow-inner">
+                <div className="text-3xl font-black tracking-[-0.05em] text-slate-950">
+                  {totalPosts}
+                </div>
+                <div className="text-[11px] font-black uppercase tracking-[0.1em] text-slate-400">
+                  всього
+                </div>
+              </div>
+            </div>
+
+            <div className="grid gap-3">
+              <LegendRow
+                color="bg-emerald-500"
+                label="Вакансії"
+                value={stats.jobs}
+                percent={jobsPercent}
+              />
+              <LegendRow
+                color="bg-amber-500"
+                label="Резюме"
+                value={stats.resumes}
+                percent={resumesPercent}
+              />
+              <LegendRow
+                color="bg-violet-500"
+                label="Відгуки"
+                value={stats.reviews}
+              />
+              <LegendRow
+                color="bg-blue-500"
+                label="Унікальні відвідувачі"
+                value={stats.uniqueVisitors}
+              />
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section className={`${glassCardClass} p-4 sm:p-5`}>
+        <PanelHeader
+          Icon={Zap}
+          title="Швидкі дії"
+          subtitle="Найчастіші розділи адмін-панелі"
+        />
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <QuickAction
+            Icon={Users}
+            title="Користувачі"
+            text="Перегляд і ролі"
+            onClick={() => setActiveTab('users')}
+          />
+          <QuickAction
+            Icon={Briefcase}
+            title="Оголошення"
+            text="Модерація та ТОП"
+            onClick={() => setActiveTab('posts')}
+          />
+          <QuickAction
+            Icon={MessageSquare}
+            title="Підтримка"
+            text="Звернення користувачів"
+            onClick={() => setActiveTab('support')}
+          />
+          <QuickAction
+            Icon={Megaphone}
+            title="Реклама"
+            text="Кампанії та кліки"
+            onClick={() => setActiveTab('campaigns')}
+          />
+        </div>
+      </section>
+
+      <section className={`${glassCardClass} p-4 sm:p-5`}>
+        <PanelHeader
+          Icon={Activity}
+          title="Останні дії"
+          subtitle="Логи адміністраторів"
+        />
+
+        <div className="mt-4 grid gap-2">
+          {logs.length === 0 ? (
+            <EmptyInline Icon={Activity} text="Поки немає записів у логах" />
+          ) : (
+            logs.slice(0, 8).map((log) => (
+              <div
+                key={log.id}
+                className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3"
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white text-emerald-600 ring-1 ring-emerald-100">
+                  <Activity size={16} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-black text-slate-800">
+                    {log.action}
+                  </div>
+                  <div className="mt-1 flex flex-wrap gap-2 text-xs font-bold text-slate-400">
+                    <span>{log.admin?.name || 'Адмін'}</span>
+                    <span>•</span>
+                    <span>{formatDateTime(log.created_at)}</span>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function UsersTab({
+  users,
+  isLoading,
+  search,
+  setSearch,
+  onUpdateRole,
+  onDelete,
+  onViewProfile,
+  onOpenDetails,
+}) {
+  return (
+    <section className={`${glassCardClass} overflow-hidden`}>
+      <TableHeader
+        Icon={Users}
+        title="Користувачі"
+        subtitle="Пошук, ролі та профілі користувачів"
+      >
+        <SearchBox
+          value={search}
+          onChange={setSearch}
+          placeholder="Пошук по імені, email, телефону, ID..."
+        />
+      </TableHeader>
+
+      {isLoading ? (
+        <LoadingBlock text="Завантаження користувачів..." />
+      ) : users.length === 0 ? (
+        <EmptyBlock
+          Icon={Users}
+          title="Користувачів не знайдено"
+          text="Спробуйте інший пошук."
+        />
+      ) : (
+        <>
+          <div className="hidden overflow-x-auto lg:block">
+            <table className="w-full min-w-[980px] border-collapse">
+              <thead className="bg-slate-50 text-left">
+                <tr className="text-xs font-black uppercase tracking-[0.08em] text-slate-400">
+                  <th className="px-5 py-4">Користувач</th>
+                  <th className="px-5 py-4">Контакт</th>
+                  <th className="px-5 py-4">Місто</th>
+                  <th className="px-5 py-4">Роль</th>
+                  <th className="px-5 py-4">Дата</th>
+                  <th className="px-5 py-4 text-right">Дії</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {users.map((item) => (
+                  <tr key={item.id} className="transition hover:bg-slate-50/80">
+                    <td className="px-5 py-4">
+                      <UserCell user={item} />
+                    </td>
+                    <td className="px-5 py-4 text-sm font-semibold text-slate-600">
+                      {item.email || item.phone || '—'}
+                    </td>
+                    <td className="px-5 py-4 text-sm font-semibold text-slate-600">
+                      {item.location || '—'}
+                    </td>
+                    <td className="px-5 py-4">
+                      <RoleBadge admin={item.is_admin} role={item.role} />
+                    </td>
+                    <td className="px-5 py-4 text-sm font-semibold text-slate-500">
+                      {item.formattedDate}
+                    </td>
+                    <td className="px-5 py-4">
+                      <div className="flex justify-end gap-2">
+                        <IconButton
+                          title="Деталі"
+                          Icon={Eye}
+                          onClick={() => onOpenDetails(item)}
+                        />
+                        <IconButton
+                          title="Профіль"
+                          Icon={User}
+                          onClick={() => onViewProfile(item.id)}
+                        />
+                        <IconButton
+                          title={
+                            item.is_admin ? 'Зняти адміна' : 'Зробити адміном'
+                          }
+                          Icon={Shield}
+                          tone={item.is_admin ? 'amber' : 'emerald'}
+                          onClick={() =>
+                            onUpdateRole(
+                              item.id,
+                              item.is_admin ? 'user' : 'admin',
+                            )
+                          }
+                        />
+                        <IconButton
+                          title="Видалити"
+                          Icon={Trash2}
+                          tone="red"
+                          onClick={() => onDelete(item.id)}
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="grid gap-3 p-3 lg:hidden">
+            {users.map((item) => (
+              <MobileCard key={item.id}>
+                <div className="flex items-start justify-between gap-3">
+                  <UserCell user={item} />
+                  <RoleBadge admin={item.is_admin} role={item.role} />
+                </div>
+
+                <div className="mt-3 grid gap-2 text-sm font-semibold text-slate-500">
+                  <InfoLine
+                    Icon={Mail}
+                    text={item.email || 'Email не вказано'}
+                  />
+                  <InfoLine
+                    Icon={MapPin}
+                    text={item.location || 'Місто не вказано'}
+                  />
+                  <InfoLine Icon={Calendar} text={item.formattedDate} />
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button
+                    className={softButtonClass}
+                    onClick={() => onOpenDetails(item)}
+                  >
+                    <Eye size={15} />
+                    Деталі
+                  </button>
+                  <button
+                    className={softButtonClass}
+                    onClick={() => onViewProfile(item.id)}
+                  >
+                    <User size={15} />
+                    Профіль
+                  </button>
+                  <button
+                    className={softButtonClass}
+                    onClick={() =>
+                      onUpdateRole(item.id, item.is_admin ? 'user' : 'admin')
+                    }
+                  >
+                    <Shield size={15} />
+                    {item.is_admin ? 'Зняти' : 'Адмін'}
+                  </button>
+                  <button
+                    className={dangerButtonClass}
+                    onClick={() => onDelete(item.id)}
+                  >
+                    <Trash2 size={15} />
+                    Видалити
+                  </button>
+                </div>
+              </MobileCard>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function PostsTab({
+  posts,
+  isLoading,
+  search,
+  setSearch,
+  postFilter,
+  setPostFilter,
+  onDelete,
+  onView,
+  onToggleTop,
+}) {
+  return (
+    <section className={`${glassCardClass} overflow-hidden`}>
+      <TableHeader
+        Icon={Briefcase}
+        title="Оголошення"
+        subtitle="Вакансії та резюме, модерація і ТОП"
+      >
+        <div className="grid w-full gap-2 sm:grid-cols-[minmax(0,1fr)_190px]">
+          <SearchBox
+            value={search}
+            onChange={setSearch}
+            placeholder="Пошук по назві, місту, ID..."
+          />
+          <select
+            value={postFilter}
+            onChange={(e) => setPostFilter(e.target.value)}
+            className={selectClass}
+          >
+            <option value="all">Всі типи</option>
+            <option value="job">Вакансії</option>
+            <option value="resume">Резюме</option>
+          </select>
+        </div>
+      </TableHeader>
+
+      {isLoading ? (
+        <LoadingBlock text="Завантаження оголошень..." />
+      ) : posts.length === 0 ? (
+        <EmptyBlock
+          Icon={Briefcase}
+          title="Оголошень не знайдено"
+          text="Спробуйте інший фільтр або пошук."
+        />
+      ) : (
+        <div className="grid gap-3 p-3">
+          {posts.map((item) => (
+            <article
+              key={`${item.type}-${item.id}`}
+              className="group rounded-[24px] border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-[0_18px_45px_rgba(15,23,42,0.08)]"
+            >
+              <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+                <button
+                  type="button"
+                  className="min-w-0 text-left"
+                  onClick={() => onView(item)}
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <TypeBadge type={item.type} />
+                    {item.is_top && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-100 bg-amber-50 px-3 py-1 text-[11px] font-black text-amber-700">
+                        <Sparkles size={12} />
+                        TOP
+                      </span>
+                    )}
+                    <span className="text-xs font-bold text-slate-400">
+                      {formatDate(item.date)}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-2 line-clamp-2 text-lg font-black tracking-[-0.03em] text-slate-950">
+                    {item.title || 'Без назви'}
+                  </h3>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-500">
+                    <span>{item.owner}</span>
+                    {item.city && (
+                      <>
+                        <span className="text-slate-300">•</span>
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin size={14} />
+                          {item.city}
+                        </span>
+                      </>
+                    )}
+                    {item.views !== undefined && (
+                      <>
+                        <span className="text-slate-300">•</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Eye size={14} />
+                          {item.views || 0}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </button>
+
+                <div className="grid gap-2 sm:flex lg:justify-end">
+                  {item.type === 'job' && (
+                    <button
+                      className={
+                        item.is_top ? softButtonClass : primaryButtonClass
+                      }
+                      onClick={() => onToggleTop(item)}
+                    >
+                      <Sparkles size={16} />
+                      {item.is_top ? 'Зняти TOP' : 'У TOP'}
+                    </button>
+                  )}
+                  <button
+                    className={softButtonClass}
+                    onClick={() => onView(item)}
+                  >
+                    <Eye size={16} />
+                    Відкрити
+                  </button>
+                  <button
+                    className={dangerButtonClass}
+                    onClick={() => onDelete(item.id, item.type)}
+                  >
+                    <Trash2 size={16} />
+                    Видалити
+                  </button>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function SupportTab({
+  tickets,
+  allTickets,
+  isLoading,
+  selectedTicket,
+  setSelectedTicket,
+  onSelectTicket,
+  ticketFilter,
+  setTicketFilter,
+  replyMessage,
+  setReplyMessage,
+  isSendingReply,
+  onSendReply,
+  onUpdateStatus,
+}) {
+  return (
+    <section className="grid gap-4 xl:grid-cols-[380px_minmax(0,1fr)]">
+      <div className={`${glassCardClass} overflow-hidden`}>
+        <div className="border-b border-slate-100 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.08),transparent_34%),linear-gradient(180deg,#ffffff,#f8fafc)] p-4">
+          <PanelHeader
+            Icon={MessageSquare}
+            title="Підтримка"
+            subtitle={`${allTickets.length} звернень`}
+          />
+          <div className="mt-4">
+            <select
+              value={ticketFilter}
+              onChange={(e) => setTicketFilter(e.target.value)}
+              className={selectClass}
+            >
+              <option value="all">Всі звернення</option>
+              <option value="open">Відкриті</option>
+              <option value="in_progress">В роботі</option>
+              <option value="resolved">Вирішені</option>
+              <option value="closed">Закриті</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="max-h-[680px] overflow-y-auto p-3">
+          {isLoading ? (
+            <LoadingBlock text="Завантаження..." compact />
+          ) : tickets.length === 0 ? (
+            <EmptyInline Icon={Inbox} text="Звернень не знайдено" />
+          ) : (
+            <div className="grid gap-2">
+              {tickets.map((ticket) => (
+                <button
+                  key={ticket.id}
+                  type="button"
+                  onClick={() =>
+                    onSelectTicket
+                      ? onSelectTicket(ticket.id)
+                      : setSelectedTicket(ticket)
+                  }
+                  className={`rounded-[22px] border p-3 text-left transition hover:-translate-y-0.5 ${
+                    selectedTicket?.id === ticket.id
+                      ? 'border-emerald-200 bg-emerald-50 shadow-sm'
+                      : 'border-slate-200 bg-white hover:border-emerald-200'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="line-clamp-2 text-sm font-black text-slate-900">
+                        {ticket.subject || 'Без теми'}
+                      </h3>
+                      <p className="mt-1 truncate text-xs font-semibold text-slate-500">
+                        {ticket.user?.name ||
+                          ticket.user?.email ||
+                          'Користувач'}
+                      </p>
+                    </div>
+                    <StatusBadge status={ticket.status} map={ticketStatuses} />
+                  </div>
+                  <div className="mt-2 text-[11px] font-bold text-slate-400">
+                    {formatDateTime(ticket.created_at)}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className={`${glassCardClass} min-h-[520px] overflow-hidden`}>
+        {!selectedTicket ? (
+          <div className="flex min-h-[520px] flex-col items-center justify-center px-6 text-center">
+            <div className="flex h-20 w-20 items-center justify-center rounded-[28px] border border-emerald-100 bg-emerald-50 text-emerald-600">
+              <MessageSquare size={38} />
+            </div>
+            <h3 className="mt-5 text-xl font-black tracking-[-0.04em] text-slate-950">
+              Оберіть звернення
+            </h3>
+            <p className="mt-2 max-w-sm text-sm font-semibold leading-6 text-slate-500">
+              Відкрийте тікет зліва, щоб побачити повідомлення та відповісти.
+            </p>
+          </div>
+        ) : (
+          <div className="flex max-h-[780px] flex-col">
+            <div className="border-b border-slate-100 p-4 sm:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="text-xl font-black tracking-[-0.04em] text-slate-950">
+                    {selectedTicket.subject || 'Без теми'}
+                  </h2>
+                  <p className="mt-1 text-sm font-semibold text-slate-500">
+                    {selectedTicket.user?.name ||
+                      selectedTicket.user?.email ||
+                      'Користувач'}
+                  </p>
+                </div>
+
+                <select
+                  value={selectedTicket.status || 'open'}
+                  onChange={(e) =>
+                    onUpdateStatus(selectedTicket.id, e.target.value)
+                  }
+                  className="min-h-10 rounded-2xl border border-slate-200 bg-slate-50 px-3 text-xs font-black text-slate-700 outline-none"
+                >
+                  <option value="open">Відкрито</option>
+                  <option value="in_progress">В роботі</option>
+                  <option value="resolved">Вирішено</option>
+                  <option value="closed">Закрито</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+              <div className="rounded-[22px] border border-slate-200 bg-slate-50 p-4">
+                <div className="mb-2 text-xs font-black uppercase tracking-[0.1em] text-slate-400">
+                  Повідомлення
+                </div>
+                <p className="whitespace-pre-wrap text-sm font-semibold leading-6 text-slate-700">
+                  {selectedTicket.message || '—'}
+                </p>
+              </div>
+
+              {Array.isArray(selectedTicket.replies) &&
+                selectedTicket.replies.length > 0 && (
+                  <div className="mt-4 grid gap-2">
+                    <div className="text-xs font-black uppercase tracking-[0.1em] text-slate-400">
+                      Відповіді
+                    </div>
+                    {selectedTicket.replies.map((reply) => (
+                      <div
+                        key={reply.id}
+                        className={`rounded-[20px] border p-3 ${
+                          reply.author_type === 'admin' || reply.is_admin
+                            ? 'border-emerald-100 bg-emerald-50/70'
+                            : 'border-slate-200 bg-slate-50'
+                        }`}
+                      >
+                        <div className="mb-1 flex items-center justify-between gap-2 text-[11px] font-black uppercase tracking-[0.08em] text-slate-400">
+                          <span>
+                            {reply.author_type === 'admin' || reply.is_admin
+                              ? 'Адмін'
+                              : 'Користувач'}
+                          </span>
+                          <span>{formatDateTime(reply.created_at)}</span>
+                        </div>
+                        <p className="whitespace-pre-wrap break-words text-sm font-semibold leading-6 text-slate-700">
+                          {reply.message}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+              <div className="mt-4">
+                {selectedTicket.status === 'resolved' ||
+                selectedTicket.status === 'closed' ? (
+                  <div className="rounded-[22px] border border-slate-200 bg-slate-50 p-4 text-center">
+                    <CheckCircle
+                      className="mx-auto text-emerald-600"
+                      size={28}
+                    />
+                    <p className="mt-2 text-sm font-black text-slate-700">
+                      Це звернення вже закрито
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <textarea
+                      value={replyMessage}
+                      onChange={(e) => setReplyMessage(e.target.value)}
+                      placeholder="Напишіть відповідь користувачу..."
+                      className={textareaClass}
+                    />
+                    <div className="mt-3 flex justify-end">
+                      <button
+                        className={primaryButtonClass}
+                        onClick={onSendReply}
+                        disabled={isSendingReply}
+                      >
+                        <Reply size={16} />
+                        {isSendingReply ? 'Надсилання...' : 'Відповісти'}
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function CampaignsTab({
+  rows,
+  links,
+  isLoading,
+  stats,
+  form,
+  setForm,
+  onCreate,
+  isCreating,
+  onCopy,
+}) {
+  const origin =
+    typeof window !== 'undefined'
+      ? window.location.origin
+      : 'https://robota-cz.cz';
+
+  const previewCode = form.sourceName
+    ? form.sourceName
+        .toLowerCase()
+        .trim()
+        .replace(/[\'"`’]/g, '')
+        .replace(/\s+/g, '_')
+        .replace(/[^a-z0-9_]/g, '_')
+        .replace(/_+/g, '_')
+        .replace(/^_+|_+$/g, '')
+    : 'campaign';
+
+  const normalizedPreviewPath = form.targetPath?.startsWith('/')
+    ? form.targetPath
+    : `/${form.targetPath || ''}`;
+  const generatedUrl = `${origin}${normalizedPreviewPath}?campaign=${previewCode}`;
+
+  const buildTrackingLink = (campaignCode, targetPath = '/') => {
+    const normalizedPath = targetPath?.startsWith('/')
+      ? targetPath
+      : `/${targetPath || ''}`;
+    return `${origin}${normalizedPath}?campaign=${campaignCode}`;
+  };
+
+  return (
+    <div className="grid gap-4">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <StatCard
+          Icon={MousePointerClick}
+          label="Кліки"
+          value={stats.totalClicks}
+          today={stats.todayClicks}
+          tone="emerald"
+        />
+        <StatCard
+          Icon={Users}
+          label="Унікальні"
+          value={stats.uniqueClicks}
+          tone="blue"
+        />
+        <StatCard
+          Icon={Link2}
+          label="Посилання"
+          value={links.length}
+          tone="violet"
+        />
+      </div>
+
+      <section className={`${glassCardClass} p-4 sm:p-5`}>
+        <PanelHeader
+          Icon={Megaphone}
+          title="Створити рекламне посилання"
+          subtitle="Для Telegram, Facebook, партнерів або груп"
+        />
+
+        <div className="mt-4 grid gap-3 lg:grid-cols-4">
+          <input
+            className={inputClass}
+            placeholder="Назва кампанії"
+            value={form.title}
+            onChange={(e) => setForm({ ...form, title: e.target.value })}
+          />
+          <select
+            className={selectClass}
+            value={form.channel}
+            onChange={(e) => setForm({ ...form, channel: e.target.value })}
+          >
+            <option value="telegram">Telegram</option>
+            <option value="facebook">Facebook</option>
+            <option value="viber">Viber</option>
+            <option value="instagram">Instagram</option>
+            <option value="partner">Партнер</option>
+            <option value="other">Інше</option>
+          </select>
+          <input
+            className={inputClass}
+            placeholder="Джерело / канал / група"
+            value={form.sourceName}
+            onChange={(e) => setForm({ ...form, sourceName: e.target.value })}
+          />
+          <input
+            className={inputClass}
+            placeholder="/ або /jobs"
+            value={form.targetPath}
+            onChange={(e) => setForm({ ...form, targetPath: e.target.value })}
+          />
+        </div>
+
+        <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+          <input className={inputClass} readOnly value={generatedUrl} />
+          <button
+            className={softButtonClass}
+            onClick={() => onCopy(generatedUrl)}
+          >
+            <Copy size={16} />
+            Копіювати
+          </button>
+          <button
+            className={primaryButtonClass}
+            onClick={onCreate}
+            disabled={isCreating}
+          >
+            <Sparkles size={16} />
+            {isCreating ? 'Створення...' : 'Створити'}
+          </button>
+        </div>
+      </section>
+
+      <section className={`${glassCardClass} overflow-hidden`}>
+        <TableHeader
+          Icon={MousePointerClick}
+          title="Створені рекламні посилання"
+          subtitle="Посилання збережені в базі + статистика кліків"
+        />
+
+        {isLoading ? (
+          <LoadingBlock text="Завантаження кампаній..." />
+        ) : links.length === 0 ? (
+          <EmptyBlock
+            Icon={MousePointerClick}
+            title="Посилань ще немає"
+            text="Створіть перше рекламне посилання вище."
+          />
+        ) : (
+          <div className="grid gap-3 p-3">
+            {links.map((link) => {
+              const stat = rows.find(
+                (row) => row.campaign_code === link.campaign_code,
+              ) || {
+                total_clicks: 0,
+                unique_clicks: 0,
+                registrations: 0,
+                conversion_rate: 0,
+                today_clicks: 0,
+                last_click_at: null,
+              };
+              const fullLink = buildTrackingLink(
+                link.campaign_code,
+                link.target_path,
+              );
+
+              return (
+                <article
+                  key={link.id || link.campaign_code}
+                  className="rounded-[24px] border border-slate-200 bg-white p-4"
+                >
+                  <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap gap-2">
+                        <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-700 ring-1 ring-emerald-100">
+                          {link.channel || '—'}
+                        </span>
+                        <span className="rounded-full bg-slate-50 px-3 py-1 text-xs font-black text-slate-500 ring-1 ring-slate-200">
+                          {link.source_name || '—'}
+                        </span>
+                      </div>
+                      <h3 className="mt-2 text-lg font-black text-slate-950">
+                        {link.title || link.campaign_code}
+                      </h3>
+                      <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+                        <input
+                          className={inputClass}
+                          readOnly
+                          value={fullLink}
+                        />
+                        <button
+                          className={softButtonClass}
+                          onClick={() => onCopy(fullLink)}
+                        >
+                          <Copy size={16} />
+                          Копіювати
+                        </button>
+                      </div>
+                      <p className="mt-2 break-all text-xs font-bold text-slate-400">
+                        campaign: {link.campaign_code}
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-5 xl:min-w-[520px]">
+                      <MiniMetric
+                        label="Кліки"
+                        value={stat.total_clicks || 0}
+                      />
+                      <MiniMetric
+                        label="Унікальні"
+                        value={stat.unique_clicks || 0}
+                      />
+                      <MiniMetric
+                        label="Реєстрації"
+                        value={stat.registrations || 0}
+                      />
+                      <MiniMetric
+                        label="Конверсія"
+                        value={`${stat.conversion_rate || 0}%`}
+                      />
+                      <MiniMetric
+                        label="Сьогодні"
+                        value={stat.today_clicks || 0}
+                      />
+                    </div>
+                  </div>
+                  <div className="mt-3 text-xs font-bold text-slate-400">
+                    Останній перехід:{' '}
+                    {stat.last_click_at
+                      ? formatDateTime(stat.last_click_at)
+                      : '—'}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function ReportsTab({
+  reports,
+  isLoading,
+  onUpdateStatus,
+  onDeleteReport,
+  onViewTarget,
+}) {
+  return (
+    <section className={`${glassCardClass} overflow-hidden`}>
+      <TableHeader
+        Icon={AlertCircle}
+        title="Скарги"
+        subtitle="Модерація скарг на вакансії, резюме та користувачів"
+      />
+
+      {isLoading ? (
+        <LoadingBlock text="Завантаження скарг..." />
+      ) : reports.length === 0 ? (
+        <EmptyBlock
+          Icon={AlertCircle}
+          title="Скарг немає"
+          text="Все чисто, можна видихнути."
+        />
+      ) : (
+        <div className="grid gap-3 p-3">
+          {reports.map((report) => (
+            <article
+              key={report.id}
+              className="rounded-[24px] border border-slate-200 bg-white p-4 shadow-sm"
+            >
+              <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusBadge
+                      status={report.status || 'pending'}
+                      map={reportStatuses}
+                    />
+                    <span className="text-xs font-bold text-slate-400">
+                      {formatDateTime(report.created_at)}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-2 text-lg font-black tracking-[-0.03em] text-slate-950">
+                    {report.reason || 'Скарга'}
+                  </h3>
+
+                  {report.description && (
+                    <p className="mt-2 line-clamp-3 text-sm font-semibold leading-6 text-slate-500">
+                      {report.description}
+                    </p>
+                  )}
+
+                  <div className="mt-2 text-xs font-bold text-slate-400">
+                    Target: {report.target_type || '—'} /{' '}
+                    {report.target_id || '—'}
+                  </div>
+                </div>
+
+                <div className="grid gap-2 sm:flex lg:justify-end">
+                  <button
+                    className={softButtonClass}
+                    onClick={() => onViewTarget(report)}
+                  >
+                    <Eye size={16} />
+                    Відкрити
+                  </button>
+                  <button
+                    className={primaryButtonClass}
+                    onClick={() => onUpdateStatus(report.id, 'resolved')}
+                  >
+                    <CheckCircle size={16} />
+                    Вирішено
+                  </button>
+                  <button
+                    className={dangerButtonClass}
+                    onClick={() => onDeleteReport(report.id)}
+                  >
+                    <Trash2 size={16} />
+                    Видалити
+                  </button>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function SettingsTab({ settings, setSettings, onSave }) {
+  return (
+    <section className={`${glassCardClass} p-4 sm:p-5`}>
+      <PanelHeader
+        Icon={Settings}
+        title="Налаштування сайту"
+        subtitle="Основна інформація Robota-CZ"
+      />
+
+      <div className="mt-4 grid gap-4">
+        <div>
+          <label className="mb-2 block text-sm font-black text-slate-700">
+            Назва сайту
+          </label>
+          <input
+            className={inputClass}
+            value={settings.siteName}
+            onChange={(e) =>
+              setSettings({ ...settings, siteName: e.target.value })
+            }
+          />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-2 block text-sm font-black text-slate-700">
+              Email підтримки
+            </label>
+            <input
+              className={inputClass}
+              value={settings.contactEmail}
+              onChange={(e) =>
+                setSettings({ ...settings, contactEmail: e.target.value })
+              }
+            />
+          </div>
+          <div>
+            <label className="mb-2 block text-sm font-black text-slate-700">
+              Телефон
+            </label>
+            <input
+              className={inputClass}
+              value={settings.contactPhone}
+              onChange={(e) =>
+                setSettings({ ...settings, contactPhone: e.target.value })
+              }
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="mb-2 block text-sm font-black text-slate-700">
+            Про сайт
+          </label>
+          <textarea
+            className={textareaClass}
+            value={settings.aboutText}
+            onChange={(e) =>
+              setSettings({ ...settings, aboutText: e.target.value })
+            }
+          />
+        </div>
+
+        <div className="flex justify-end">
+          <button className={primaryButtonClass} onClick={onSave}>
+            <CheckCircle size={16} />
+            Зберегти налаштування
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function StatCard({ Icon, label, value, today, tone = 'emerald' }) {
+  const tones = {
+    emerald: 'bg-emerald-50 text-emerald-600 ring-emerald-100',
+    blue: 'bg-blue-50 text-blue-600 ring-blue-100',
+    violet: 'bg-violet-50 text-violet-600 ring-violet-100',
+    amber: 'bg-amber-50 text-amber-600 ring-amber-100',
+  };
+
+  return (
+    <div
+      className={`${glassCardClass} group p-4 transition hover:-translate-y-1 hover:shadow-[0_24px_70px_rgba(15,23,42,0.10)]`}
+    >
+      <div className="flex items-center gap-4">
+        <div
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ring-1 ${tones[tone]}`}
+        >
+          <Icon size={21} />
+        </div>
+        <div className="min-w-0">
+          <div className="text-xs font-black uppercase tracking-[0.09em] text-slate-400">
+            {label}
+          </div>
+          <div className="mt-1 text-3xl font-black tracking-[-0.06em] text-slate-950">
+            {Number(value || 0).toLocaleString('cs-CZ')}
+          </div>
+          {today !== undefined && (
+            <div className="mt-1 inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-black text-emerald-700">
+              +{today || 0} сьогодні
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PanelHeader({ Icon, title, subtitle, children }) {
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex min-w-0 items-start gap-3">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100">
+          <Icon size={19} />
+        </div>
+        <div className="min-w-0">
+          <h2 className="text-lg font-black tracking-[-0.04em] text-slate-950">
+            {title}
+          </h2>
+          {subtitle && (
+            <p className="mt-1 text-sm font-semibold text-slate-500">
+              {subtitle}
+            </p>
+          )}
+        </div>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function TableHeader({ Icon, title, subtitle, children }) {
+  return (
+    <div className="border-b border-slate-100 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.08),transparent_34%),linear-gradient(180deg,#ffffff,#f8fafc)] p-4 sm:p-5">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,520px)] xl:items-center">
+        <PanelHeader Icon={Icon} title={title} subtitle={subtitle} />
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function SearchBox({ value, onChange, placeholder }) {
+  return (
+    <div className="relative">
+      <Search
+        className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+        size={18}
+      />
+      <input
+        className={`${inputClass} pl-11`}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+      />
+    </div>
+  );
+}
+
+function UserCell({ user }) {
+  const initials = getInitials(user.name || user.email || 'U');
+
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-sm font-black text-white">
+        {user.avatar_url ? (
+          <img
+            src={user.avatar_url}
+            alt={user.name || 'User'}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          initials
+        )}
+      </div>
+      <div className="min-w-0">
+        <div className="truncate text-sm font-black text-slate-900">
+          {user.name || 'Користувач'}
+        </div>
+        <div className="truncate text-xs font-semibold text-slate-400">
+          {user.email || user.id}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RoleBadge({ admin, role }) {
+  if (admin) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-700">
+        <Shield size={13} />
+        Адмін
+      </span>
+    );
+  }
+
+  return (
+    <span className="inline-flex rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-black text-slate-600">
+      {role === 'employer' ? 'Роботодавець' : 'Користувач'}
+    </span>
+  );
+}
+
+function TypeBadge({ type }) {
+  return (
+    <span
+      className={`inline-flex rounded-full px-3 py-1 text-xs font-black ring-1 ${
+        type === 'job'
+          ? 'bg-blue-50 text-blue-700 ring-blue-100'
+          : 'bg-amber-50 text-amber-700 ring-amber-100'
+      }`}
+    >
+      {type === 'job' ? 'Вакансія' : 'Резюме'}
+    </span>
+  );
+}
+
+function StatusBadge({ status, map }) {
+  const normalized = status || 'pending';
+  const tones = {
+    open: 'bg-red-50 text-red-600 ring-red-100',
+    in_progress: 'bg-amber-50 text-amber-700 ring-amber-100',
+    resolved: 'bg-emerald-50 text-emerald-700 ring-emerald-100',
+    closed: 'bg-slate-50 text-slate-500 ring-slate-200',
+    new: 'bg-red-50 text-red-600 ring-red-100',
+    pending: 'bg-red-50 text-red-600 ring-red-100',
+    reviewed: 'bg-blue-50 text-blue-700 ring-blue-100',
+    rejected: 'bg-slate-50 text-slate-500 ring-slate-200',
+  };
+
+  return (
+    <span
+      className={`inline-flex rounded-full px-3 py-1 text-xs font-black ring-1 ${tones[normalized] || tones.pending}`}
+    >
+      {map[normalized] || normalized}
+    </span>
+  );
+}
+
+function IconButton({ Icon, title, tone = 'slate', onClick }) {
+  const tones = {
+    slate: 'bg-slate-50 text-slate-600 hover:bg-slate-100 ring-slate-200',
+    emerald:
+      'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 ring-emerald-100',
+    amber: 'bg-amber-50 text-amber-700 hover:bg-amber-100 ring-amber-100',
+    red: 'bg-red-50 text-red-600 hover:bg-red-100 ring-red-100',
+  };
+
+  return (
+    <button
+      type="button"
+      title={title}
+      className={`flex h-10 w-10 items-center justify-center rounded-2xl ring-1 transition hover:-translate-y-0.5 ${tones[tone]}`}
+      onClick={onClick}
+    >
+      <Icon size={16} />
+    </button>
+  );
+}
+
+function QuickAction({ Icon, title, text, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group rounded-[24px] border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:-translate-y-1 hover:border-emerald-200 hover:shadow-[0_18px_45px_rgba(15,23,42,0.08)]"
+    >
+      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100 transition group-hover:scale-105">
+        <Icon size={19} />
+      </div>
+      <div className="mt-3 text-sm font-black text-slate-900">{title}</div>
+      <div className="mt-1 text-xs font-semibold text-slate-500">{text}</div>
+    </button>
+  );
+}
+
+function LegendRow({ color, label, value, percent }) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 px-3 py-2">
+      <div className="flex items-center gap-2">
+        <span className={`h-3 w-3 rounded-full ${color}`} />
+        <span className="text-sm font-black text-slate-700">{label}</span>
+      </div>
+      <div className="text-sm font-black text-slate-950">
+        {value}
+        {percent !== undefined && (
+          <span className="ml-1 text-xs text-slate-400">({percent}%)</span>
         )}
       </div>
     </div>
   );
+}
+
+function MiniMetric({ label, value }) {
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2">
+      <div className="text-lg font-black text-slate-950">{value}</div>
+      <div className="text-[11px] font-bold text-slate-400">{label}</div>
+    </div>
+  );
+}
+
+function InfoLine({ Icon, text }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <Icon size={15} className="shrink-0 text-emerald-600" />
+      <span className="truncate">{text}</span>
+    </div>
+  );
+}
+
+function MobileCard({ children }) {
+  return (
+    <article className="rounded-[24px] border border-slate-200 bg-white p-4 shadow-sm">
+      {children}
+    </article>
+  );
+}
+
+function LoadingBlock({ text, compact = false }) {
+  return (
+    <div
+      className={`flex flex-col items-center justify-center gap-3 ${compact ? 'py-10' : 'py-16'}`}
+    >
+      <div className="h-9 w-9 animate-spin rounded-full border-2 border-slate-200 border-t-emerald-500" />
+      <p className="text-sm font-black text-slate-500">{text}</p>
+    </div>
+  );
+}
+
+function EmptyBlock({ Icon, title, text }) {
+  return (
+    <div className="px-4 py-14 text-center">
+      <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[28px] border border-slate-200 bg-slate-50 text-slate-300">
+        <Icon size={38} />
+      </div>
+      <h3 className="mt-5 text-xl font-black tracking-[-0.04em] text-slate-950">
+        {title}
+      </h3>
+      <p className="mx-auto mt-2 max-w-md text-sm font-semibold leading-6 text-slate-500">
+        {text}
+      </p>
+    </div>
+  );
+}
+
+function EmptyInline({ Icon, text }) {
+  return (
+    <div className="rounded-[24px] border border-dashed border-slate-200 bg-slate-50/70 px-4 py-8 text-center">
+      <Icon className="mx-auto text-slate-300" size={30} />
+      <p className="mt-2 text-sm font-bold text-slate-400">{text}</p>
+    </div>
+  );
+}
+
+function UserModal({ user, onClose, onUpdateRole, onDelete, onViewProfile }) {
+  return (
+    <div
+      className="fixed inset-0 z-[4000] flex items-center justify-center bg-slate-950/55 p-3 backdrop-blur-md max-[640px]:items-end"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-lg overflow-hidden rounded-[30px] border border-white/80 bg-white shadow-[0_30px_90px_rgba(15,23,42,0.28)] max-[640px]:rounded-b-none"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="border-b border-slate-100 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.10),transparent_36%),linear-gradient(180deg,#ffffff,#f8fafc)] p-5">
+          <div className="flex items-start justify-between gap-3">
+            <UserCell user={user} />
+            <button
+              type="button"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:rotate-90 hover:text-slate-900"
+              onClick={onClose}
+            >
+              <X size={20} />
+            </button>
+          </div>
+        </div>
+
+        <div className="grid gap-3 p-5">
+          <DetailRow Icon={Mail} label="Email" value={user.email || '—'} />
+          <DetailRow Icon={Phone} label="Телефон" value={user.phone || '—'} />
+          <DetailRow Icon={MapPin} label="Місто" value={user.location || '—'} />
+          <DetailRow
+            Icon={Calendar}
+            label="Реєстрація"
+            value={user.formattedDate || '—'}
+          />
+          <DetailRow Icon={Info} label="ID" value={user.id} mono />
+        </div>
+
+        <div className="grid gap-2 border-t border-slate-100 p-5 sm:grid-cols-2">
+          <button
+            className={softButtonClass}
+            onClick={() => onViewProfile(user.id)}
+          >
+            <User size={16} />
+            Профіль
+          </button>
+          <button
+            className={softButtonClass}
+            onClick={() =>
+              onUpdateRole(user.id, user.is_admin ? 'user' : 'admin')
+            }
+          >
+            <Shield size={16} />
+            {user.is_admin ? 'Зняти адміна' : 'Зробити адміном'}
+          </button>
+          <button
+            className={`${dangerButtonClass} sm:col-span-2`}
+            onClick={() => onDelete(user.id)}
+          >
+            <Trash2 size={16} />
+            Видалити користувача
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DetailRow({ Icon, label, value, mono = false }) {
+  return (
+    <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white text-emerald-600 ring-1 ring-emerald-100">
+        <Icon size={16} />
+      </div>
+      <div className="min-w-0">
+        <div className="text-xs font-black uppercase tracking-[0.1em] text-slate-400">
+          {label}
+        </div>
+        <div
+          className={`mt-1 break-all text-sm font-black text-slate-800 ${mono ? 'font-mono' : ''}`}
+        >
+          {value}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function getInitials(name) {
+  return String(name || '?')
+    .trim()
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
+}
+
+function formatDate(value) {
+  if (!value) return '—';
+  return new Date(value).toLocaleDateString('uk-UA', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function formatDateTime(value) {
+  if (!value) return '—';
+  return new Date(value).toLocaleString('uk-UA', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 export default AdminPanel;

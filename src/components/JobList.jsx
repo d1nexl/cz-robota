@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef } from 'react';
 import {
   LayoutList,
   LayoutGrid,
@@ -7,30 +7,30 @@ import {
   Search,
   Plus,
   ChevronDown,
-} from "lucide-react";
-import JobCard from "./JobCard";
-import { useJobs } from "../components/contexts/JobsContext";
-import { useAuth } from "../components/contexts/AuthContext";
-import "./JobList.css";
-import ScrollToTop from "./ScrollToTop";
+  BellRing,
+  Send,
+  CheckCircle2,
+} from 'lucide-react';
+import JobCard from './JobCard';
+import { useJobs } from '../components/contexts/JobsContext';
+import ScrollToTop from './ScrollToTop';
 
 const TOP_DURATION = 3 * 24 * 60 * 60 * 1000;
 
-function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
-  const { getUserRole } = useAuth();
+function JobList({ filters, searchQuery = '', onAddPostClick }) {
   const { jobs } = useJobs();
 
-  const [sort, setSort] = useState("newest");
+  const [sort, setSort] = useState('newest');
   const [isSortOpen, setIsSortOpen] = useState(false);
   const sortRef = useRef(null);
 
   const [viewMode, setViewMode] = useState(() => {
-    const saved = localStorage.getItem("jobsViewMode");
-    return saved === "grid" ? "grid" : "list";
+    const saved = localStorage.getItem('jobsViewMode');
+    return saved === 'grid' ? 'grid' : 'list';
   });
 
   useEffect(() => {
-    localStorage.setItem("jobsViewMode", viewMode);
+    localStorage.setItem('jobsViewMode', viewMode);
   }, [viewMode]);
 
   useEffect(() => {
@@ -41,54 +41,51 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
     };
 
     const handleEscape = (event) => {
-      if (event.key === "Escape") {
-        setIsSortOpen(false);
-      }
+      if (event.key === 'Escape') setIsSortOpen(false);
     };
 
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleEscape);
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
 
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleEscape);
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
     };
   }, []);
 
-  // Функція для перевірки міста
   const CITY_ID_TO_NORMALIZED = {
-    praha: "Praha",
-    brno: "Brno",
-    plzen: "Plzeň",
-    ostrava: "Ostrava",
-    mlada: "Mladá Boleslav",
-    liberec: "Liberec",
-    olomouc: "Olomouc",
-    ceske: "České Budějovice",
-    hradec: "Hradec Králové",
+    praha: 'Praha',
+    brno: 'Brno',
+    plzen: 'Plzeň',
+    ostrava: 'Ostrava',
+    mlada: 'Mladá Boleslav',
+    liberec: 'Liberec',
+    olomouc: 'Olomouc',
+    ceske: 'České Budějovice',
+    hradec: 'Hradec Králové',
   };
 
   const KNOWN_NORMALIZED_CITIES = Object.values(CITY_ID_TO_NORMALIZED);
 
-  const normalizeFallbackCity = (value = "") =>
+  const normalizeFallbackCity = (value = '') =>
     value
       .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[.,/\\;:_|()[\]{}]+/g, " ")
-      .replace(/[-–—]+/g, " ")
-      .replace(/\bčr\b/g, "cesko")
-      .replace(/\bcz\b/g, "cesko")
-      .replace(/\bceska republika\b/g, "cesko")
-      .replace(/\bchehiya\b/g, "cesko")
-      .replace(/\bchexiya\b/g, "cesko")
-      .replace(/\bokres\b/g, " ")
-      .replace(/\bokoli\b/g, " ")
-      .replace(/\bokolice\b/g, " ")
-      .replace(/\bbilya\b/g, " ")
-      .replace(/\bnear\b/g, " ")
-      .replace(/\bmesto\b/g, " mesto ")
-      .replace(/\s+/g, " ")
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[.,/\\;:_|()[\]{}]+/g, ' ')
+      .replace(/[-–—]+/g, ' ')
+      .replace(/\bčr\b/g, 'cesko')
+      .replace(/\bcz\b/g, 'cesko')
+      .replace(/\bceska republika\b/g, 'cesko')
+      .replace(/\bchehiya\b/g, 'cesko')
+      .replace(/\bchexiya\b/g, 'cesko')
+      .replace(/\bokres\b/g, ' ')
+      .replace(/\bokoli\b/g, ' ')
+      .replace(/\bokolice\b/g, ' ')
+      .replace(/\bbilya\b/g, ' ')
+      .replace(/\bnear\b/g, ' ')
+      .replace(/\bmesto\b/g, ' mesto ')
+      .replace(/\s+/g, ' ')
       .trim();
 
   const fallbackNormalizeToCanonical = (city) => {
@@ -96,60 +93,60 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
     if (!normalized) return null;
 
     if (
-      normalized.includes("praha") ||
-      normalized.includes("prague") ||
-      normalized.includes("praga") ||
-      normalized.includes("прага")
+      normalized.includes('praha') ||
+      normalized.includes('prague') ||
+      normalized.includes('praga') ||
+      normalized.includes('прага')
     ) {
-      return "Praha";
+      return 'Praha';
     }
 
-    if (normalized.includes("brno") || normalized.includes("брно")) {
-      return "Brno";
+    if (normalized.includes('brno') || normalized.includes('брно')) {
+      return 'Brno';
     }
 
     if (
-      normalized.includes("plzen") ||
-      normalized.includes("pilsen") ||
-      normalized.includes("plzen mesto") ||
-      normalized.includes("пльзень") ||
-      normalized.includes("плзень")
+      normalized.includes('plzen') ||
+      normalized.includes('pilsen') ||
+      normalized.includes('plzen mesto') ||
+      normalized.includes('пльзень') ||
+      normalized.includes('плзень')
     ) {
-      return "Plzeň";
+      return 'Plzeň';
     }
 
-    if (normalized.includes("ostrava") || normalized.includes("острава")) {
-      return "Ostrava";
+    if (normalized.includes('ostrava') || normalized.includes('острава')) {
+      return 'Ostrava';
     }
 
     if (
-      normalized.includes("mlada boleslav") ||
-      normalized.includes("млада болеслав")
+      normalized.includes('mlada boleslav') ||
+      normalized.includes('млада болеслав')
     ) {
-      return "Mladá Boleslav";
+      return 'Mladá Boleslav';
     }
 
-    if (normalized.includes("liberec") || normalized.includes("ліберець")) {
-      return "Liberec";
+    if (normalized.includes('liberec') || normalized.includes('ліберець')) {
+      return 'Liberec';
     }
 
-    if (normalized.includes("olomouc") || normalized.includes("оломоуц")) {
-      return "Olomouc";
+    if (normalized.includes('olomouc') || normalized.includes('оломоуц')) {
+      return 'Olomouc';
     }
 
     if (
-      normalized.includes("ceske budejovice") ||
-      normalized.includes("budejovice") ||
-      normalized.includes("будейовіце")
+      normalized.includes('ceske budejovice') ||
+      normalized.includes('budejovice') ||
+      normalized.includes('будейовіце')
     ) {
-      return "České Budějovice";
+      return 'České Budějovice';
     }
 
     if (
-      normalized.includes("hradec kralove") ||
-      normalized.includes("градец")
+      normalized.includes('hradec kralove') ||
+      normalized.includes('градец')
     ) {
-      return "Hradec Králové";
+      return 'Hradec Králové';
     }
 
     return normalized || null;
@@ -159,13 +156,13 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
     if (!selectedCities || selectedCities.length === 0) return true;
 
     const normalizedJobCity = fallbackNormalizeToCanonical(
-      job?.normalized_city || job?.city || "",
+      job?.normalized_city || job?.city || '',
     );
 
     if (!normalizedJobCity) return false;
 
     return selectedCities.some((cityId) => {
-      if (cityId === "other") {
+      if (cityId === 'other') {
         return !KNOWN_NORMALIZED_CITIES.includes(normalizedJobCity);
       }
 
@@ -174,7 +171,7 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
   };
 
   const isSearchMatch = (job, searchQueryValue) => {
-    if (!searchQueryValue || searchQueryValue.trim() === "") return true;
+    if (!searchQueryValue || searchQueryValue.trim() === '') return true;
 
     const query = searchQueryValue.toLowerCase().trim();
 
@@ -186,10 +183,12 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
       false;
 
     let tagsMatch = false;
+
     if (job.tags && Array.isArray(job.tags)) {
       tagsMatch = job.tags.some((tag) => {
         if (!tag) return false;
-        const tagLabel = typeof tag === "object" ? tag.label : tag;
+
+        const tagLabel = typeof tag === 'object' ? tag.label : tag;
         return tagLabel?.toLowerCase().includes(query) || false;
       });
     }
@@ -218,16 +217,17 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
         if (!job.tags || !Array.isArray(job.tags)) return false;
 
         const languageMap = {
-          bez: ["Без чеської", "bez"],
-          bazova: ["Базова чеська", "bazova"],
-          vilna: ["Вільна чеська", "vilna"],
+          bez: ['Без чеської', 'bez'],
+          bazova: ['Базова чеська', 'bazova'],
+          vilna: ['Вільна чеська', 'vilna'],
         };
 
         return filters.languages.some((langId) => {
           const possibleValues = languageMap[langId] || [langId];
 
           return job.tags.some((tag) => {
-            const tagLabel = typeof tag === "object" ? tag.label : tag;
+            const tagLabel = typeof tag === 'object' ? tag.label : tag;
+
             return (
               tagLabel &&
               possibleValues.some((val) =>
@@ -244,14 +244,14 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
         if (!job.tags || !Array.isArray(job.tags)) return false;
 
         const contractMap = {
-          hpp: ["HPP", "HPP (повна офіційна)", "HPP (повна, офіційна)"],
+          hpp: ['HPP', 'HPP (повна офіційна)', 'HPP (повна, офіційна)'],
           dpc: [
-            "DPČ",
-            "DPČ (основна робота через агентуру)",
-            "DPC",
-            "DPC (основна робота через агентуру)",
+            'DPČ',
+            'DPČ (основна робота через агентуру)',
+            'DPC',
+            'DPC (основна робота через агентуру)',
           ],
-          dpp: ["DPP", "DPP (підробіток)"],
+          dpp: ['DPP', 'DPP (підробіток)'],
         };
 
         return filters.contracts.some((contractId) => {
@@ -260,7 +260,8 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
           ];
 
           const hasInTags = job.tags.some((tag) => {
-            const tagLabel = typeof tag === "object" ? tag.label : tag;
+            const tagLabel = typeof tag === 'object' ? tag.label : tag;
+
             return (
               tagLabel &&
               possibleValues.some((val) =>
@@ -283,8 +284,8 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
     if (filters.workType && filters.workType.length > 0) {
       result = result.filter((job) => {
         const workTypeMap = {
-          direct: ["Прямий роботодавець", "direct", "Direct"],
-          agency: ["Через агентство", "agency", "Agency"],
+          direct: ['Прямий роботодавець', 'direct', 'Direct'],
+          agency: ['Через агентство', 'agency', 'Agency'],
         };
 
         return filters.workType.some((workTypeId) => {
@@ -293,7 +294,8 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
           const hasInTags =
             job.tags &&
             job.tags.some((tag) => {
-              const tagLabel = typeof tag === "object" ? tag.label : tag;
+              const tagLabel = typeof tag === 'object' ? tag.label : tag;
+
               return (
                 tagLabel &&
                 possibleValues.some((val) =>
@@ -316,12 +318,12 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
     if (filters.employment && filters.employment.length > 0) {
       result = result.filter((job) => {
         return filters.employment.some((employmentId) => {
-          if (employmentId === "full")
-            return job.schedule === "Повна зайнятість";
-          if (employmentId === "part")
-            return job.schedule === "Часткова зайнятість";
-          if (employmentId === "shift")
-            return job.schedule === "Змінний графік";
+          if (employmentId === 'full')
+            return job.schedule === 'Повна зайнятість';
+          if (employmentId === 'part')
+            return job.schedule === 'Часткова зайнятість';
+          if (employmentId === 'shift')
+            return job.schedule === 'Змінний графік';
           return false;
         });
       });
@@ -330,9 +332,9 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
     if (filters.experience && filters.experience.length > 0) {
       result = result.filter((job) => {
         return filters.experience.some((expId) => {
-          if (expId === "no") return job.experience === "no";
-          if (expId === "junior") return job.experience === "junior";
-          if (expId === "senior") return job.experience === "senior";
+          if (expId === 'no') return job.experience === 'no';
+          if (expId === 'junior') return job.experience === 'junior';
+          if (expId === 'senior') return job.experience === 'senior';
           return false;
         });
       });
@@ -341,9 +343,9 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
     if (filters.housing && filters.housing.length > 0) {
       result = result.filter((job) => {
         return filters.housing.some((housingId) => {
-          if (housingId === "provide") return job.housing === "provide";
-          if (housingId === "help") return job.housing === "help";
-          if (housingId === "not") return job.housing === "not";
+          if (housingId === 'provide') return job.housing === 'provide';
+          if (housingId === 'help') return job.housing === 'help';
+          if (housingId === 'not') return job.housing === 'not';
           return false;
         });
       });
@@ -352,8 +354,8 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
     if (filters.insurance && filters.insurance.length > 0) {
       result = result.filter((job) => {
         return filters.insurance.some((insuranceId) => {
-          if (insuranceId === "yes") return job.medical_insurance === true;
-          if (insuranceId === "no") return job.medical_insurance === false;
+          if (insuranceId === 'yes') return job.medical_insurance === true;
+          if (insuranceId === 'no') return job.medical_insurance === false;
           return false;
         });
       });
@@ -362,8 +364,8 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
     if (filters.advances && filters.advances.length > 0) {
       result = result.filter((job) => {
         return filters.advances.some((advancesId) => {
-          if (advancesId === "yes") return job.advances === true;
-          if (advancesId === "no") return job.advances === false;
+          if (advancesId === 'yes') return job.advances === true;
+          if (advancesId === 'no') return job.advances === false;
           return false;
         });
       });
@@ -409,28 +411,21 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
       const aTop = aTopValid ? 1 : 0;
       const bTop = bTopValid ? 1 : 0;
 
-      // 🔝 TOP вище
-      if (aTop !== bTop) {
-        return bTop - aTop;
-      }
+      if (aTop !== bTop) return bTop - aTop;
 
-      // 🔝 серед TOP — новіші вище
       if (aTop === 1 && bTop === 1) {
         const aTopAt = a?.top_at ? new Date(a.top_at).getTime() : 0;
         const bTopAt = b?.top_at ? new Date(b.top_at).getTime() : 0;
 
-        if (aTopAt !== bTopAt) {
-          return bTopAt - aTopAt;
-        }
+        if (aTopAt !== bTopAt) return bTopAt - aTopAt;
       }
 
-      // 💰 сортування по зарплаті
-      if (sort === "salary") {
-        const getNumber = (str) => parseInt(str?.replace(/[^0-9]/g, "")) || 0;
+      if (sort === 'salary') {
+        const getNumber = (str) =>
+          parseInt(str?.replace(/[^0-9]/g, ''), 10) || 0;
         return getNumber(b?.salary) - getNumber(a?.salary);
       }
 
-      // 🆕 стандарт — новіші
       const aCreated = a?.created_at ? new Date(a.created_at).getTime() : 0;
       const bCreated = b?.created_at ? new Date(b.created_at).getTime() : 0;
 
@@ -442,14 +437,14 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
 
   const sortOptions = [
     {
-      value: "newest",
-      label: "Новіші спочатку",
-      icon: <TrendingUp size={14} />,
+      value: 'newest',
+      label: 'Новіші спочатку',
+      icon: <TrendingUp size={15} />,
     },
     {
-      value: "salary",
-      label: "За зарплатою",
-      icon: <DollarSign size={14} />,
+      value: 'salary',
+      label: 'За зарплатою',
+      icon: <DollarSign size={15} />,
     },
   ];
 
@@ -462,94 +457,146 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
   };
 
   return (
-    <div className="job-list">
-      <div className="telegram-bot-block">
-        <div className="tg-block-content">
-          <div className="tg-block-text">
-            <strong>🚀 Не пропускай нові вакансії</strong>
-            <p>
-              Отримуй вакансії прямо в Telegram по своїх фільтрах (місто,
-              зарплата, житло, для пар і т.д.)
-            </p>
+    <div className="mx-auto w-full max-w-full min-w-0 flex-1 overflow-hidden px-2 sm:px-0">
+      <section className="mb-3 overflow-hidden rounded-[22px] border border-sky-200/70 bg-[radial-gradient(circle_at_top_right,rgba(56,189,248,0.18),transparent_34%),linear-gradient(135deg,rgba(239,246,255,0.96),rgba(248,250,252,0.98))] p-4 shadow-[0_16px_42px_rgba(14,165,233,0.10)] max-[380px]:rounded-[20px] max-[380px]:p-3 sm:mb-4 sm:rounded-[28px] sm:p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 gap-4 max-[380px]:gap-2">
+            <div className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-sky-600 text-white shadow-[0_14px_28px_rgba(14,165,233,0.24)] sm:flex">
+              <BellRing size={24} />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <div className="mb-2 inline-flex max-w-full items-center gap-2 rounded-full border border-sky-200 bg-white/70 px-3 py-1 text-[11px] font-black uppercase tracking-[0.14em] text-sky-700 max-[380px]:text-[10px]">
+                Telegram бот
+              </div>
+
+              <h2 className="max-w-full break-words text-[19px] font-black leading-tight tracking-[-0.03em] text-slate-950 max-[380px]:text-[17px] sm:text-2xl">
+                Не пропускай нові вакансії
+              </h2>
+
+              <p className="mt-2 max-w-full break-words text-[13px] leading-6 text-slate-600 max-[380px]:text-[12px] max-[380px]:leading-5 sm:text-sm">
+                Отримуй вакансії прямо в Telegram по своїх фільтрах: місто,
+                зарплата, житло, для пар і т.д.
+              </p>
+
+              <div className="mt-3 hidden flex-wrap gap-2 sm:flex">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-100 bg-white/75 px-3 py-1 text-xs font-bold text-sky-700">
+                  <CheckCircle2 size={14} />
+                  по місту
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-100 bg-white/75 px-3 py-1 text-xs font-bold text-sky-700">
+                  <CheckCircle2 size={14} />
+                  по зарплаті
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-100 bg-white/75 px-3 py-1 text-xs font-bold text-sky-700">
+                  <CheckCircle2 size={14} />з житлом
+                </span>
+              </div>
+            </div>
           </div>
 
           <a
             href="https://t.me/robotacz1_bot"
             target="_blank"
             rel="noopener noreferrer"
-            className="tg-block-btn"
+            className="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-400 to-sky-600 px-4 text-sm font-black text-white shadow-[0_14px_30px_rgba(14,165,233,0.28)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_38px_rgba(14,165,233,0.34)] max-[380px]:min-h-11 max-[380px]:text-[13px] sm:w-auto sm:px-5 lg:min-w-[230px] lg:rounded-full"
           >
-            <span className="tg-btn-icon">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <path d="M9.04 15.46l-.38 5.35c.54 0 .77-.23 1.05-.5l2.52-2.4 5.23 3.82c.96.53 1.64.25 1.9-.89l3.44-16.13c.32-1.5-.54-2.08-1.48-1.73L1.4 9.6c-1.46.57-1.44 1.39-.25 1.76l4.93 1.54L17.3 6.1c.53-.33 1.01-.15.61.18" />
-              </svg>
-            </span>
-
-            <span>Увімкнути вакансії в Telegram</span>
+            <Send size={18} fill="currentColor" className="shrink-0" />
+            <span className="min-w-0 truncate">Увімкнути в Telegram</span>
           </a>
         </div>
-      </div>
-      <div className="job-list-header">
-        <div className="job-list-count">
-          <LayoutList size={14} />
-          Знайдено <strong>{displayedJobs.length}</strong> вакансій
+      </section>
+
+      <div className="relative z-20 mb-3 flex items-center justify-between gap-2 rounded-[22px] border border-slate-200/80 bg-white/80 p-2.5 shadow-[0_14px_34px_rgba(15,23,42,0.06)] backdrop-blur-2xl max-[380px]:rounded-[20px] max-[380px]:p-2 sm:mb-4 sm:rounded-[26px] sm:p-4">
+        <div className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 py-2 text-[11px] font-bold text-slate-600 max-[380px]:gap-1 max-[380px]:px-2 sm:gap-2 sm:px-4 sm:text-sm">
+          <LayoutList
+            size={16}
+            className="shrink-0 text-emerald-600 max-[380px]:h-4 max-[380px]:w-4"
+          />
+          <span className="hidden xs:inline">Знайдено</span>
+          <span className="max-[380px]:hidden">Знайдено</span>
+          <strong className="text-sm font-black text-emerald-600 sm:text-base">
+            {displayedJobs.length}
+          </strong>
+          <span className="max-[360px]:hidden">вакансій</span>
         </div>
 
-        <div className="job-list-controls">
-          <div className="view-toggle" aria-label="Вигляд списку вакансій">
+        <div className="ml-auto flex shrink-0 items-center gap-2 max-[380px]:gap-1.5">
+          <div className="hidden rounded-full border border-slate-200 bg-slate-50/80 p-1 shadow-inner sm:flex">
             <button
               type="button"
-              className={`view-toggle-btn ${viewMode === "list" ? "active" : ""}`}
-              onClick={() => setViewMode("list")}
+              className={[
+                'flex h-10 w-10 items-center justify-center rounded-full transition',
+                viewMode === 'list'
+                  ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-[0_10px_22px_rgba(16,185,129,0.25)]'
+                  : 'text-slate-500 hover:bg-white hover:text-emerald-600',
+              ].join(' ')}
+              onClick={() => setViewMode('list')}
               title="Список"
             >
-              <LayoutList size={16} />
+              <LayoutList size={17} />
             </button>
 
             <button
               type="button"
-              className={`view-toggle-btn ${viewMode === "grid" ? "active" : ""}`}
-              onClick={() => setViewMode("grid")}
+              className={[
+                'flex h-10 w-10 items-center justify-center rounded-full transition',
+                viewMode === 'grid'
+                  ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-[0_10px_22px_rgba(16,185,129,0.25)]'
+                  : 'text-slate-500 hover:bg-white hover:text-emerald-600',
+              ].join(' ')}
+              onClick={() => setViewMode('grid')}
               title="Плитка"
             >
-              <LayoutGrid size={16} />
+              <LayoutGrid size={17} />
             </button>
           </div>
 
-          <div
-            className={`sort-wrapper ${isSortOpen ? "open" : ""}`}
-            ref={sortRef}
-          >
+          <div className="relative shrink-0" ref={sortRef}>
             <button
               type="button"
-              className="sort-trigger"
+              className={[
+                'inline-flex h-10 w-10 items-center justify-center gap-1 rounded-full border bg-white px-0 text-sm font-bold shadow-sm transition sm:h-11 sm:w-auto sm:min-w-[188px] sm:justify-between sm:gap-2 sm:px-4',
+                isSortOpen
+                  ? 'border-emerald-300 text-emerald-700 shadow-[0_12px_28px_rgba(16,185,129,0.14)]'
+                  : 'border-slate-200 text-slate-700 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700',
+              ].join(' ')}
               onClick={() => setIsSortOpen((prev) => !prev)}
               aria-expanded={isSortOpen}
               aria-haspopup="menu"
             >
-              <div className="sort-icon">{currentSort.icon}</div>
-              <span className="sort-text">{currentSort.label}</span>
-              <ChevronDown size={14} className="sort-arrow" />
+              <span className="flex items-center text-slate-500">
+                {currentSort.icon}
+              </span>
+              <span className="hidden sm:inline">{currentSort.label}</span>
+              <ChevronDown
+                size={14}
+                className={`hidden transition sm:block ${
+                  isSortOpen ? 'rotate-180' : ''
+                }`}
+              />
             </button>
 
             {isSortOpen && (
-              <div className="sort-dropdown" role="menu">
+              <div
+                className="absolute right-0 top-[calc(100%+10px)] z-[9999] w-[205px] max-w-[calc(100vw-32px)] rounded-3xl border border-slate-200 bg-white/95 p-2 shadow-[0_24px_60px_rgba(15,23,42,0.18)] backdrop-blur-2xl max-[380px]:right-[-4px] max-[380px]:w-[190px] max-[380px]:rounded-2xl"
+                role="menu"
+              >
                 {sortOptions.map((option) => (
                   <button
                     key={option.value}
                     type="button"
-                    className={`sort-option ${sort === option.value ? "active" : ""}`}
+                    className={[
+                      'flex min-h-11 w-full items-center gap-3 rounded-2xl px-3 text-left text-sm font-bold transition max-[380px]:text-[13px]',
+                      sort === option.value
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : 'text-slate-700 hover:bg-slate-50',
+                    ].join(' ')}
                     onClick={() => handleSortSelect(option.value)}
                     role="menuitem"
                   >
-                    <span className="sort-option-icon">{option.icon}</span>
-                    <span className="sort-option-label">{option.label}</span>
+                    <span className="shrink-0">{option.icon}</span>
+                    <span className="truncate">{option.label}</span>
                   </button>
                 ))}
               </div>
@@ -558,32 +605,45 @@ function JobList({ listingType, filters, searchQuery = "", onAddPostClick }) {
         </div>
       </div>
 
-      <div className="list-add-cta">
-        <button className="list-add-btn" onClick={onAddPostClick}>
-          <span className="list-add-btn-icon">
+      <div className="mb-3 sm:mb-4">
+        <button
+          type="button"
+          onClick={onAddPostClick}
+          className="group flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-white/80 px-3 text-sm font-black text-emerald-700 shadow-[0_12px_28px_rgba(15,23,42,0.05)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50 max-[380px]:min-h-11 max-[380px]:text-[13px]"
+        >
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 transition group-hover:bg-emerald-600 group-hover:text-white">
             <Plus size={16} />
           </span>
-          <span className="list-add-btn-text">Додати оголошення</span>
+          <span className="truncate">Додати оголошення</span>
         </button>
       </div>
 
       {displayedJobs.length === 0 ? (
-        <div className="empty-state">
-          <div className="empty-state-icon">
-            <Search size={48} strokeWidth={1.2} />
+        <div className="rounded-[26px] border border-slate-200 bg-white/80 px-4 py-12 text-center shadow-[0_18px_45px_rgba(15,23,42,0.06)] backdrop-blur-xl sm:rounded-[30px] sm:px-5 sm:py-14">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-3xl bg-slate-50 text-slate-400 ring-1 ring-slate-100 sm:h-16 sm:w-16">
+            <Search size={30} strokeWidth={1.5} />
           </div>
-          <h3>Нічого не знайдено</h3>
-          <p>Спробуйте змінити параметри фільтрації або пошуку</p>
+          <h3 className="text-base font-black text-slate-950 sm:text-lg">
+            Нічого не знайдено
+          </h3>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
+            Спробуйте змінити параметри фільтрації або пошуку.
+          </p>
         </div>
       ) : (
         <div
-          className={`jobs-list ${viewMode === "grid" ? "grid-view" : "list-view"}`}
+          className={
+            viewMode === 'grid'
+              ? 'flex flex-col gap-3 sm:grid sm:grid-cols-2 sm:gap-4'
+              : 'flex flex-col gap-3'
+          }
         >
           {displayedJobs.map((job) => (
             <JobCard key={job.id} job={job} />
           ))}
         </div>
       )}
+
       <ScrollToTop />
     </div>
   );

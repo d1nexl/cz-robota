@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from 'react';
 import {
   BrowserRouter,
   Routes,
@@ -6,54 +6,54 @@ import {
   Navigate,
   useNavigate,
   useLocation,
-} from "react-router-dom";
-import Header from "./components/Header";
-import AdminPanel from "./components/Admin/AdminPanel";
-import Hero from "./components/Hero";
-import Filters from "./components/Filters";
-import JobList from "./components/JobList";
-import JobDetail from "./components/JobDetail";
-import ResumeList from "./components/ResumeList";
-import ResumeDetail from "../src/components/ResumeDetail";
-import SavedJobs from "./components/SavedJobs";
-import LoginModal from "./components/Auth/LoginModal";
-import RegisterModal from "./components/Auth/RegisterModal";
-import FAQ from "./components/FAQ";
-import PostModal from "./components/PostModal";
-import Profile from "./components/Profile";
-import { DebugPanel } from "./components/DebugPanel";
-import MyJobs from "./components/MyJobs";
-import SupportPage from "./components/SupportPage"; // ✅ ДОДАНО
-import EmployerApplications from "../src/components/EmployerApplications";
-import LegalPages from "./components/LegalPages";
-import SettingsModal from "./components/SettingsModal";
-import { supabase } from "./lib/supabase";
-import RoleSelectionModal from "./components/Auth/RoleSelectionModal";
-import { SavedJobsProvider } from "../src/components/contexts/SavedJobsContext";
-import { AuthProvider, useAuth } from "../src/components/contexts/AuthContext";
-import { JobsProvider } from "../src/components/contexts/JobsContext";
-import { ResumesProvider } from "../src/components/contexts/ResumesContext";
-import { ToastProvider, useToast } from "./components/ToastContainer";
-import CampaignTracker from "./components/CampaignTracker";
-import TelegramSubscribePopup from "./components/TelegramSubscribePopup";
-import { HelmetProvider } from "react-helmet-async";
-import SEOText from "./components/SEOText";
-import MyApplications from "./components/MyApplications";
-import MarketInsights from "./components/MarketInsights";
-import "./App.css";
+} from 'react-router-dom';
+import Header from './components/Header';
+import AdminPanel from './components/Admin/AdminPanel';
+import Hero from './components/Hero';
+import Filters from './components/Filters';
+import JobList from './components/JobList';
+import JobDetail from './components/JobDetail';
+import ResumeList from './components/ResumeList';
+import ResumeDetail from '../src/components/ResumeDetail';
+import SavedJobs from './components/SavedJobs';
+import LoginModal from './components/Auth/LoginModal';
+import RegisterModal from './components/Auth/RegisterModal';
+import FAQ from './components/FAQ';
+import PostModal from './components/PostModal';
+import Profile from './components/Profile';
+import { DebugPanel } from './components/DebugPanel';
+import MyJobs from './components/MyJobs';
+import SupportPage from './components/SupportPage'; // ✅ ДОДАНО
+import EmployerApplications from '../src/components/EmployerApplications';
+import LegalPages from './components/LegalPages';
+import SettingsModal from './components/SettingsModal';
+import { supabase } from './lib/supabase';
+import RoleSelectionModal from './components/Auth/RoleSelectionModal';
+import { SavedJobsProvider } from '../src/components/contexts/SavedJobsContext';
+import { AuthProvider, useAuth } from '../src/components/contexts/AuthContext';
+import { JobsProvider } from '../src/components/contexts/JobsContext';
+import { ResumesProvider } from '../src/components/contexts/ResumesContext';
+import { ToastProvider, useToast } from './components/ToastContainer';
+import CampaignTracker from './components/CampaignTracker';
+import TelegramSubscribePopup from './components/TelegramSubscribePopup';
+import { HelmetProvider } from 'react-helmet-async';
+import SEOText from './components/SEOText';
+import MyApplications from './components/MyApplications';
+import MarketInsights from './components/MarketInsights';
+import './App.css';
 
 // Компонент завантаження
 function LoadingScreen() {
   return (
     <div
       style={{
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        alignItems: "center",
-        height: "100vh",
-        background: "#ffffff",
-        position: "fixed",
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        alignItems: 'center',
+        height: '100vh',
+        background: '#ffffff',
+        position: 'fixed',
         top: 0,
         left: 0,
         right: 0,
@@ -63,36 +63,36 @@ function LoadingScreen() {
     >
       <div
         style={{
-          width: "56px",
-          height: "56px",
-          borderRadius: "50%",
+          width: '56px',
+          height: '56px',
+          borderRadius: '50%',
           background:
-            "conic-gradient(from 0deg, #4f46e5, #7c3aed, #c026d3, #4f46e5)",
-          animation: "rotate 1s linear infinite",
-          marginBottom: "24px",
-          position: "relative",
+            'conic-gradient(from 0deg, #4f46e5, #7c3aed, #c026d3, #4f46e5)',
+          animation: 'rotate 1s linear infinite',
+          marginBottom: '24px',
+          position: 'relative',
         }}
       >
         <div
           style={{
-            position: "absolute",
-            top: "4px",
-            left: "4px",
-            right: "4px",
-            bottom: "4px",
-            background: "#fff",
-            borderRadius: "50%",
+            position: 'absolute',
+            top: '4px',
+            left: '4px',
+            right: '4px',
+            bottom: '4px',
+            background: '#fff',
+            borderRadius: '50%',
           }}
         />
       </div>
 
       <div
         style={{
-          color: "#4f46e5",
-          fontSize: "16px",
-          fontWeight: "500",
-          fontFamily: "system-ui, -apple-system, sans-serif",
-          animation: "pulse 1.5s ease-in-out infinite",
+          color: '#4f46e5',
+          fontSize: '16px',
+          fontWeight: '500',
+          fontFamily: 'system-ui, -apple-system, sans-serif',
+          animation: 'pulse 1.5s ease-in-out infinite',
         }}
       >
         Завантаження
@@ -114,11 +114,11 @@ function LoadingScreen() {
 }
 
 function getVisitorId() {
-  let visitorId = localStorage.getItem("visitor_id");
+  let visitorId = localStorage.getItem('visitor_id');
 
   if (!visitorId) {
     visitorId = crypto.randomUUID();
-    localStorage.setItem("visitor_id", visitorId);
+    localStorage.setItem('visitor_id', visitorId);
   }
 
   return visitorId;
@@ -128,7 +128,7 @@ async function trackVisitDirect(pathname) {
   try {
     const visitorId = getVisitorId();
 
-    const { error } = await supabase.from("page_visits").insert({
+    const { error } = await supabase.from('page_visits').insert({
       visitor_id: visitorId,
       path: pathname,
       referrer: document.referrer || null,
@@ -137,10 +137,10 @@ async function trackVisitDirect(pathname) {
     });
 
     if (error) {
-      console.error("Visit tracking error:", error);
+      console.error('Visit tracking error:', error);
     }
   } catch (error) {
-    console.error("Visit tracking failed:", error);
+    console.error('Visit tracking failed:', error);
   }
 }
 
@@ -153,12 +153,12 @@ function AuthCallback() {
     const handleCallback = async () => {
       const { data, error } = await supabase.auth.getSession();
       if (error) {
-        showToast("Помилка входу через Google", "error");
+        showToast('Помилка входу через Google', 'error');
       } else if (data.session) {
-        showToast("Вхід виконано успішно!", "success");
+        showToast('Вхід виконано успішно!', 'success');
         setIsLoginOpen(false);
       }
-      navigate("/");
+      navigate('/');
     };
     handleCallback();
   }, [navigate, showToast, setIsLoginOpen]);
@@ -188,9 +188,10 @@ function AppContent() {
   } = useAuth();
 
   const { showToast } = useToast();
-  const [listingType, setListingType] = useState("vacancy");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [listingType, setListingType] = useState('vacancy');
+  const [searchQuery, setSearchQuery] = useState('');
   const [resetTrigger, setResetTrigger] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [filters, setFilters] = useState({
     cities: [],
     industries: [],
@@ -225,17 +226,17 @@ function AppContent() {
         const targetUserId = currentUser?.id || user?.id;
         try {
           const { data, error } = await supabase
-            .from("profiles")
-            .select("*")
-            .eq("id", targetUserId)
+            .from('profiles')
+            .select('*')
+            .eq('id', targetUserId)
             .single();
 
           if (!error && data) {
-            console.log("🔄 Loaded fresh profile for settings:", data);
+            console.log('🔄 Loaded fresh profile for settings:', data);
             setProfileData(data);
           }
         } catch (err) {
-          console.error("Failed to load profile:", err);
+          console.error('Failed to load profile:', err);
         }
       };
       fetchProfile();
@@ -244,22 +245,22 @@ function AppContent() {
 
   useEffect(() => {
     const checkAdmin = async () => {
-      console.log("🔍 Checking admin for user:", user?.id);
+      console.log('🔍 Checking admin for user:', user?.id);
       if (user?.id) {
         try {
           const { data, error } = await supabase
-            .from("admins")
-            .select("user_id")
-            .eq("user_id", user.id)
+            .from('admins')
+            .select('user_id')
+            .eq('user_id', user.id)
             .single();
-          console.log("🔍 Admin check result:", data, error);
+          console.log('🔍 Admin check result:', data, error);
           setIsAdmin(!!data);
         } catch (err) {
-          console.error("Admin check error:", err);
+          console.error('Admin check error:', err);
           setIsAdmin(false);
         }
       } else {
-        console.log("🔍 No user, setting isAdmin false");
+        console.log('🔍 No user, setting isAdmin false');
         setIsAdmin(false);
       }
     };
@@ -271,13 +272,13 @@ function AppContent() {
       if (!user?.id) return;
 
       try {
-        const lastCampaignCode = localStorage.getItem("last_campaign_code");
+        const lastCampaignCode = localStorage.getItem('last_campaign_code');
         if (!lastCampaignCode) return;
 
         const { data: profile, error: profileError } = await supabase
-          .from("profiles")
-          .select("id, registration_campaign_code")
-          .eq("id", user.id)
+          .from('profiles')
+          .select('id, registration_campaign_code')
+          .eq('id', user.id)
           .single();
 
         if (profileError || !profile) return;
@@ -285,9 +286,9 @@ function AppContent() {
         if (profile.registration_campaign_code) return;
 
         const { data: campaignLink } = await supabase
-          .from("campaign_links")
-          .select("campaign_code, channel, source_name")
-          .eq("campaign_code", lastCampaignCode)
+          .from('campaign_links')
+          .select('campaign_code, channel, source_name')
+          .eq('campaign_code', lastCampaignCode)
           .maybeSingle();
 
         const updatePayload = {
@@ -297,18 +298,18 @@ function AppContent() {
         };
 
         const { error: updateError } = await supabase
-          .from("profiles")
+          .from('profiles')
           .update(updatePayload)
-          .eq("id", user.id);
+          .eq('id', user.id);
 
         if (updateError) {
-          console.error("Campaign attribution update error:", updateError);
+          console.error('Campaign attribution update error:', updateError);
           return;
         }
 
-        console.log("✅ Registration campaign attached:", lastCampaignCode);
+        console.log('✅ Registration campaign attached:', lastCampaignCode);
       } catch (error) {
-        console.error("Campaign attribution error:", error);
+        console.error('Campaign attribution error:', error);
       }
     };
 
@@ -387,19 +388,19 @@ function AppContent() {
 
   // Скрол вверх
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "auto" });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, [location.pathname]);
 
   function handleSearch(query) {
     setSearchQuery(query);
-    navigate("/");
+    navigate('/');
     if (query.trim()) {
-      showToast(`Пошук: "${query}"`, "info", 2000);
+      showToast(`Пошук: "${query}"`, 'info', 2000);
     }
   }
 
   function handleReset() {
-    setSearchQuery("");
+    setSearchQuery('');
     setResetTrigger((prev) => prev + 1);
     setFilters({
       cities: [],
@@ -416,11 +417,21 @@ function AppContent() {
       couples: null,
       remote: null,
     });
-    showToast("Всі фільтри та пошук скинуто", "info", 2000);
+    showToast('Всі фільтри та пошук скинуто', 'info', 2000);
+  }
+
+  function handleHomeRefresh() {
+    navigate('/');
+    setRefreshKey((prev) => prev + 1);
+
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth',
+    });
   }
 
   const handleProfileUpdate = async (updatedData) => {
-    console.log("🔄 handleProfileUpdate called with:", updatedData);
+    console.log('🔄 handleProfileUpdate called with:', updatedData);
 
     // Оновлюємо локальний стан
     setProfileData((prev) => ({ ...prev, ...updatedData }));
@@ -430,19 +441,19 @@ function AppContent() {
     if (targetUserId) {
       try {
         const { data, error } = await supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", targetUserId)
+          .from('profiles')
+          .select('*')
+          .eq('id', targetUserId)
           .single();
 
         if (error) {
-          console.error("Error fetching profile:", error);
+          console.error('Error fetching profile:', error);
         } else if (data) {
-          console.log("✅ Profile refreshed from DB:", data);
+          console.log('✅ Profile refreshed from DB:', data);
           setProfileData(data);
         }
       } catch (err) {
-        console.error("Failed to refresh profile:", err);
+        console.error('Failed to refresh profile:', err);
       }
     }
   };
@@ -457,42 +468,44 @@ function AppContent() {
 
   const handleLogout = () => {
     logout();
-    showToast("Ви вийшли з акаунту", "info", 2000);
-    navigate("/");
+    showToast('Ви вийшли з акаунту', 'info', 2000);
+    navigate('/');
   };
 
   const handlePostSuccess = () => {
-    showToast("Оголошення успішно опубліковано!", "success", 3000);
+    setRefreshKey((prev) => prev + 1);
+    showToast('Оголошення успішно опубліковано!', 'success', 3000);
+    navigate('/');
   };
 
   const handleNavigate = (page, link, userId = null) => {
-    if (page === "profile") {
+    if (page === 'profile') {
       navigate(userId ? `/profile/${userId}` : `/profile/${user?.id}`);
-    } else if (page === "saved") {
-      navigate("/saved");
-    } else if (page === "faq") {
-      navigate("/faq");
-    } else if (page === "home") {
-      navigate("/");
-    } else if (page === "admin") {
-      navigate("/admin");
-    } else if (page === "terms") {
-      navigate("/terms");
-    } else if (page === "privacy") {
-      navigate("/privacy");
-    } else if (page === "cookies") {
-      navigate("/cookies");
-    } else if (page === "rules") {
-      navigate("/rules");
-    } else if (page === "support") {
-      navigate("/support");
-    } else if (page === "insights") {
+    } else if (page === 'saved') {
+      navigate('/saved');
+    } else if (page === 'faq') {
+      navigate('/faq');
+    } else if (page === 'home') {
+      handleHomeRefresh();
+    } else if (page === 'admin') {
+      navigate('/admin');
+    } else if (page === 'terms') {
+      navigate('/terms');
+    } else if (page === 'privacy') {
+      navigate('/privacy');
+    } else if (page === 'cookies') {
+      navigate('/cookies');
+    } else if (page === 'rules') {
+      navigate('/rules');
+    } else if (page === 'support') {
+      navigate('/support');
+    } else if (page === 'insights') {
       // ✅ ДОДАТИ ЦЕЙ РЯДОК
-      navigate("/insights");
+      navigate('/insights');
     }
   };
 
-  const isHomePage = location.pathname === "/";
+  const isHomePage = location.pathname === '/';
 
   return (
     <div className="app">
@@ -500,7 +513,7 @@ function AppContent() {
 
       <Header
         onNavigate={handleNavigate}
-        currentPage={isHomePage ? "home" : location.pathname.slice(1)}
+        currentPage={isHomePage ? 'home' : location.pathname.slice(1)}
         user={user}
         onLoginClick={() => setIsLoginOpen(true)}
         onRegisterClick={() => setIsRegisterOpen(true)}
@@ -531,10 +544,11 @@ function AppContent() {
                   resetTrigger={resetTrigger}
                   currentFilters={filters}
                 />
-                {listingType === "vacancy" ? (
+                {listingType === 'vacancy' ? (
                   <JobList
                     filters={filters}
                     searchQuery={searchQuery}
+                    refreshKey={refreshKey}
                     onAddPostClick={() => setIsPostModalOpen(true)}
                     onLoginClick={() => setIsLoginOpen(true)}
                   />
@@ -542,6 +556,7 @@ function AppContent() {
                   <ResumeList
                     filters={filters}
                     searchQuery={searchQuery}
+                    refreshKey={refreshKey}
                     onLoginClick={() => setIsLoginOpen(true)}
                     onAddPostClick={() => setIsPostModalOpen(true)}
                   />
@@ -650,7 +665,7 @@ function AppContent() {
         isOpen={isRoleModalOpen}
         onClose={() => setIsRoleModalOpen(false)}
         onRoleSelected={() => {
-          setListingType("vacancy");
+          setListingType('vacancy');
         }}
       />
       <SettingsModal
@@ -667,11 +682,11 @@ function AppGate() {
   const { isLoading } = useAuth();
 
   useEffect(() => {
-    console.log("🔄 AppGate - isLoading:", isLoading);
+    console.log('🔄 AppGate - isLoading:', isLoading);
   }, [isLoading]);
 
   if (isLoading) {
-    console.log("⏳ Showing loading screen...");
+    console.log('⏳ Showing loading screen...');
     return <LoadingScreen />;
   }
 

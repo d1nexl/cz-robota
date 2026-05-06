@@ -1,68 +1,99 @@
-import { useEffect, useState } from 'react'
-import { X, CheckCircle, AlertCircle, Info, Heart, Mail, Sparkles, AlertTriangle } from 'lucide-react'
-import './Toast.css'
+import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  Heart,
+  Info,
+  Mail,
+  X,
+} from 'lucide-react';
 
-function Toast({ message, type = 'success', duration = 3000, onClose }) {
-  const [isVisible, setIsVisible] = useState(true)
-  const [isExiting, setIsExiting] = useState(false)
+const toastConfig = {
+  success: {
+    Icon: CheckCircle2,
+    iconClass: 'text-emerald-600 bg-emerald-100',
+    ringClass: 'ring-emerald-100',
+    barClass: 'bg-emerald-500',
+  },
+  error: {
+    Icon: AlertCircle,
+    iconClass: 'text-red-600 bg-red-100',
+    ringClass: 'ring-red-100',
+    barClass: 'bg-red-500',
+  },
+  warning: {
+    Icon: AlertTriangle,
+    iconClass: 'text-amber-600 bg-amber-100',
+    ringClass: 'ring-amber-100',
+    barClass: 'bg-amber-500',
+  },
+  info: {
+    Icon: Info,
+    iconClass: 'text-blue-600 bg-blue-100',
+    ringClass: 'ring-blue-100',
+    barClass: 'bg-blue-500',
+  },
+  heart: {
+    Icon: Heart,
+    iconClass: 'text-pink-600 bg-pink-100',
+    ringClass: 'ring-pink-100',
+    barClass: 'bg-pink-500',
+  },
+  mail: {
+    Icon: Mail,
+    iconClass: 'text-violet-600 bg-violet-100',
+    ringClass: 'ring-violet-100',
+    barClass: 'bg-violet-500',
+  },
+};
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsExiting(true)
-      setTimeout(() => {
-        setIsVisible(false)
-        onClose()
-      }, 300)
-    }, duration)
-
-    return () => clearTimeout(timer)
-  }, [duration, onClose])
-
-  if (!isVisible) return null
-
-  const getIcon = () => {
-    switch (type) {
-      case 'success': return <CheckCircle size={20} />
-      case 'error': return <AlertCircle size={20} />
-      case 'info': return <Info size={20} />
-      case 'heart': return <Heart size={20} />
-      case 'mail': return <Mail size={20} />
-      case 'warning': return <AlertTriangle size={20} />
-      default: return <CheckCircle size={20} />
-    }
-  }
-
-  const getIconColor = () => {
-    switch (type) {
-      case 'success': return '#10b981'
-      case 'error': return '#dc2626'
-      case 'info': return '#3b82f6'
-      case 'heart': return '#ec4899'
-      case 'mail': return '#8b5cf6'
-      case 'warning': return '#f59e0b'
-      default: return '#10b981'
-    }
-  }
+function Toast({ toast, onClose }) {
+  const config = toastConfig[toast.type] || toastConfig.success;
+  const Icon = config.Icon;
 
   return (
-    <div className={`toast toast--${type} ${isExiting ? 'toast--exiting' : ''}`}>
-      <div className="toast-icon" style={{ color: getIconColor() }}>
-        {getIcon()}
+    <div
+      className={[
+        'pointer-events-auto relative overflow-hidden rounded-3xl border border-white/70 bg-white/95',
+        'px-3.5 py-3 shadow-[0_20px_55px_rgba(15,23,42,0.20)] backdrop-blur-xl',
+        'ring-1 transition-all duration-300',
+        'animate-[toastEnter_0.28s_ease-out]',
+        config.ringClass,
+      ].join(' ')}
+    >
+      <div className="flex items-start gap-3">
+        <div
+          className={[
+            'mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl',
+            config.iconClass,
+          ].join(' ')}
+        >
+          <Icon size={21} />
+        </div>
+
+        <div className="min-w-0 flex-1 pt-0.5">
+          <p className="break-words text-[13.5px] font-extrabold leading-5 text-slate-800 sm:text-sm">
+            {toast.message}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+          aria-label="Закрити повідомлення"
+        >
+          <X size={16} />
+        </button>
       </div>
-      <div className="toast-content">
-        <p className="toast-message">{message}</p>
+
+      <div className="absolute bottom-0 left-0 h-1 w-full bg-slate-100">
+        <div
+          className={`h-full ${config.barClass} animate-[toastProgress_4s_linear_forwards]`}
+        />
       </div>
-      <button className="toast-close" onClick={() => {
-        setIsExiting(true)
-        setTimeout(() => {
-          setIsVisible(false)
-          onClose()
-        }, 300)
-      }}>
-        <X size={16} />
-      </button>
     </div>
-  )
+  );
 }
 
-export default Toast
+export default Toast;

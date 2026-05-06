@@ -23,8 +23,10 @@ import {
   Lock,
   Flame,
   Crown,
+  ShieldCheck,
 } from 'lucide-react';
-import './JobCard.css';
+
+const TOP_DURATION = 3 * 24 * 60 * 60 * 1000;
 
 const getIndustryLabel = (industry) => {
   const industryMap = {
@@ -53,7 +55,6 @@ const getIndustryLabel = (industry) => {
   };
 
   if (!industry) return '';
-
   const key = industry.toLowerCase().trim();
 
   return industryMap[key] || industry;
@@ -69,47 +70,88 @@ const getHousingShortLabel = (job) => {
 
   if (job?.housing === 'provide') {
     if (paymentType === 'free') return 'Житло безкоштовно';
-    if (paymentType === 'paid' && price)
+    if (paymentType === 'paid' && price) {
       return `Житло ${price} Kč${shortPeriod}`;
+    }
     return 'Житло надається';
   }
 
-  if (job?.housing === 'help') {
-    return note || 'Допомога з житлом';
-  }
-
-  if (job?.housing === 'not') {
-    return 'Без житла';
-  }
+  if (job?.housing === 'help') return note || 'Допомога з житлом';
+  if (job?.housing === 'not') return 'Без житла';
 
   return '';
 };
+
+function Tag({ tag }) {
+  const color = tag.color;
+
+  const colorClass =
+    color === 'green'
+      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+      : color === 'amber'
+        ? 'border-orange-200 bg-orange-50 text-orange-700'
+        : 'border-slate-200 bg-slate-50 text-slate-600';
+
+  return (
+    <span
+      title={tag.label}
+      className={`inline-flex max-w-full items-center rounded-full border px-2.5 py-1 text-[11px] font-bold leading-none ${colorClass} max-[380px]:px-2 max-[380px]:text-[10px]`}
+    >
+      <span className="truncate">{tag.label}</span>
+    </span>
+  );
+}
+
+function StatusBadge({ type }) {
+  if (type === 'top') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.08em] text-white shadow-[0_10px_24px_rgba(16,185,129,0.32)] max-[380px]:px-2.5 max-[380px]:text-[9px]">
+        <Crown size={12} />В топі
+      </span>
+    );
+  }
+
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-orange-500 to-red-500 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.08em] text-white shadow-[0_10px_24px_rgba(249,115,22,0.28)] max-[380px]:px-2.5 max-[380px]:text-[9px]">
+      <Flame size={12} />
+      Гаряча
+    </span>
+  );
+}
+
+function MetaPill({ icon: Icon, children }) {
+  return (
+    <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-500 shadow-sm max-[380px]:px-2 max-[380px]:text-[10px]">
+      <Icon size={12} className="shrink-0" />
+      <span className="truncate">{children}</span>
+    </span>
+  );
+}
 
 function JobCard({ job, onLoginClick }) {
   const navigate = useNavigate();
   const { isSaved, toggleSaved } = useSavedJobs();
   const { showToast } = useToast();
   const { user } = useAuth();
+
   const saved = isSaved(job.id);
   const [showContacts, setShowContacts] = useState(false);
-
-  const TOP_DURATION = 3 * 24 * 60 * 60 * 1000;
 
   const isTopJob =
     job.is_top === true &&
     job.top_at &&
     Date.now() - new Date(job.top_at).getTime() < TOP_DURATION;
+
   const isHotJob = (job.views || 0) >= 350;
 
   const handleCardClick = (e) => {
     if (
-      e.target.closest('.btn-contacts') ||
-      e.target.closest('.contact-item') ||
-      e.target.closest('.save-btn') ||
-      e.target.closest('.job-details-btn')
+      e.target.closest('[data-card-action="true"]') ||
+      e.target.closest('a')
     ) {
       return;
     }
+
     navigate(`/job/${job.id}`);
   };
 
@@ -120,7 +162,9 @@ function JobCard({ job, onLoginClick }) {
 
   const handleToggleSaved = (e) => {
     e.stopPropagation();
+
     toggleSaved(job);
+
     if (!saved) {
       showToast(`"${job.title}" додано в обране`, 'heart', 5000);
     } else {
@@ -131,7 +175,6 @@ function JobCard({ job, onLoginClick }) {
   const handleShowContacts = (e) => {
     e.stopPropagation();
 
-    // Перевірка авторизації
     if (!user) {
       showToast(
         '🔒 Увійдіть в акаунт, щоб побачити контакти роботодавця',
@@ -142,42 +185,10 @@ function JobCard({ job, onLoginClick }) {
     }
 
     setShowContacts(!showContacts);
+
     if (!showContacts) {
       showToast(`Контакти відкриті. Зв'яжіться з роботодавцем!`, 'info', 5000);
     }
-  };
-
-  const handleContactClick = (contact, e) => {
-    e.stopPropagation();
-
-    // Додаткова перевірка перед зв'язком
-    if (!user) {
-      showToast("🔒 Увійдіть в акаунт, щоб зв'язатись", 'warning', 4000);
-      return;
-    }
-
-    let link = '';
-    switch (contact.type) {
-      case 'phone':
-        link = `tel:${contact.value.replace(/[^0-9+]/g, '')}`;
-        break;
-      case 'whatsapp':
-        link = `https://wa.me/${contact.value.replace(/[^0-9]/g, '')}`;
-        break;
-      case 'viber':
-        link = `viber://chat?number=${contact.value.replace(/[^0-9]/g, '')}`;
-        break;
-      case 'telegram':
-        link = `https://t.me/${contact.value.replace('@', '')}`;
-        break;
-      case 'email':
-        link = `mailto:${contact.value}`;
-        break;
-    }
-    if (link) {
-      window.open(link, '_blank');
-    }
-    showToast(`Зв'язок через ${getContactLabel(contact.type)}`, 'info', 2000);
   };
 
   const getContactLabel = (type) => {
@@ -188,6 +199,7 @@ function JobCard({ job, onLoginClick }) {
       telegram: 'Telegram',
       email: 'email',
     };
+
     return labels[type] || type;
   };
 
@@ -208,16 +220,47 @@ function JobCard({ job, onLoginClick }) {
     }
   };
 
-  const formatNumber = (num) => {
-    return Math.round(num).toLocaleString('cs-CZ');
+  const handleContactClick = (contact, e) => {
+    e.stopPropagation();
+
+    if (!user) {
+      showToast("🔒 Увійдіть в акаунт, щоб зв'язатись", 'warning', 4000);
+      return;
+    }
+
+    let link = '';
+
+    switch (contact.type) {
+      case 'phone':
+        link = `tel:${contact.value.replace(/[^0-9+]/g, '')}`;
+        break;
+      case 'whatsapp':
+        link = `https://wa.me/${contact.value.replace(/[^0-9]/g, '')}`;
+        break;
+      case 'viber':
+        link = `viber://chat?number=${contact.value.replace(/[^0-9]/g, '')}`;
+        break;
+      case 'telegram':
+        link = `https://t.me/${contact.value.replace('@', '')}`;
+        break;
+      case 'email':
+        link = `mailto:${contact.value}`;
+        break;
+      default:
+        break;
+    }
+
+    if (link) window.open(link, '_blank');
+
+    showToast(`Зв'язок через ${getContactLabel(contact.type)}`, 'info', 2000);
   };
 
   const formatSalaryShort = (salary) => {
     if (!salary) return '';
 
     const clean = String(salary).replace(/[–—]/g, '-');
-
     const match = clean.match(/(\d+)\s*-\s*(\d+)/);
+
     if (!match) return salary;
 
     const from = Number(match[1]);
@@ -226,47 +269,15 @@ function JobCard({ job, onLoginClick }) {
     const hasKc = /kč|kc/i.test(clean);
     const isHour = /год|hod|hour/i.test(clean);
 
-    // якщо вже є Kč/год
-    if (hasKc && isHour) {
-      return `${from}–${to} Kč/год`;
-    }
-
-    // якщо вже Kč/міс
-    if (hasKc) {
-      return `${from}–${to} Kč/міс`;
-    }
-
-    // якщо просто число (типу 160-200)
-    if (from >= 80 && from <= 500) {
-      return `${from}–${to} Kč/год`;
-    }
-
-    if (from >= 10000) {
-      return `${from}–${to} Kč/міс`;
-    }
+    if (hasKc && isHour) return `${from}–${to} Kč/год`;
+    if (hasKc) return `${from}–${to} Kč/міс`;
+    if (from >= 80 && from <= 500) return `${from}–${to} Kč/год`;
+    if (from >= 10000) return `${from}–${to} Kč/міс`;
 
     return salary;
   };
 
-  const getDateBadge = () => {
-    return (
-      <span className="date-badge">
-        <Calendar size={10} />
-        <span>{formatRelativeDate(job.created_at || job.date)}</span>
-      </span>
-    );
-  };
-
   const jobContacts = job.contacts || [];
-
-  const extraBadges = [
-    job.housing === 'provide' && { label: 'Житло', color: 'green' },
-    job.medical_insurance === true && { label: 'Медстраховка', color: 'green' },
-    job.advances === true && { label: 'Є аванси', color: 'amber' },
-    job.gender_audience === 'male' && { label: 'Для чоловіків' },
-    job.gender_audience === 'female' && { label: 'Для жінок' },
-    job.gender_audience === 'all' && { label: 'Для всіх' },
-  ].filter(Boolean);
 
   const priorityTags = [
     job.housing && { label: getHousingShortLabel(job), color: 'green' },
@@ -297,201 +308,242 @@ function JobCard({ job, onLoginClick }) {
   const visibleTags = uniqueTags.slice(0, 4);
   const hiddenCount = uniqueTags.length - visibleTags.length;
 
+  const cardBg = job.isVip
+    ? 'border-amber-200/80 bg-[radial-gradient(circle_at_top_right,rgba(245,158,11,0.14),transparent_32%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(255,251,235,0.92))]'
+    : isTopJob
+      ? 'border-emerald-200/90 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.16),transparent_32%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(240,253,250,0.92))]'
+      : 'border-slate-200/80 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.08),transparent_30%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(255,255,255,0.94))]';
+
   return (
-    <div
-      className={`job-card 
-    ${job.isVip ? 'job-card--vip' : ''} 
-    ${isTopJob ? 'job-card--top' : ''}
-    ${(job.views || 0) >= 350 ? 'job-card--hot' : ''}`}
+    <article
       onClick={handleCardClick}
-      style={{ cursor: 'pointer' }}
+      className={`group relative w-full min-w-0 cursor-pointer overflow-hidden rounded-[26px] border p-4 shadow-[0_14px_36px_rgba(15,23,42,0.07)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_24px_54px_rgba(15,23,42,0.11)] max-[380px]:rounded-[22px] max-[380px]:p-3.5 ${cardBg}`}
     >
-      {job.isVip && <div className="vip-ribbon">VIP</div>}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-300/70 to-transparent" />
+      <div className="pointer-events-none absolute -right-16 -top-16 h-36 w-36 rounded-full bg-emerald-300/10 blur-3xl" />
 
-      <div className="job-card-top">
-        <div className="job-card-info">
-          <div className="job-title-row">
-            <h2 className="job-title">{job.title}</h2>
-          </div>
+      {job.isVip && (
+        <div className="absolute right-[-34px] top-5 rotate-45 bg-gradient-to-r from-amber-500 to-orange-400 px-10 py-1 text-[10px] font-black uppercase tracking-[0.12em] text-white shadow-lg">
+          VIP
+        </div>
+      )}
 
-          <div className="job-company-info">
-            <span className="job-info-item">
-              <Building2 size={14} />
-              <span className="job-company">
-                {job.company || 'Роботодавець'}
-              </span>
-            </span>
+      <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0 flex-1 max-[640px]:pr-12 max-[380px]:pr-10">
+            <div className="mb-2 flex flex-wrap items-center gap-2 pr-2">
+              {isTopJob && <StatusBadge type="top" />}
+              {isHotJob && <StatusBadge type="hot" />}
+            </div>
 
-            {job.industry && (
-              <span className="job-info-item">
-                <Briefcase size={14} />
-                <span className="job-industry">
-                  {getIndustryLabel(job.industry)}
+            <h2 className="line-clamp-2 text-[19px] font-black leading-tight tracking-[-0.035em] text-slate-950 transition group-hover:text-emerald-700 max-[380px]:text-[17px] sm:text-xl">
+              {job.title}
+            </h2>
+
+            <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-[13px] font-semibold text-slate-500 max-[380px]:text-[12px]">
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <Building2 size={14} className="shrink-0 text-slate-400" />
+                <span className="truncate text-slate-700">
+                  {job.company || 'Роботодавець'}
                 </span>
               </span>
-            )}
 
-            <span className="job-info-item job-info-item--location">
-              <MapPin size={14} />
-              <span className="job-location">{job.city}</span>
-            </span>
+              {job.industry && (
+                <span className="inline-flex min-w-0 items-center gap-1.5">
+                  <Briefcase size={14} className="shrink-0 text-slate-400" />
+                  <span className="truncate">
+                    {getIndustryLabel(job.industry)}
+                  </span>
+                </span>
+              )}
+
+              {job.city && (
+                <span className="inline-flex min-w-0 items-center gap-1.5">
+                  <MapPin size={14} className="shrink-0 text-slate-400" />
+                  <span className="min-w-0 break-words text-slate-500">
+                    {job.city}
+                  </span>
+                </span>
+              )}
+            </div>
+
+            <div className="mt-3 flex min-w-0 flex-wrap gap-2 max-[380px]:gap-1.5">
+              {visibleTags.map((tag, index) => (
+                <Tag key={`${tag.label}-${index}`} tag={tag} />
+              ))}
+
+              {hiddenCount > 0 && (
+                <span
+                  className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-[11px] font-black leading-none text-slate-500 max-[380px]:px-2 max-[380px]:text-[10px]"
+                  title={`Ще ${hiddenCount} тегів`}
+                >
+                  +{hiddenCount}
+                </span>
+              )}
+            </div>
           </div>
 
-          <div className="job-tags">
-            {visibleTags.map((tag, index) => (
-              <span
-                key={`${tag.label}-${index}`}
-                className={`tag ${tag.color ? `tag--${tag.color}` : ''}`}
-                title={tag.label}
-              >
-                {tag.label}
-              </span>
-            ))}
-
-            {hiddenCount > 0 && (
-              <span className="tag tag--more" title={`Ще ${hiddenCount} тегів`}>
-                +{hiddenCount}
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="job-card-right">
-          <div className="job-card-actions-top">
-            <button className="save-btn" onClick={handleToggleSaved}>
-              <Heart size={18} fill={saved ? 'currentColor' : 'none'} />
-            </button>
-
-            <div className="job-right-badges">
-              {/* Статусні бейджики */}
-              {(isTopJob || isHotJob) && (
-                <div className="job-status-badges">
-                  {isTopJob && (
-                    <span className="job-status-badge job-status-badge--top">
-                      В ТОПІ
-                    </span>
-                  )}
-                  {isHotJob && (
-                    <span className="job-status-badge job-status-badge--hot">
-                      🔥 Гаряча
-                    </span>
-                  )}
+          <div className="flex shrink-0 flex-row flex-wrap items-center gap-2 lg:min-w-[190px] lg:flex-col lg:items-end">
+            <div className="flex items-center gap-2">
+              {job.salary && (
+                <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-700 shadow-[0_10px_24px_rgba(16,185,129,0.12)] max-[380px]:px-2.5 max-[380px]:py-1.5">
+                  <Briefcase size={14} className="shrink-0" />
+                  <span className="truncate text-[15px] font-black tracking-[-0.02em] max-[380px]:text-[13px]">
+                    {formatSalaryShort(job.salary)}
+                  </span>
                 </div>
               )}
 
-              {/* Зарплата */}
-              <div className="salary-wrapper">
-                <Briefcase size={14} className="salary-icon" />
-                <span className="job-salary">
-                  {formatSalaryShort(job.salary)}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {getDateBadge()}
-        </div>
-      </div>
-
-      <div className="job-card-bottom">
-        <div className="job-meta">
-          {job.schedule && (
-            <div className="meta-item">
-              <Clock size={12} />
-              <span>{job.schedule}</span>
-            </div>
-          )}
-
-          <div className="meta-item meta-item--views">
-            <Eye size={12} />
-            <span>{job.views ?? 0}</span>
-          </div>
-        </div>
-        <div className="job-bottom-buttons">
-          <button className="job-details-btn" onClick={handleDetailsClick}>
-            <ChevronRight size={14} />
-            <span>Детальніше</span>
-          </button>
-          <button
-            className={`btn-contacts ${showContacts ? 'active' : ''}`}
-            onClick={handleShowContacts}
-          >
-            {showContacts ? (
-              <>
-                <EyeOff size={14} />
-                <span>Сховати</span>
-              </>
-            ) : (
-              <>
-                <Eye size={14} />
-                <span>Контакти</span>
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-
-      {showContacts && (
-        <div className="contacts-section">
-          {!user ? (
-            <div className="contacts-auth-required">
-              <div className="contacts-auth-icon">
-                <Lock size={24} />
-              </div>
-              <p className="contacts-auth-title">
-                Контакти доступні тільки зареєстрованим користувачам
-              </p>
-              <p className="contacts-auth-text">
-                Увійдіть в акаунт, щоб побачити телефон, email та месенджери
-                роботодавця
-              </p>
               <button
-                className="contacts-auth-btn"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (onLoginClick) {
-                    onLoginClick();
-                  } else {
-                    showToast('🔐 Будь ласка, увійдіть в акаунт', 'info', 3000);
-                  }
-                }}
+                type="button"
+                data-card-action="true"
+                onClick={handleToggleSaved}
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border bg-white/95 shadow-[0_8px_20px_rgba(15,23,42,0.08)] backdrop-blur transition hover:scale-105 max-[640px]:absolute max-[640px]:right-3 max-[640px]:top-3 max-[640px]:z-20 max-[380px]:right-2.5 max-[380px]:top-2.5 max-[380px]:h-9 max-[380px]:w-9 ${
+                  saved
+                    ? 'border-emerald-200 text-emerald-600 hover:border-red-200 hover:bg-red-50 hover:text-red-500'
+                    : 'border-slate-200 text-slate-400 hover:border-red-200 hover:bg-red-50 hover:text-red-500'
+                }`}
+                aria-label={saved ? 'Видалити з обраного' : 'Додати в обране'}
               >
-                Увійти в акаунт
+                <Heart size={18} fill={saved ? 'currentColor' : 'none'} />
               </button>
             </div>
-          ) : jobContacts.length > 0 ? (
-            <>
-              <div className="contacts-title">
-                <Phone size={12} />
-                <span>Контакти роботодавця</span>
-              </div>
-              <div className="contacts-list">
-                {jobContacts.map((contact, index) => (
-                  <button
-                    key={index}
-                    className={`contact-item ${contact.type}`}
-                    onClick={(e) => handleContactClick(contact, e)}
-                  >
-                    {getContactIcon(contact.type)}
-                    <span>{contact.value}</span>
-                    <span className="contact-hint">
-                      ({getContactLabel(contact.type)})
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <div className="contacts-note">
-                Натисніть на контакт для зв'язку
-              </div>
-            </>
-          ) : (
-            <div className="contacts-empty">
-              <p>Контакти не додані</p>
-            </div>
-          )}
+
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50/80 px-2.5 py-1.5 text-[11px] font-black text-emerald-700 max-[380px]:text-[10px]">
+              <Calendar size={12} />
+              {formatRelativeDate(job.created_at || job.date)}
+            </span>
+          </div>
         </div>
-      )}
-    </div>
+
+        <div className="flex flex-col gap-3 border-t border-slate-200/70 pt-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {job.schedule && <MetaPill icon={Clock}>{job.schedule}</MetaPill>}
+
+            <MetaPill icon={Eye}>{job.views ?? 0}</MetaPill>
+
+            {job.medical_insurance === true && (
+              <MetaPill icon={ShieldCheck}>Страховка</MetaPill>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+            <button
+              type="button"
+              data-card-action="true"
+              onClick={handleDetailsClick}
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3 text-sm font-black text-slate-800 shadow-sm transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 max-[380px]:text-[13px] sm:rounded-full sm:px-4"
+            >
+              <ChevronRight size={15} />
+              <span>Детальніше</span>
+            </button>
+
+            <button
+              type="button"
+              data-card-action="true"
+              onClick={handleShowContacts}
+              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl px-3 text-sm font-black text-white shadow-[0_12px_26px_rgba(16,185,129,0.24)] transition hover:-translate-y-0.5 max-[380px]:text-[13px] sm:rounded-full sm:px-4 ${
+                showContacts
+                  ? 'bg-gradient-to-r from-slate-700 to-slate-900'
+                  : 'bg-gradient-to-r from-emerald-600 to-teal-600'
+              }`}
+            >
+              {showContacts ? (
+                <>
+                  <EyeOff size={15} />
+                  <span>Сховати</span>
+                </>
+              ) : (
+                <>
+                  <Eye size={15} />
+                  <span>Контакти</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {showContacts && (
+          <div
+            data-card-action="true"
+            className="rounded-[24px] border border-slate-200 bg-white/80 p-4 shadow-inner max-[380px]:rounded-[20px] max-[380px]:p-3"
+          >
+            {!user ? (
+              <div className="text-center">
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 text-amber-600 ring-1 ring-amber-100">
+                  <Lock size={22} />
+                </div>
+
+                <p className="text-sm font-black text-amber-800">
+                  Контакти доступні тільки зареєстрованим користувачам
+                </p>
+
+                <p className="mx-auto mt-2 max-w-md text-xs leading-5 text-amber-700">
+                  Увійдіть в акаунт, щоб побачити телефон, email та месенджери
+                  роботодавця.
+                </p>
+
+                <button
+                  type="button"
+                  className="mt-4 inline-flex min-h-10 items-center justify-center rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-5 text-sm font-black text-white shadow-[0_12px_24px_rgba(245,158,11,0.24)] transition hover:-translate-y-0.5"
+                  onClick={(e) => {
+                    e.stopPropagation();
+
+                    if (onLoginClick) {
+                      onLoginClick();
+                    } else {
+                      showToast(
+                        '🔐 Будь ласка, увійдіть в акаунт',
+                        'info',
+                        3000,
+                      );
+                    }
+                  }}
+                >
+                  Увійти в акаунт
+                </button>
+              </div>
+            ) : jobContacts.length > 0 ? (
+              <>
+                <div className="mb-3 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.12em] text-slate-500">
+                  <Phone size={13} />
+                  <span>Контакти роботодавця</span>
+                </div>
+
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {jobContacts.map((contact, index) => (
+                    <button
+                      key={index}
+                      type="button"
+                      className="flex min-h-11 min-w-0 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 text-left text-sm font-bold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 max-[380px]:text-[12px]"
+                      onClick={(e) => handleContactClick(contact, e)}
+                    >
+                      <span className="shrink-0 text-emerald-600">
+                        {getContactIcon(contact.type)}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate">
+                        {contact.value}
+                      </span>
+                      <span className="shrink-0 text-[10px] font-bold text-slate-400">
+                        {getContactLabel(contact.type)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+
+                <p className="mt-3 text-center text-[11px] font-semibold text-slate-400">
+                  Натисніть на контакт для звʼязку
+                </p>
+              </>
+            ) : (
+              <div className="py-3 text-center text-sm font-bold text-slate-400">
+                Контакти не додані
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </article>
   );
 }
 

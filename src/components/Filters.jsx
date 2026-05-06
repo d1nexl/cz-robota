@@ -1,6 +1,5 @@
-import { useState, useEffect, useCallback, useRef } from "react";
-import { supabase } from "../lib/supabase";
-import "./Filters.css";
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { supabase } from '../lib/supabase';
 import {
   MapPin,
   Briefcase,
@@ -15,144 +14,149 @@ import {
   Shield,
   Users,
   HeartHandshake,
-} from "lucide-react";
+  SlidersHorizontal,
+  X,
+  Check,
+  ChevronDown,
+  RotateCcw,
+} from 'lucide-react';
 
 // Початкові масиви без count
 const CITIES_BASE = [
-  { id: "praha", label: "Praha", normalized: "Praha" },
-  { id: "brno", label: "Brno", normalized: "Brno" },
-  { id: "plzen", label: "Plzeň", normalized: "Plzeň" },
-  { id: "ostrava", label: "Ostrava", normalized: "Ostrava" },
+  { id: 'praha', label: 'Praha', normalized: 'Praha' },
+  { id: 'brno', label: 'Brno', normalized: 'Brno' },
+  { id: 'plzen', label: 'Plzeň', normalized: 'Plzeň' },
+  { id: 'ostrava', label: 'Ostrava', normalized: 'Ostrava' },
   {
-    id: "mlada",
-    label: "Mladá Boleslav",
-    normalized: "Mladá Boleslav",
+    id: 'mlada',
+    label: 'Mladá Boleslav',
+    normalized: 'Mladá Boleslav',
   },
-  { id: "liberec", label: "Liberec", normalized: "Liberec" },
-  { id: "olomouc", label: "Olomouc", normalized: "Olomouc" },
+  { id: 'liberec', label: 'Liberec', normalized: 'Liberec' },
+  { id: 'olomouc', label: 'Olomouc', normalized: 'Olomouc' },
   {
-    id: "ceske",
-    label: "České Budějovice",
-    normalized: "České Budějovice",
+    id: 'ceske',
+    label: 'České Budějovice',
+    normalized: 'České Budějovice',
   },
   {
-    id: "hradec",
-    label: "Hradec Králové",
-    normalized: "Hradec Králové",
+    id: 'hradec',
+    label: 'Hradec Králové',
+    normalized: 'Hradec Králové',
   },
-  { id: "other", label: "Інші міста", normalized: null },
+  { id: 'other', label: 'Інші міста', normalized: null },
 ];
 
 const CITY_ID_TO_NORMALIZED = {
-  praha: "Praha",
-  brno: "Brno",
-  plzen: "Plzeň",
-  ostrava: "Ostrava",
-  mlada: "Mladá Boleslav",
-  liberec: "Liberec",
-  olomouc: "Olomouc",
-  ceske: "České Budějovice",
-  hradec: "Hradec Králové",
+  praha: 'Praha',
+  brno: 'Brno',
+  plzen: 'Plzeň',
+  ostrava: 'Ostrava',
+  mlada: 'Mladá Boleslav',
+  liberec: 'Liberec',
+  olomouc: 'Olomouc',
+  ceske: 'České Budějovice',
+  hradec: 'Hradec Králové',
 };
 
 const INDUSTRIES_BASE = [
   {
-    id: "sklad",
-    label: "Склад / логістика",
-    keywords: ["Склад", "логістика", "Складський", "Amazon", "DPD"],
+    id: 'sklad',
+    label: 'Склад / логістика',
+    keywords: ['Склад', 'логістика', 'Складський', 'Amazon', 'DPD'],
   },
   {
-    id: "vodiy",
-    label: "Водій",
-    keywords: ["Водій", "Driver", "Řidič", "водій"],
+    id: 'vodiy',
+    label: 'Водій',
+    keywords: ['Водій', 'Driver', 'Řidič', 'водій'],
   },
   {
-    id: "zavod",
-    label: "Завод / виробництво",
-    keywords: ["Виробництво", "Оператор", "Škoda"],
+    id: 'zavod',
+    label: 'Завод / виробництво',
+    keywords: ['Виробництво', 'Оператор', 'Škoda'],
   },
-  { id: "budivn", label: "Будівництво", keywords: ["Будівництво"] },
+  { id: 'budivn', label: 'Будівництво', keywords: ['Будівництво'] },
   {
-    id: "kuhnia",
-    label: "Кухня / ресторан",
-    keywords: ["Ресторан", "Кухня", "Кухар", "Kozlovna"],
-  },
-  {
-    id: "pryb",
-    label: "Прибирання",
-    keywords: ["Прибирання", "Прибиральниця", "Hilton"],
+    id: 'kuhnia',
+    label: 'Кухня / ресторан',
+    keywords: ['Ресторан', 'Кухня', 'Кухар', 'Kozlovna'],
   },
   {
-    id: "it",
-    label: "IT / Технології",
-    keywords: ["IT", "Технології", "Програміст", "Розробник"],
+    id: 'pryb',
+    label: 'Прибирання',
+    keywords: ['Прибирання', 'Прибиральниця', 'Hilton'],
   },
   {
-    id: "office",
-    label: "Офіс / Адміністрування",
-    keywords: ["Офіс", "Адміністрування", "Менеджер", "Секретар"],
+    id: 'it',
+    label: 'IT / Технології',
+    keywords: ['IT', 'Технології', 'Програміст', 'Розробник'],
   },
   {
-    id: "med",
-    label: "Медицина / Фармацевтика",
-    keywords: ["Медицина", "Фармацевтика", "Лікар", "Медсестра"],
+    id: 'office',
+    label: 'Офіс / Адміністрування',
+    keywords: ['Офіс', 'Адміністрування', 'Менеджер', 'Секретар'],
   },
   {
-    id: "education",
-    label: "Освіта / Наука",
-    keywords: ["Освіта", "Наука", "Викладач", "Вчитель"],
+    id: 'med',
+    label: 'Медицина / Фармацевтика',
+    keywords: ['Медицина', 'Фармацевтика', 'Лікар', 'Медсестра'],
+  },
+  {
+    id: 'education',
+    label: 'Освіта / Наука',
+    keywords: ['Освіта', 'Наука', 'Викладач', 'Вчитель'],
   },
 ];
 
 const LANGUAGES_BASE = [
-  { id: "bez", label: "Без чеської", tag: "Без чеської" },
-  { id: "bazova", label: "Базова чеська", tag: "Базова чеська" },
-  { id: "vilna", label: "Вільна чеська", tag: "Вільна чеська" },
+  { id: 'bez', label: 'Без чеської', tag: 'Без чеської' },
+  { id: 'bazova', label: 'Базова чеська', tag: 'Базова чеська' },
+  { id: 'vilna', label: 'Вільна чеська', tag: 'Вільна чеська' },
 ];
 
 const WORK_TYPE_BASE = [
-  { id: "direct", label: "Прямий роботодавець", tag: "Прямий роботодавець" },
-  { id: "agency", label: "Через агентство", tag: "Через агентство" },
+  { id: 'direct', label: 'Прямий роботодавець', tag: 'Прямий роботодавець' },
+  { id: 'agency', label: 'Через агентство', tag: 'Через агентство' },
 ];
 
 const CONTRACTS_BASE = [
-  { id: "hpp", label: "HPP (повна, офіційна)", tag: "HPP" },
-  { id: "dpc", label: "DPČ (основна робота через агентуру)", tag: "DPČ" },
-  { id: "dpp", label: "DPP (підробіток)", tag: "DPP" },
+  { id: 'hpp', label: 'HPP (повна, офіційна)', tag: 'HPP' },
+  { id: 'dpc', label: 'DPČ (основна робота через агентуру)', tag: 'DPČ' },
+  { id: 'dpp', label: 'DPP (підробіток)', tag: 'DPP' },
 ];
 
 const EMPLOYMENT_TYPES_BASE = [
-  { id: "full", label: "Повна зайнятість", schedule: "Повна зайнятість" },
-  { id: "part", label: "Часткова зайнятість", schedule: "Часткова зайнятість" },
-  { id: "shift", label: "Змінний графік", schedule: "Змінний графік" },
+  { id: 'full', label: 'Повна зайнятість', schedule: 'Повна зайнятість' },
+  { id: 'part', label: 'Часткова зайнятість', schedule: 'Часткова зайнятість' },
+  { id: 'shift', label: 'Змінний графік', schedule: 'Змінний графік' },
 ];
 
 const EXPERIENCE_LEVELS_BASE = [
-  { id: "no", label: "Без досвіду", value: "no" },
-  { id: "junior", label: "1-3 роки", value: "junior" },
-  { id: "senior", label: "3+ роки", value: "senior" },
+  { id: 'no', label: 'Без досвіду', value: 'no' },
+  { id: 'junior', label: '1-3 роки', value: 'junior' },
+  { id: 'senior', label: '3+ роки', value: 'senior' },
 ];
 
 const HOUSING_OPTIONS_BASE = [
-  { id: "provide", label: "Надається житло", value: "provide" },
-  { id: "help", label: "Допомога з пошуком", value: "help" },
-  { id: "not", label: "Не надається", value: "not" },
+  { id: 'provide', label: 'Надається житло', value: 'provide' },
+  { id: 'help', label: 'Допомога з пошуком', value: 'help' },
+  { id: 'not', label: 'Не надається', value: 'not' },
 ];
 
 const INSURANCE_OPTIONS_BASE = [
-  { id: "yes", label: "Є медстраховка", value: true },
-  { id: "no", label: "Без медстраховки", value: false },
+  { id: 'yes', label: 'Є медстраховка', value: true },
+  { id: 'no', label: 'Без медстраховки', value: false },
 ];
 
 const ADVANCES_OPTIONS_BASE = [
-  { id: "yes", label: "Є аванси", value: true },
-  { id: "no", label: "Без авансів", value: false },
+  { id: 'yes', label: 'Є аванси', value: true },
+  { id: 'no', label: 'Без авансів', value: false },
 ];
 
 const GENDER_AUDIENCE_OPTIONS = [
-  { id: "male", label: "Для чоловіків" },
-  { id: "female", label: "Для жінок" },
-  { id: "all", label: "Для всіх" },
+  { id: 'male', label: 'Для чоловіків' },
+  { id: 'female', label: 'Для жінок' },
+  { id: 'all', label: 'Для всіх' },
 ];
 
 // Компоненти
@@ -168,47 +172,55 @@ function CheckboxGroup({ items, onChange, selected, isLoading }) {
   );
 
   return (
-    <div className="checkbox-group">
+    <div className="grid gap-2">
       {items.map((item) => {
         const isChecked = selected.includes(item.id);
 
         return (
           <label
             key={item.id}
-            className={`checkbox-option ${isChecked ? "checked" : ""}`}
+            className={`group flex min-w-0 cursor-pointer items-start gap-2.5 rounded-2xl border px-3 py-2.5 transition-all duration-200 active:scale-[0.99] max-[380px]:px-2.5 max-[380px]:py-2 ${
+              isChecked
+                ? 'border-emerald-200 bg-emerald-50/90 shadow-[0_10px_24px_rgba(16,185,129,0.10)]'
+                : 'border-slate-200 bg-white/70 hover:border-emerald-200 hover:bg-emerald-50/45'
+            } ${isLoading ? 'pointer-events-none opacity-70' : ''}`}
           >
             <input
               type="checkbox"
               checked={isChecked}
               onChange={() => toggle(item.id)}
               disabled={isLoading}
+              className="sr-only"
             />
 
-            <span className="checkbox-custom" aria-hidden="true">
-              <svg
-                className="checkbox-check-icon"
-                width="12"
-                height="12"
-                viewBox="0 0 12 12"
-                fill="none"
-              >
-                <path
-                  d="M2.5 6.2L4.8 8.5L9.5 3.8"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+            <span
+              aria-hidden="true"
+              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-lg border transition-all duration-200 ${
+                isChecked
+                  ? 'border-emerald-600 bg-gradient-to-br from-emerald-600 to-teal-500 text-white shadow-[0_8px_18px_rgba(16,185,129,0.22)]'
+                  : 'border-slate-300 bg-white text-transparent group-hover:border-emerald-400'
+              }`}
+            >
+              <Check size={13} strokeWidth={3} />
             </span>
 
-            <span className="checkbox-label">{item.label}</span>
+            <span className="min-w-0 flex-1 whitespace-normal break-normal text-left text-[13px] font-bold leading-snug text-slate-700 transition group-hover:text-emerald-700 max-[380px]:text-[12px]">
+              {item.label}
+            </span>
 
             {isLoading ? (
-              <span className="checkbox-count-skeleton"></span>
+              <span className="h-5 w-8 shrink-0 animate-pulse rounded-full bg-slate-200" />
             ) : (
               item.count !== undefined && (
-                <span className="checkbox-count">{item.count}</span>
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-black ${
+                    isChecked
+                      ? 'bg-white text-emerald-700 ring-1 ring-emerald-100'
+                      : 'bg-slate-100 text-slate-400'
+                  }`}
+                >
+                  {item.count}
+                </span>
               )
             )}
           </label>
@@ -220,31 +232,45 @@ function CheckboxGroup({ items, onChange, selected, isLoading }) {
 
 function ToggleSwitch({ label, value, onChange, onReset }) {
   return (
-    <div className="toggle-switch">
-      <span className="toggle-switch-label">{label}</span>
-      <div className="toggle-switch-wrapper">
-        <button
-          type="button"
-          className={`toggle-switch-option ${value === true ? "active" : ""}`}
-          onClick={() => onChange(true)}
-        >
-          Так
-        </button>
-        <button
-          type="button"
-          className={`toggle-switch-option ${value === false ? "active" : ""}`}
-          onClick={() => onChange(false)}
-        >
-          Ні
-        </button>
+    <div className="rounded-2xl border border-slate-200 bg-white/70 p-3 shadow-sm">
+      <div className="mb-2 text-xs font-bold leading-5 text-slate-500">
+        {label}
+      </div>
+
+      <div className="flex items-center gap-2">
+        <div className="grid flex-1 grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-slate-50 p-1">
+          <button
+            type="button"
+            className={`min-h-10 rounded-xl text-sm font-black transition ${
+              value === true
+                ? 'bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-100'
+                : 'text-slate-500 hover:bg-white hover:text-slate-800'
+            }`}
+            onClick={() => onChange(true)}
+          >
+            Так
+          </button>
+          <button
+            type="button"
+            className={`min-h-10 rounded-xl text-sm font-black transition ${
+              value === false
+                ? 'bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-100'
+                : 'text-slate-500 hover:bg-white hover:text-slate-800'
+            }`}
+            onClick={() => onChange(false)}
+          >
+            Ні
+          </button>
+        </div>
+
         {value !== null && (
           <button
             type="button"
-            className="toggle-switch-reset"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-red-100 bg-red-50 text-red-500 transition hover:bg-red-100"
             onClick={onReset}
             title="Скинути"
           >
-            ✕
+            <X size={15} />
           </button>
         )}
       </div>
@@ -275,7 +301,7 @@ function FilterSection({
     if (!bodyEl || !contentEl || !cardEl) return;
 
     const scrollSectionIntoView = () => {
-      const scrollContainer = cardEl.closest(".desktop-filters");
+      const scrollContainer = cardEl.closest('.desktop-filters-scroll');
       if (!scrollContainer) return;
 
       const containerRect = scrollContainer.getBoundingClientRect();
@@ -293,12 +319,12 @@ function FilterSection({
       if (cardBottomInside + extraOffset > visibleBottom) {
         scrollContainer.scrollTo({
           top: cardBottomInside - scrollContainer.clientHeight + extraOffset,
-          behavior: "smooth",
+          behavior: 'smooth',
         });
       } else if (cardTopInside - extraOffset < visibleTop) {
         scrollContainer.scrollTo({
           top: Math.max(0, cardTopInside - extraOffset),
-          behavior: "smooth",
+          behavior: 'smooth',
         });
       }
     };
@@ -320,7 +346,7 @@ function FilterSection({
         }, 220);
       });
     } else {
-      bodyEl.style.height = "0px";
+      bodyEl.style.height = '0px';
 
       if (!hasMountedRef.current) {
         hasMountedRef.current = true;
@@ -344,39 +370,55 @@ function FilterSection({
   return (
     <div
       ref={cardRef}
-      className={`filter-card filter-accordion ${isOpen ? "open" : ""}`}
+      className={`overflow-hidden rounded-[22px] border bg-white/80 shadow-[0_12px_30px_rgba(15,23,42,0.05)] backdrop-blur-xl transition-all ${
+        isOpen
+          ? 'border-emerald-200/90'
+          : 'border-slate-200/80 hover:border-emerald-200'
+      }`}
     >
       <button
         type="button"
-        className="filter-accordion-header"
+        className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left"
         onClick={() => toggleSection(sectionKey)}
         aria-expanded={isOpen}
       >
-        <div className="filter-accordion-title-wrap">
-          {icon && <span className="filter-section-icon">{icon}</span>}
-          <span className="filter-title filter-title-desktop">{title}</span>
-          {count > 0 && <span className="filter-section-count">{count}</span>}
+        <div className="flex min-w-0 items-center gap-2.5">
+          {icon && (
+            <span
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl transition ${
+                isOpen
+                  ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100'
+                  : 'bg-slate-50 text-slate-400'
+              }`}
+            >
+              {icon}
+            </span>
+          )}
+
+          <span className="min-w-0 truncate text-[12px] font-black uppercase tracking-[0.08em] text-slate-500">
+            {title}
+          </span>
+
+          {count > 0 && (
+            <span className="inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-emerald-50 px-2 text-[11px] font-black text-emerald-700 ring-1 ring-emerald-100">
+              {count}
+            </span>
+          )}
         </div>
 
-        <svg
-          className="filter-accordion-arrow"
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          fill="none"
-        >
-          <path
-            d="M4 6L8 10L12 6"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <ChevronDown
+          size={16}
+          className={`shrink-0 text-slate-400 transition ${
+            isOpen ? 'rotate-180 text-emerald-600' : ''
+          }`}
+        />
       </button>
 
-      <div ref={bodyRef} className="filter-accordion-body">
-        <div ref={contentRef} className="filter-accordion-content">
+      <div
+        ref={bodyRef}
+        className="overflow-hidden transition-[height] duration-300 ease-out"
+      >
+        <div ref={contentRef} className="px-4 pb-4">
           {children}
         </div>
       </div>
@@ -990,19 +1032,23 @@ function DesktopFilters({
   ]);
 
   return (
-    <div className="desktop-filters-panel">
-      <div className="desktop-filters-toolbar">
-        <div className="desktop-filters-toolbar-top">
-          <div className="desktop-filters-heading">Фільтри</div>
+    <div className="flex flex-col gap-3">
+      <div className="rounded-[22px] border border-slate-200/80 bg-white/85 p-4 shadow-[0_12px_30px_rgba(15,23,42,0.05)] backdrop-blur-xl">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="text-xs font-black uppercase tracking-[0.14em] text-slate-400">
+            Фільтри
+          </div>
 
           {activeFiltersCount > 0 && (
-            <span className="desktop-filters-badge">{activeFiltersCount}</span>
+            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-emerald-50 px-2 text-xs font-black text-emerald-700 ring-1 ring-emerald-100">
+              {activeFiltersCount}
+            </span>
           )}
         </div>
 
         <button
           type="button"
-          className={`desktop-filters-reset ${activeFiltersCount === 0 ? "disabled" : ""}`}
+          className={`flex min-h-10 w-full items-center justify-center gap-2 rounded-2xl border text-sm font-black transition ${activeFiltersCount === 0 ? 'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-300' : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}`}
           onClick={onResetFilters}
           disabled={activeFiltersCount === 0}
         >
@@ -1018,16 +1064,18 @@ function DesktopFilters({
         openSections={openSections}
         toggleSection={toggleSection}
       >
-        <div className="toggle-group">
+        <div className="grid grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-slate-50 p-1">
           <button
-            className={`toggle-btn ${listingType === "vacancy" ? "active" : ""}`}
-            onClick={() => onListingTypeChange("vacancy")}
+            type="button"
+            className={`min-h-10 rounded-xl text-sm font-black transition ${listingType === 'vacancy' ? 'bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-100' : 'text-slate-500 hover:bg-white hover:text-slate-800'}`}
+            onClick={() => onListingTypeChange('vacancy')}
           >
             Вакансії
           </button>
           <button
-            className={`toggle-btn ${listingType === "resume" ? "active" : ""}`}
-            onClick={() => onListingTypeChange("resume")}
+            type="button"
+            className={`min-h-10 rounded-xl text-sm font-black transition ${listingType === 'resume' ? 'bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-100' : 'text-slate-500 hover:bg-white hover:text-slate-800'}`}
+            onClick={() => onListingTypeChange('resume')}
           >
             Резюме
           </button>
@@ -1051,7 +1099,7 @@ function DesktopFilters({
         />
       </FilterSection>
 
-      {listingType === "vacancy" && (
+      {listingType === 'vacancy' && (
         <>
           <FilterSection
             sectionKey="industries"
@@ -1254,22 +1302,17 @@ function DesktopFilters({
 // Сучасна мобільна кнопка
 function MobileFilterButton({ onClick, activeFiltersCount }) {
   return (
-    <button className="mobile-filter-btn" onClick={onClick}>
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-        <path
-          d="M2 5h16M5 10h10M8 15h4"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-        <circle cx="5" cy="5" r="1.5" fill="currentColor" />
-        <circle cx="15" cy="5" r="1.5" fill="currentColor" />
-        <circle cx="10" cy="10" r="1.5" fill="currentColor" />
-        <circle cx="12" cy="15" r="1.5" fill="currentColor" />
-      </svg>
-      <span>Фільтри</span>
+    <button
+      type="button"
+      className="relative flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white/80 px-3 text-sm font-black text-slate-900 shadow-sm backdrop-blur-xl transition active:scale-[0.98] max-[380px]:min-h-11 max-[380px]:text-[13px]"
+      onClick={onClick}
+    >
+      <SlidersHorizontal size={18} className="shrink-0" />
+      <span className="truncate">Фільтри</span>
       {activeFiltersCount > 0 && (
-        <span className="filter-badge">{activeFiltersCount}</span>
+        <span className="absolute -right-1.5 -top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-2 text-[11px] font-black text-white shadow-[0_8px_18px_rgba(16,185,129,0.28)]">
+          {activeFiltersCount}
+        </span>
       )}
     </button>
   );
@@ -1277,19 +1320,27 @@ function MobileFilterButton({ onClick, activeFiltersCount }) {
 
 function MobileListingTypeSwitch({ listingType, onListingTypeChange }) {
   return (
-    <div className="mobile-listing-switch">
+    <div className="grid flex-[1.45] grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-slate-50/90 p-1 shadow-inner max-[380px]:flex-[1.25]">
       <button
         type="button"
-        className={`mobile-listing-btn ${listingType === "vacancy" ? "active" : ""}`}
-        onClick={() => onListingTypeChange("vacancy")}
+        className={`min-h-12 rounded-xl px-2 text-sm font-black transition max-[380px]:min-h-11 max-[380px]:text-[12px] ${
+          listingType === 'vacancy'
+            ? 'bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-100'
+            : 'text-slate-500'
+        }`}
+        onClick={() => onListingTypeChange('vacancy')}
       >
         Вакансії
       </button>
 
       <button
         type="button"
-        className={`mobile-listing-btn ${listingType === "resume" ? "active" : ""}`}
-        onClick={() => onListingTypeChange("resume")}
+        className={`min-h-12 rounded-xl px-2 text-sm font-black transition max-[380px]:min-h-11 max-[380px]:text-[12px] ${
+          listingType === 'resume'
+            ? 'bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-100'
+            : 'text-slate-500'
+        }`}
+        onClick={() => onListingTypeChange('resume')}
       >
         Резюме
       </button>
@@ -1405,21 +1456,21 @@ function MobileFilterModal({
     const html = document.documentElement;
     const body = document.body;
 
-    html.classList.add("modal-open");
-    body.classList.add("modal-open");
+    html.classList.add('modal-open');
+    body.classList.add('modal-open');
 
     const preventScroll = (e) => {
-      if (!e.target.closest(".mobile-filter-body")) {
+      if (!e.target.closest('.mobile-filter-body')) {
         e.preventDefault();
       }
     };
 
-    document.addEventListener("touchmove", preventScroll, { passive: false });
+    document.addEventListener('touchmove', preventScroll, { passive: false });
 
     return () => {
-      html.classList.remove("modal-open");
-      body.classList.remove("modal-open");
-      document.removeEventListener("touchmove", preventScroll);
+      html.classList.remove('modal-open');
+      body.classList.remove('modal-open');
+      document.removeEventListener('touchmove', preventScroll);
     };
   }, [isOpen]);
 
@@ -1497,21 +1548,34 @@ function MobileFilterModal({
   if (!isOpen) return null;
 
   return (
-    <div className="mobile-filter-overlay open" onClick={onClose}>
-      <div className="mobile-filter-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-swipe-indicator">
-          <div className="swipe-bar"></div>
+    <div
+      className="fixed inset-0 z-[2000] flex items-end justify-center bg-slate-950/45 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="flex max-h-[90dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-t-[30px] border border-white/70 bg-white shadow-[0_-24px_70px_rgba(15,23,42,0.24)]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex shrink-0 justify-center px-4 pb-1 pt-3">
+          <div className="h-1 w-12 rounded-full bg-slate-200"></div>
         </div>
 
-        <div className="mobile-filter-header">
-          <div className="mobile-filter-header-left">
-            <h3>Фільтри</h3>
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 pb-4 pt-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <h3 className="text-xl font-black tracking-[-0.03em] text-slate-950">
+              Фільтри
+            </h3>
             {activeCount > 0 && (
-              <div className="filter-stats">Активно: {activeCount}</div>
+              <div className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-black text-emerald-700 ring-1 ring-emerald-100">
+                Активно: {activeCount}
+              </div>
             )}
           </div>
 
-          <button className="mobile-filter-close" onClick={onClose}>
+          <button
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-500 transition hover:bg-slate-100"
+            onClick={onClose}
+          >
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
               <path
                 d="M15 5L5 15M5 5l10 10"
@@ -1523,10 +1587,10 @@ function MobileFilterModal({
           </button>
         </div>
 
-        <div className="mobile-filter-body">
-          <div className="mobile-filter-section">
-            <div className="filter-title">
-              <MapPin size={16} className="section-icon" />
+        <div className="mobile-filter-body flex-1 overflow-y-auto overscroll-contain px-4 py-4 [-webkit-overflow-scrolling:touch]">
+          <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+            <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
+              <MapPin size={16} className="text-emerald-600" />
               Місто
             </div>
             <CheckboxGroup
@@ -1537,11 +1601,11 @@ function MobileFilterModal({
             />
           </div>
 
-          {localListingType === "vacancy" && (
+          {localListingType === 'vacancy' && (
             <>
-              <div className="mobile-filter-section">
-                <div className="filter-title">
-                  <Briefcase size={16} className="section-icon" />
+              <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+                <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
+                  <Briefcase size={16} className="text-emerald-600" />
                   Галузь
                 </div>
                 <CheckboxGroup
@@ -1552,9 +1616,9 @@ function MobileFilterModal({
                 />
               </div>
 
-              <div className="mobile-filter-section">
-                <div className="filter-title">
-                  <Building2 size={16} className="section-icon" />
+              <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+                <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
+                  <Building2 size={16} className="text-emerald-600" />
                   Тип роботодавця
                 </div>
                 <CheckboxGroup
@@ -1565,9 +1629,9 @@ function MobileFilterModal({
                 />
               </div>
 
-              <div className="mobile-filter-section">
-                <div className="filter-title">
-                  <FileText size={16} className="section-icon" />
+              <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+                <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
+                  <FileText size={16} className="text-emerald-600" />
                   Тип контракту
                 </div>
                 <CheckboxGroup
@@ -1578,9 +1642,9 @@ function MobileFilterModal({
                 />
               </div>
 
-              <div className="mobile-filter-section">
-                <div className="filter-title">
-                  <Home size={16} className="section-icon" />
+              <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+                <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
+                  <Home size={16} className="text-emerald-600" />
                   Житло
                 </div>
                 <CheckboxGroup
@@ -1591,9 +1655,9 @@ function MobileFilterModal({
                 />
               </div>
 
-              <div className="mobile-filter-section">
-                <div className="filter-title">
-                  <Shield size={16} className="section-icon" />
+              <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+                <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
+                  <Shield size={16} className="text-emerald-600" />
                   Медстраховка
                 </div>
                 <CheckboxGroup
@@ -1604,9 +1668,9 @@ function MobileFilterModal({
                 />
               </div>
 
-              <div className="mobile-filter-section">
-                <div className="filter-title">
-                  <Briefcase size={16} className="section-icon" />
+              <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+                <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
+                  <Briefcase size={16} className="text-emerald-600" />
                   Аванси
                 </div>
                 <CheckboxGroup
@@ -1617,9 +1681,9 @@ function MobileFilterModal({
                 />
               </div>
 
-              <div className="mobile-filter-section">
-                <div className="filter-title">
-                  <Users size={16} className="section-icon" />
+              <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+                <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
+                  <Users size={16} className="text-emerald-600" />
                   Для кого
                 </div>
                 <CheckboxGroup
@@ -1630,9 +1694,9 @@ function MobileFilterModal({
                 />
               </div>
 
-              <div className="mobile-filter-section">
-                <div className="filter-title">
-                  <HeartHandshake size={16} className="section-icon" />
+              <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+                <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
+                  <HeartHandshake size={16} className="text-emerald-600" />
                   Сімейні пари
                 </div>
                 <ToggleSwitch
@@ -1643,9 +1707,9 @@ function MobileFilterModal({
                 />
               </div>
 
-              <div className="mobile-filter-section">
-                <div className="filter-title">
-                  <Laptop size={16} className="section-icon" />
+              <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+                <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
+                  <Laptop size={16} className="text-emerald-600" />
                   Віддалена робота
                 </div>
                 <ToggleSwitch
@@ -1658,9 +1722,9 @@ function MobileFilterModal({
             </>
           )}
 
-          <div className="mobile-filter-section">
-            <div className="filter-title">
-              <Clock size={16} className="section-icon" />
+          <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+            <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
+              <Clock size={16} className="text-emerald-600" />
               Тип зайнятості
             </div>
             <CheckboxGroup
@@ -1671,9 +1735,9 @@ function MobileFilterModal({
             />
           </div>
 
-          <div className="mobile-filter-section">
-            <div className="filter-title">
-              <BarChart3 size={16} className="section-icon" />
+          <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+            <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
+              <BarChart3 size={16} className="text-emerald-600" />
               Досвід роботи
             </div>
             <CheckboxGroup
@@ -1684,9 +1748,9 @@ function MobileFilterModal({
             />
           </div>
 
-          <div className="mobile-filter-section">
-            <div className="filter-title">
-              <Languages size={16} className="section-icon" />
+          <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+            <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
+              <Languages size={16} className="text-emerald-600" />
               Мова
             </div>
             <CheckboxGroup
@@ -1698,11 +1762,17 @@ function MobileFilterModal({
           </div>
         </div>
 
-        <div className="mobile-filter-footer">
-          <button className="mobile-filter-reset" onClick={handleLocalReset}>
+        <div className="grid shrink-0 grid-cols-2 gap-3 border-t border-slate-200 bg-white px-4 py-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
+          <button
+            className="min-h-12 rounded-2xl border border-slate-200 bg-white text-sm font-black text-slate-600 transition hover:bg-slate-50"
+            onClick={handleLocalReset}
+          >
             Скинути всі
           </button>
-          <button className="mobile-filter-apply" onClick={handleLocalApply}>
+          <button
+            className="min-h-12 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-sm font-black text-white shadow-[0_14px_30px_rgba(16,185,129,0.28)] transition hover:-translate-y-0.5"
+            onClick={handleLocalApply}
+          >
             Застосувати
           </button>
         </div>
@@ -1798,61 +1868,61 @@ function Filters({
   const normalizeFilterCity = (item) => {
     if (!item) return null;
 
-    const raw = item.normalized_city || item.city || "";
+    const raw = item.normalized_city || item.city || '';
     if (!raw) return null;
 
     const normalized = raw
       .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[.,/\\;:_|()[\]{}]+/g, " ")
-      .replace(/[-–—]+/g, " ")
-      .replace(/\s+/g, " ")
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[.,/\\;:_|()[\]{}]+/g, ' ')
+      .replace(/[-–—]+/g, ' ')
+      .replace(/\s+/g, ' ')
       .trim();
 
     if (
-      normalized.includes("praha") ||
-      normalized.includes("prague") ||
-      normalized.includes("praga") ||
-      normalized.includes("прага")
+      normalized.includes('praha') ||
+      normalized.includes('prague') ||
+      normalized.includes('praga') ||
+      normalized.includes('прага')
     ) {
-      return "Praha";
+      return 'Praha';
     }
 
-    if (normalized.includes("brno") || normalized.includes("брно"))
-      return "Brno";
+    if (normalized.includes('brno') || normalized.includes('брно'))
+      return 'Brno';
 
     if (
-      normalized.includes("plzen") ||
-      normalized.includes("pilsen") ||
-      normalized.includes("пльзень") ||
-      normalized.includes("плзень")
+      normalized.includes('plzen') ||
+      normalized.includes('pilsen') ||
+      normalized.includes('пльзень') ||
+      normalized.includes('плзень')
     ) {
-      return "Plzeň";
+      return 'Plzeň';
     }
 
-    if (normalized.includes("ostrava") || normalized.includes("острава"))
-      return "Ostrava";
+    if (normalized.includes('ostrava') || normalized.includes('острава'))
+      return 'Ostrava';
 
-    if (normalized.includes("mlada boleslav")) return "Mladá Boleslav";
-    if (normalized.includes("liberec") || normalized.includes("ліберець"))
-      return "Liberec";
-    if (normalized.includes("olomouc") || normalized.includes("оломоуц"))
-      return "Olomouc";
+    if (normalized.includes('mlada boleslav')) return 'Mladá Boleslav';
+    if (normalized.includes('liberec') || normalized.includes('ліберець'))
+      return 'Liberec';
+    if (normalized.includes('olomouc') || normalized.includes('оломоуц'))
+      return 'Olomouc';
 
     if (
-      normalized.includes("ceske budejovice") ||
-      normalized.includes("budejovice") ||
-      normalized.includes("будейовіце")
+      normalized.includes('ceske budejovice') ||
+      normalized.includes('budejovice') ||
+      normalized.includes('будейовіце')
     ) {
-      return "České Budějovice";
+      return 'České Budějovice';
     }
 
     if (
-      normalized.includes("hradec kralove") ||
-      normalized.includes("градец")
+      normalized.includes('hradec kralove') ||
+      normalized.includes('градец')
     ) {
-      return "Hradec Králové";
+      return 'Hradec Králové';
     }
 
     return raw;
@@ -1866,18 +1936,18 @@ function Filters({
       try {
         let data = [];
 
-        if (listingType === "vacancy") {
+        if (listingType === 'vacancy') {
           const { data: jobs, error } = await supabase
-            .from("jobs")
+            .from('jobs')
             .select(
-              "city, normalized_city, tags, schedule, experience, housing, remote, work_type, contract_type, language, industry, medical_insurance, advances, gender_audience",
+              'city, normalized_city, tags, schedule, experience, housing, remote, work_type, contract_type, language, industry, medical_insurance, advances, gender_audience',
             );
           if (error) throw error;
           data = jobs || [];
         } else {
           const { data: resumes, error } = await supabase
-            .from("resumes")
-            .select("city, schedule, experience, language");
+            .from('resumes')
+            .select('city, schedule, experience, language');
 
           if (error) throw error;
           data = resumes || [];
@@ -1889,7 +1959,7 @@ function Filters({
         const knownCities = Object.values(CITY_ID_TO_NORMALIZED);
 
         CITIES_BASE.forEach((city) => {
-          if (city.id === "other") {
+          if (city.id === 'other') {
             cityCounts.other = data.filter((item) => {
               const normalized = normalizeFilterCity(item);
               return normalized && !knownCities.includes(normalized);
@@ -1905,9 +1975,9 @@ function Filters({
 
         // Підрахунок для галузей
         const industryCounts = {};
-        if (listingType === "vacancy") {
+        if (listingType === 'vacancy') {
           // 🔍 ЛОГ ВСІХ INDUSTRY З БД
-          console.log("=== RAW INDUSTRY VALUES FROM DB ===");
+          console.log('=== RAW INDUSTRY VALUES FROM DB ===');
           data.forEach((item) => {
             console.log(
               `Job: ${item.title}, Industry field: "${item.industry}", Type: ${typeof item.industry}`,
@@ -1923,18 +1993,18 @@ function Filters({
             }).length;
           });
 
-          console.log("Industry counts:", industryCounts);
+          console.log('Industry counts:', industryCounts);
         }
 
         // Підрахунок для мов
         const languageCounts = {};
         LANGUAGES_BASE.forEach((lang) => {
-          if (listingType === "vacancy") {
+          if (listingType === 'vacancy') {
             languageCounts[lang.id] = data.filter((item) => {
               return (
                 item.tags &&
                 item.tags.some((tag) => {
-                  const tagLabel = typeof tag === "object" ? tag.label : tag;
+                  const tagLabel = typeof tag === 'object' ? tag.label : tag;
                   return tagLabel === lang.tag;
                 })
               );
@@ -1954,14 +2024,14 @@ function Filters({
 
         // Підрахунок для типу роботодавця
         const workTypeCounts = {};
-        if (listingType === "vacancy") {
+        if (listingType === 'vacancy') {
           WORK_TYPE_BASE.forEach((type) => {
             workTypeCounts[type.id] = data.filter((item) => {
               return (
                 item.work_type === type.id ||
                 (item.tags &&
                   item.tags.some((tag) => {
-                    const tagLabel = typeof tag === "object" ? tag.label : tag;
+                    const tagLabel = typeof tag === 'object' ? tag.label : tag;
                     return tagLabel === type.tag;
                   }))
               );
@@ -1971,14 +2041,14 @@ function Filters({
 
         // Підрахунок для типів контракту
         const contractCounts = {};
-        if (listingType === "vacancy") {
+        if (listingType === 'vacancy') {
           CONTRACTS_BASE.forEach((contract) => {
             contractCounts[contract.id] = data.filter((item) => {
               return (
                 item.contract_type === contract.id ||
                 (item.tags &&
                   item.tags.some((tag) => {
-                    const tagLabel = typeof tag === "object" ? tag.label : tag;
+                    const tagLabel = typeof tag === 'object' ? tag.label : tag;
                     return tagLabel === contract.tag;
                   }))
               );
@@ -2004,7 +2074,7 @@ function Filters({
 
         // Підрахунок для житла
         const housingCounts = {};
-        if (listingType === "vacancy") {
+        if (listingType === 'vacancy') {
           HOUSING_OPTIONS_BASE.forEach((housing) => {
             housingCounts[housing.id] = data.filter(
               (item) => item.housing === housing.value,
@@ -2016,7 +2086,7 @@ function Filters({
         const advancesCounts = { yes: 0, no: 0 };
         const genderAudienceCounts = { male: 0, female: 0, all: 0 };
 
-        if (listingType === "vacancy") {
+        if (listingType === 'vacancy') {
           data.forEach((item) => {
             if (item.medical_insurance === true) insuranceCounts.yes += 1;
             if (item.medical_insurance === false) insuranceCounts.no += 1;
@@ -2040,7 +2110,7 @@ function Filters({
           })),
         );
 
-        if (listingType === "vacancy") {
+        if (listingType === 'vacancy') {
           setIndustriesData(
             INDUSTRIES_BASE.map((industry) => ({
               ...industry,
@@ -2128,7 +2198,7 @@ function Filters({
           })),
         );
       } catch (error) {
-        console.error("Error fetching filter counts:", error);
+        console.error('Error fetching filter counts:', error);
       } finally {
         setIsLoadingCounts(false);
       }
@@ -2300,7 +2370,7 @@ function Filters({
 
   return (
     <>
-      <aside className="filters desktop-filters">
+      <aside className="desktop-filters-scroll sticky top-24 hidden max-h-[calc(100dvh-112px)] w-[240px] shrink-0 overflow-y-auto pr-2 lg:block">
         <DesktopFilters
           listingType={listingType}
           onListingTypeChange={onListingTypeChange}
@@ -2348,7 +2418,7 @@ function Filters({
         />
       </aside>
 
-      <div className="mobile-filters">
+      <div className="mb-3 flex w-full gap-2 rounded-[24px] border border-slate-200/80 bg-white/80 p-2 shadow-[0_14px_34px_rgba(15,23,42,0.06)] backdrop-blur-xl lg:hidden max-[380px]:rounded-[20px] max-[380px]:p-1.5">
         <MobileListingTypeSwitch
           listingType={listingType}
           onListingTypeChange={onListingTypeChange}
