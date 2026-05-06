@@ -51,7 +51,7 @@ function ScrollToTop() {
       aria-label="Повернутись нагору"
       title="Повернутись нагору"
       onClick={scrollToTop}
-      className={`group fixed bottom-[calc(18px+env(safe-area-inset-bottom))] right-4 z-[1900] flex h-[56px] w-[56px] items-center justify-center rounded-full transition-all duration-300 sm:bottom-6 sm:right-6 sm:h-[60px] sm:w-[60px] ${
+      className={`group fixed bottom-[calc(18px+env(safe-area-inset-bottom))] right-4 z-[900] flex h-[56px] w-[56px] items-center justify-center rounded-full transition-all duration-300 sm:bottom-6 sm:right-6 sm:h-[60px] sm:w-[60px] ${
         visible
           ? 'translate-y-0 scale-100 opacity-100'
           : 'pointer-events-none translate-y-5 scale-90 opacity-0'
