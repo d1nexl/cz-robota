@@ -802,7 +802,7 @@ function JobDetail({ onLoginClick }) {
     <>
       <Helmet>
         <title>
-          {job.title} в {job.city} | Robota-CZ
+          {job.title} — робота в {job.city} для українців | Robota-CZ
         </title>
         <meta name="description" content={generateMetaDescription()} />
         <meta
@@ -812,7 +812,7 @@ function JobDetail({ onLoginClick }) {
         <link rel="canonical" href={`https://robota-cz.cz/job/${job.id}`} />
         <meta
           property="og:title"
-          content={`${job.title} в ${job.city} | Robota-CZ`}
+          content={`${job.title} — робота в ${job.city} для українців | Robota-CZ`}
         />
         <meta
           property="og:description"
@@ -826,7 +826,10 @@ function JobDetail({ onLoginClick }) {
         <meta property="og:site_name" content="Robota-CZ" />
         {job.image_url && <meta property="og:image" content={job.image_url} />}
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={`${job.title} в ${job.city}`} />
+        <meta
+          name="twitter:title"
+          content={`${job.title} — робота в ${job.city} для українців`}
+        />
         <meta
           name="twitter:description"
           content={generateMetaDescription().substring(0, 200)}
@@ -889,7 +892,7 @@ function JobDetail({ onLoginClick }) {
                     </div>
 
                     <h1 className="break-words text-[25px] font-black leading-tight tracking-[-0.045em] text-slate-950 max-[380px]:text-[22px] sm:text-4xl">
-                      {job.title}
+                      {job.title} в {job.city}
                     </h1>
 
                     <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-sm font-semibold text-slate-500">

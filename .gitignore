@@ -24,3 +24,6 @@ dist-ssr
 *.sw?
 .env
 .env.*
+
+# Sitemap script with local keys
+scripts/generate-sitemap.js
