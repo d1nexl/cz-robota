@@ -234,6 +234,12 @@ function EmployerApplications() {
       };
 
       showToast(statusLabels[newStatus], 'success', 2000);
+      // Надсилаємо email кандидату (тільки для accepted/rejected)
+      if (newStatus === 'accepted' || newStatus === 'rejected') {
+        await supabase.functions.invoke('send-status-email', {
+          body: { type: newStatus, applicationId },
+        });
+      }
     } catch (error) {
       console.error('Error updating status:', error);
       showToast('Помилка оновлення статусу', 'error', 3000);
@@ -306,6 +312,9 @@ function EmployerApplications() {
       setReplyText((prev) => ({ ...prev, [applicationId]: '' }));
       setReplyOpenId(null);
       showToast('Відповідь надіслано', 'success', 2000);
+      await supabase.functions.invoke('send-status-email', {
+        body: { type: 'reply', applicationId },
+      });
     } catch (error) {
       console.error('Error sending reply:', error);
       showToast('Не вдалося надіслати відповідь', 'error', 3000);
