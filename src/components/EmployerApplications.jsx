@@ -316,6 +316,10 @@ function EmployerApplications() {
     if (applicantId) navigate(`/profile/${applicantId}`);
   };
 
+  const handleJobClick = (jobId) => {
+    if (jobId) navigate(`/job/${jobId}`);
+  };
+
   if (isLoading) {
     return (
       <div className={pageClass}>
@@ -471,6 +475,7 @@ function EmployerApplications() {
                   sendReply={sendReply}
                   updateStatus={updateStatus}
                   onProfileClick={handleProfileClick}
+                  onJobClick={handleJobClick}
                 />
               ))}
             </div>
@@ -491,11 +496,13 @@ function ApplicationCard({
   sendReply,
   updateStatus,
   onProfileClick,
+  onJobClick,
 }) {
   const config = statusConfig[app.status || 'pending'] || statusConfig.pending;
   const StatusIcon = config.Icon;
   const applicantName = app.applicant_name || 'Кандидат';
   const applicantId = app.applicant_id || app.user_id;
+  const jobId = app.job_id;
 
   const contactLabel = getContactLabel(app.contact_method);
   const ContactIcon = getContactIcon(app.contact_method);
@@ -577,12 +584,19 @@ function ApplicationCard({
             </div>
           </div>
 
-          <div className="mt-4 flex min-w-0 items-center gap-3 rounded-[22px] border border-slate-200 bg-slate-50/70 p-3">
+          <button
+            type="button"
+            className={`mt-4 flex w-full min-w-0 items-center gap-3 rounded-[22px] border border-slate-200 bg-slate-50/70 p-3 text-left transition hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-emerald-50/70 ${
+              jobId ? 'cursor-pointer' : 'cursor-default'
+            }`}
+            onClick={() => jobId && onJobClick(jobId)}
+            title={jobId ? 'Перейти до вакансії' : undefined}
+          >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white text-emerald-600 ring-1 ring-emerald-100">
               <Briefcase size={17} />
             </div>
 
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="text-[11px] font-black uppercase tracking-[0.1em] text-slate-400">
                 Вакансія
               </div>
@@ -590,7 +604,14 @@ function ApplicationCard({
                 {app.job_title || 'Вакансія'}
               </div>
             </div>
-          </div>
+
+            {jobId && (
+              <ExternalLink
+                size={15}
+                className="shrink-0 text-slate-400 transition group-hover:text-emerald-600"
+              />
+            )}
+          </button>
 
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {app.applicant_phone && (
