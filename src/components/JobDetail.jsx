@@ -411,22 +411,33 @@ function JobDetail({ onLoginClick }) {
     setIsSubmitting(true);
 
     try {
-      const { error } = await supabase.from('job_applications').insert({
-        job_id: job.id,
-        job_title: job.title,
-        employer_id: job.user_id,
-        applicant_id: user.id,
-        applicant_name: applyForm.name,
-        applicant_phone: applyForm.phone,
-        applicant_email: applicantProfile?.email || null,
-        contact_method: applyForm.contactMethod,
-        message: applyForm.message || null,
-        status: 'pending',
-        created_at: new Date().toISOString(),
-        job_contacts: Array.isArray(job.contacts) ? job.contacts : [],
-      });
+      const { data: application, error } = await supabase
+        .from('job_applications')
+        .insert({
+          job_id: job.id,
+          job_title: job.title,
+          employer_id: job.user_id,
+          applicant_id: user.id,
+          applicant_name: applyForm.name,
+          applicant_phone: applyForm.phone,
+          applicant_email: applicantProfile?.email || null,
+          contact_method: applyForm.contactMethod,
+          message: applyForm.message || null,
+          status: 'pending',
+          created_at: new Date().toISOString(),
+          job_contacts: Array.isArray(job.contacts) ? job.contacts : [],
+        })
+        .select()
+        .single();
 
       if (error) throw error;
+
+      await supabase.functions.invoke('send-job-application-email', {
+        body: {
+          job,
+          application,
+        },
+      });
 
       showToast(
         "Відгук успішно надіслано! Роботодавець зв'яжеться з вами",
