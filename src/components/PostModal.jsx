@@ -3,7 +3,6 @@ import {
   X,
   Briefcase,
   Users,
-  Building2,
   MapPin,
   DollarSign,
   Clock,
@@ -25,7 +24,6 @@ import {
   MessageSquare,
   School,
   ChevronDown,
-  Image as ImageIcon,
   Upload,
   Trash2,
 } from 'lucide-react';
@@ -599,14 +597,14 @@ function PostModal({ isOpen, onClose, onSuccess }) {
         errorMessages.push('Вкажіть назву компанії');
       }
 
-      // Перевірка: хоча б один з полів (тип контракту або тип роботодавця) має бути заповнений
-      const hasContractOrWorkType = formData.contractType || formData.workType;
-      if (!hasContractOrWorkType) {
-        newErrors.typeRequired =
-          'Оберіть хоча б один: Тип контракту або Тип роботодавця';
-        errorMessages.push(
-          'Оберіть хоча б один: Тип контракту або Тип роботодавця',
-        );
+      if (!formData.industry) {
+        newErrors.industry = 'Оберіть галузь';
+        errorMessages.push('Оберіть галузь');
+      }
+
+      if (!formData.workType) {
+        newErrors.workType = 'Оберіть тип роботодавця';
+        errorMessages.push('Оберіть тип роботодавця');
       }
 
       // Житло - обов'язкове поле
@@ -626,24 +624,6 @@ function PostModal({ isOpen, onClose, onSuccess }) {
           newErrors.housingPrice = 'Вкажіть ціну житла';
           errorMessages.push('Вкажіть ціну житла');
         }
-      }
-
-      // Медстраховка - обов'язкове поле
-      if (formData.medicalInsurance === null) {
-        newErrors.medicalInsurance = 'Оберіть наявність медстраховки';
-        errorMessages.push('Оберіть наявність медстраховки');
-      }
-
-      // Аванси - обов'язкове поле
-      if (formData.advances === null) {
-        newErrors.advances = 'Оберіть наявність авансів';
-        errorMessages.push('Оберіть наявність авансів');
-      }
-
-      // Для сімейних пар - обов'язкове поле
-      if (formData.couples === null) {
-        newErrors.couples = 'Оберіть, чи підходить вакансія для сімейних пар';
-        errorMessages.push('Оберіть, чи підходить вакансія для сімейних пар');
       }
     }
 
@@ -1031,7 +1011,8 @@ function PostModal({ isOpen, onClose, onSuccess }) {
   const renderJobFilters = () => (
     <>
       <div className={fieldGroupClass}>
-        <label>Галузь</label>
+        <label>Галузь *</label>
+
         <CustomSelect
           value={formData.industry}
           onChange={(e) =>
@@ -1042,10 +1023,15 @@ function PostModal({ isOpen, onClose, onSuccess }) {
               },
             })
           }
+          error={!!errors.industry}
           options={industryOptions}
           placeholder="Виберіть галузь"
           icon={<BriefcaseIcon size={14} />}
         />
+
+        {errors.industry && (
+          <div className={smallErrorClass}>{errors.industry}</div>
+        )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -1068,7 +1054,8 @@ function PostModal({ isOpen, onClose, onSuccess }) {
         </div>
 
         <div className={fieldGroupClass}>
-          <label>Тип роботодавця</label>
+          <label>Тип роботодавця *</label>
+
           <CustomSelect
             value={formData.workType}
             onChange={(e) =>
@@ -1079,18 +1066,17 @@ function PostModal({ isOpen, onClose, onSuccess }) {
                 },
               })
             }
+            error={!!errors.workType}
             options={workTypeOptions}
             placeholder="Виберіть тип"
             icon={<BuildingIcon size={14} />}
           />
+
+          {errors.workType && (
+            <div className={smallErrorClass}>{errors.workType}</div>
+          )}
         </div>
       </div>
-
-      {errors.typeRequired && (
-        <div className="rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-center text-sm font-bold text-red-600">
-          {errors.typeRequired}
-        </div>
-      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className={fieldGroupClass}>
@@ -1242,7 +1228,7 @@ function PostModal({ isOpen, onClose, onSuccess }) {
       </div>
 
       <div className={fieldGroupClass}>
-        <label>Медстраховка *</label>
+        <label>Медстраховка</label>
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-1">
           <button
             type="button"
@@ -1274,7 +1260,7 @@ function PostModal({ isOpen, onClose, onSuccess }) {
       </div>
 
       <div className={fieldGroupClass}>
-        <label>Аванси *</label>
+        <label>Аванси</label>
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-1">
           <button
             type="button"
@@ -1306,7 +1292,7 @@ function PostModal({ isOpen, onClose, onSuccess }) {
       </div>
 
       <div className={fieldGroupClass}>
-        <label>Для сімейних пар *</label>
+        <label>Для сімейних пар</label>
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-1">
           <button
             type="button"

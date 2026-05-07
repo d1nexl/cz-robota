@@ -1431,8 +1431,14 @@ function UsersTab({
   onViewProfile,
   onOpenDetails,
 }) {
+  const mobileActionClass =
+    'inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-2 text-[12px] font-black text-slate-600 shadow-sm transition active:scale-[0.98]';
+
+  const mobileDangerClass =
+    'inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-2xl border border-red-100 bg-red-50 px-2 text-[12px] font-black text-red-600 transition active:scale-[0.98]';
+
   return (
-    <section className={`${glassCardClass} overflow-hidden`}>
+    <section className={`${glassCardClass} max-w-full overflow-hidden`}>
       <TableHeader
         Icon={Users}
         title="Користувачі"
@@ -1467,24 +1473,30 @@ function UsersTab({
                   <th className="px-5 py-4 text-right">Дії</th>
                 </tr>
               </thead>
+
               <tbody className="divide-y divide-slate-100">
                 {users.map((item) => (
                   <tr key={item.id} className="transition hover:bg-slate-50/80">
                     <td className="px-5 py-4">
                       <UserCell user={item} />
                     </td>
+
                     <td className="px-5 py-4 text-sm font-semibold text-slate-600">
                       {item.email || item.phone || '—'}
                     </td>
+
                     <td className="px-5 py-4 text-sm font-semibold text-slate-600">
                       {item.location || '—'}
                     </td>
+
                     <td className="px-5 py-4">
                       <RoleBadge admin={item.is_admin} role={item.role} />
                     </td>
+
                     <td className="px-5 py-4 text-sm font-semibold text-slate-500">
                       {item.formattedDate}
                     </td>
+
                     <td className="px-5 py-4">
                       <div className="flex justify-end gap-2">
                         <IconButton
@@ -1492,11 +1504,13 @@ function UsersTab({
                           Icon={Eye}
                           onClick={() => onOpenDetails(item)}
                         />
+
                         <IconButton
                           title="Профіль"
                           Icon={User}
                           onClick={() => onViewProfile(item.id)}
                         />
+
                         <IconButton
                           title={
                             item.is_admin ? 'Зняти адміна' : 'Зробити адміном'
@@ -1510,6 +1524,7 @@ function UsersTab({
                             )
                           }
                         />
+
                         <IconButton
                           title="Видалити"
                           Icon={Trash2}
@@ -1524,15 +1539,20 @@ function UsersTab({
             </table>
           </div>
 
-          <div className="grid gap-3 p-3 lg:hidden">
+          <div className="grid max-w-full gap-3 p-2 min-[380px]:p-3 lg:hidden">
             {users.map((item) => (
               <MobileCard key={item.id}>
-                <div className="flex items-start justify-between gap-3">
-                  <UserCell user={item} />
-                  <RoleBadge admin={item.is_admin} role={item.role} />
+                <div className="flex min-w-0 items-start gap-3">
+                  <div className="min-w-0 flex-1">
+                    <UserCell user={item} />
+                  </div>
+
+                  <div className="shrink-0">
+                    <RoleBadge admin={item.is_admin} role={item.role} />
+                  </div>
                 </div>
 
-                <div className="mt-3 grid gap-2 text-sm font-semibold text-slate-500">
+                <div className="mt-4 grid min-w-0 gap-2 text-sm font-semibold text-slate-500">
                   <InfoLine
                     Icon={Mail}
                     text={item.email || 'Email не вказано'}
@@ -1544,35 +1564,42 @@ function UsersTab({
                   <InfoLine Icon={Calendar} text={item.formattedDate} />
                 </div>
 
-                <div className="mt-3 grid grid-cols-2 gap-2">
+                <div className="mt-4 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
                   <button
-                    className={softButtonClass}
+                    type="button"
+                    className={mobileActionClass}
                     onClick={() => onOpenDetails(item)}
                   >
-                    <Eye size={15} />
+                    <Eye size={14} />
                     Деталі
                   </button>
+
                   <button
-                    className={softButtonClass}
+                    type="button"
+                    className={mobileActionClass}
                     onClick={() => onViewProfile(item.id)}
                   >
-                    <User size={15} />
+                    <User size={14} />
                     Профіль
                   </button>
+
                   <button
-                    className={softButtonClass}
+                    type="button"
+                    className={mobileActionClass}
                     onClick={() =>
                       onUpdateRole(item.id, item.is_admin ? 'user' : 'admin')
                     }
                   >
-                    <Shield size={15} />
+                    <Shield size={14} />
                     {item.is_admin ? 'Зняти' : 'Адмін'}
                   </button>
+
                   <button
-                    className={dangerButtonClass}
+                    type="button"
+                    className={mobileDangerClass}
                     onClick={() => onDelete(item.id)}
                   >
-                    <Trash2 size={15} />
+                    <Trash2 size={14} />
                     Видалити
                   </button>
                 </div>
@@ -2558,14 +2585,14 @@ function InfoLine({ Icon, text }) {
   return (
     <div className="flex min-w-0 items-center gap-2">
       <Icon size={15} className="shrink-0 text-emerald-600" />
-      <span className="truncate">{text}</span>
+      <span className="min-w-0 truncate">{text}</span>
     </div>
   );
 }
 
 function MobileCard({ children }) {
   return (
-    <article className="rounded-[24px] border border-slate-200 bg-white p-4 shadow-sm">
+    <article className="max-w-full overflow-hidden rounded-[24px] border border-slate-200 bg-white p-3 shadow-sm min-[380px]:p-4">
       {children}
     </article>
   );
