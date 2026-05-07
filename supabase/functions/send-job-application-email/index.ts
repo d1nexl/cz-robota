@@ -5,27 +5,31 @@ import { Resend } from 'npm:resend';
 
 const resend = new Resend(Deno.env.get('RESEND_API_KEY'));
 
-const supabase = createClient(
-  Deno.env.get('SUPABASE_URL')!,
-  Deno.env.get('SUPABASE_ANON_KEY')!,
-  {
-    global: {
-      headers: (req) => ({
-        Authorization: req.headers.get('Authorization')!,
-      }),
-    },
-  }
-);
-
 serve(async (req) => {
   try {
     if (req.method !== 'POST') {
       return new Response('Method not allowed', { status: 405 });
     }
 
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      return new Response('Unauthorized', { status: 401 });
+    }
+
+    // ✅ Створюємо клієнт всередині хендлера з токеном поточного юзера
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_ANON_KEY')!,
+      {
+        global: {
+          headers: { Authorization: authHeader },
+        },
+      }
+    );
+
     // Отримуємо кандидата (той хто відгукується)
     const { data: { user }, error: userError } = await supabase.auth.getUser(
-      req.headers.get('Authorization')?.replace('Bearer ', '') || ''
+      authHeader.replace('Bearer ', '')
     );
 
     if (userError || !user) {
@@ -43,7 +47,7 @@ serve(async (req) => {
     const { data: employerProfile, error: employerError } = await supabase
       .from('profiles')
       .select('email, name')
-      .eq('id', job.user_id)  // job.user_id - це ID роботодавця
+      .eq('id', job.user_id) // job.user_id - це ID роботодавця
       .single();
 
     if (employerError || !employerProfile?.email) {
@@ -53,7 +57,7 @@ serve(async (req) => {
 
     const employerEmail = employerProfile.email;
     const employerName = employerProfile.name || 'Роботодавець';
-    const applicantEmail = user.email; // email кандидата
+    const applicantEmail = user.email;
     const jobTitle = job.title;
     const applicantName = application.applicant_name;
     const applicantPhone = application.applicant_phone;
@@ -63,7 +67,7 @@ serve(async (req) => {
 
     const data = await resend.emails.send({
       from: 'Robota CZ <jobs@robota-cz.cz>',
-      to: employerEmail,  // тепер тут буде правильний email
+      to: employerEmail,
       subject: `Нова заявка на вакансію: ${jobTitle}`,
       html: `
         <div style="font-family: Arial; padding: 20px;">

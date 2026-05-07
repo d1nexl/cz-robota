@@ -432,12 +432,21 @@ function JobDetail({ onLoginClick }) {
 
       if (error) throw error;
 
-      await supabase.functions.invoke('send-job-application-email', {
-        body: {
-          job,
-          application,
-        },
-      });
+      // 👇 Додай ось тут, після insert і перед functions.invoke
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      console.log('Session token:', session?.access_token);
+
+      const { data: funcData, error: funcError } =
+        await supabase.functions.invoke('send-job-application-email', {
+          body: {
+            job,
+            application,
+          },
+        });
+
+      console.log('Function response:', funcData, funcError); // 👈 і ось тут
 
       showToast(
         "Відгук успішно надіслано! Роботодавець зв'яжеться з вами",
