@@ -5,11 +5,7 @@
       "destination": "/api/$1"
     },
     {
-      "source": "/(.*)\\.(png|jpg|jpeg|gif|svg|ico|webp|js|css|json|xml|txt|woff|woff2|ttf|eot)",
-      "destination": "/$1.$2"
-    },
-    {
-      "source": "/(.*)",
+      "source": "/((?!api|assets|.*\\..*).*)",
       "destination": "/index.html"
     }
   ],
