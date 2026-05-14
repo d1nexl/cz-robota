@@ -390,6 +390,8 @@ function JobList({ filters, searchQuery = '', onAddPostClick }) {
     return result;
   }, [jobs, filters, searchQuery]);
 
+  // src/components/JobList.jsx - змінити функцію displayedJobs
+
   const displayedJobs = useMemo(() => {
     if (!filteredJobs || !Array.isArray(filteredJobs)) return [];
 
@@ -398,28 +400,37 @@ function JobList({ filters, searchQuery = '', onAddPostClick }) {
     sorted.sort((a, b) => {
       const now = Date.now();
 
+      // VIP статус - найвищий пріоритет
+      const aIsVip = a?.isVip === true || a?.is_vip === true;
+      const bIsVip = b?.isVip === true || b?.is_vip === true;
+
+      // TOP статус (дійсний 3 дні)
       const aTopValid =
-        a?.is_top === true &&
+        (a?.is_top === true || a?.is_top === 'true') &&
         a?.top_at &&
         now - new Date(a.top_at).getTime() < TOP_DURATION;
 
       const bTopValid =
-        b?.is_top === true &&
+        (b?.is_top === true || b?.is_top === 'true') &&
         b?.top_at &&
         now - new Date(b.top_at).getTime() < TOP_DURATION;
 
-      const aTop = aTopValid ? 1 : 0;
-      const bTop = bTopValid ? 1 : 0;
+      // VIP завжди вище за TOP і звичайні
+      if (aIsVip && !bIsVip) return -1;
+      if (!aIsVip && bIsVip) return 1;
 
-      if (aTop !== bTop) return bTop - aTop;
+      // Якщо обидва VIP або обидва не VIP, порівнюємо TOP
+      if (aTopValid && !bTopValid) return -1;
+      if (!aTopValid && bTopValid) return 1;
 
-      if (aTop === 1 && bTop === 1) {
+      // Якщо обидва TOP, сортуємо за датою top_at (новіші вище)
+      if (aTopValid && bTopValid) {
         const aTopAt = a?.top_at ? new Date(a.top_at).getTime() : 0;
         const bTopAt = b?.top_at ? new Date(b.top_at).getTime() : 0;
-
         if (aTopAt !== bTopAt) return bTopAt - aTopAt;
       }
 
+      // Сортування за зарплатою або датою
       if (sort === 'salary') {
         const getNumber = (str) =>
           parseInt(str?.replace(/[^0-9]/g, ''), 10) || 0;
@@ -428,7 +439,6 @@ function JobList({ filters, searchQuery = '', onAddPostClick }) {
 
       const aCreated = a?.created_at ? new Date(a.created_at).getTime() : 0;
       const bCreated = b?.created_at ? new Date(b.created_at).getTime() : 0;
-
       return bCreated - aCreated;
     });
 
@@ -637,8 +647,8 @@ function JobList({ filters, searchQuery = '', onAddPostClick }) {
         <div
           className={
             viewMode === 'grid'
-              ? 'flex flex-col gap-3 sm:grid sm:grid-cols-2 sm:gap-4'
-              : 'flex flex-col gap-3'
+              ? 'overflow-visible flex flex-col gap-3 sm:grid sm:grid-cols-2 sm:gap-4'
+              : 'overflow-visible flex flex-col gap-3'
           }
         >
           {displayedJobs.map((job) => (

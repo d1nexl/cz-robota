@@ -144,6 +144,8 @@ function JobCard({ job, onLoginClick }) {
 
   const isHotJob = (job.views || 0) >= 350;
 
+  const isVipJob = job.isVip === true || job.is_vip === true;
+
   const handleCardClick = (e) => {
     if (
       e.target.closest('[data-card-action="true"]') ||
@@ -308,35 +310,112 @@ function JobCard({ job, onLoginClick }) {
   const visibleTags = uniqueTags.slice(0, 4);
   const hiddenCount = uniqueTags.length - visibleTags.length;
 
-  const cardBg = job.isVip
-    ? 'border-amber-200/80 bg-[radial-gradient(circle_at_top_right,rgba(245,158,11,0.14),transparent_32%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(255,251,235,0.92))]'
-    : isTopJob
-      ? 'border-emerald-200/90 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.16),transparent_32%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(240,253,250,0.92))]'
-      : 'border-slate-200/80 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.08),transparent_30%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(255,255,255,0.94))]';
+  let cardBg = '';
+  let borderClass = '';
+  let shadowClass = '';
+
+  if (isVipJob) {
+    cardBg =
+      'bg-[radial-gradient(circle_at_top_right,rgba(251,191,36,0.22),transparent_34%),radial-gradient(circle_at_bottom_left,rgba(245,158,11,0.16),transparent_28%),linear-gradient(145deg,rgba(255,251,235,0.98),rgba(255,247,237,0.96))]';
+    borderClass = 'border-amber-200/80';
+    shadowClass =
+      'shadow-[0_10px_32px_rgba(245,158,11,0.14)] hover:shadow-[0_20px_52px_rgba(245,158,11,0.22)]';
+  } else if (isTopJob) {
+    cardBg =
+      'bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.16),transparent_32%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(240,253,250,0.92))]';
+    borderClass = 'border-emerald-200/90';
+    shadowClass =
+      'shadow-[0_10px_30px_rgba(16,185,129,0.12)] hover:shadow-[0_18px_46px_rgba(16,185,129,0.18)]';
+  } else {
+    cardBg =
+      'bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.08),transparent_30%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(255,255,255,0.94))]';
+    borderClass = 'border-slate-200/80';
+    shadowClass =
+      'shadow-[0_10px_28px_rgba(15,23,42,0.06)] hover:shadow-[0_18px_42px_rgba(15,23,42,0.10)]';
+  }
 
   return (
     <article
       onClick={handleCardClick}
-      className={`group relative w-full min-w-0 cursor-pointer overflow-hidden rounded-[26px] border p-4 shadow-[0_14px_36px_rgba(15,23,42,0.07)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_24px_54px_rgba(15,23,42,0.11)] max-[380px]:rounded-[22px] max-[380px]:p-3.5 ${cardBg}`}
-    >
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-300/70 to-transparent" />
-      <div className="pointer-events-none absolute -right-16 -top-16 h-36 w-36 rounded-full bg-emerald-300/10 blur-3xl" />
+      className={`
+    group
+    relative
+    w-full
+    min-w-0
+    cursor-pointer
+    overflow-hidden
+    rounded-[26px]
+    border
+    p-4
 
-      {job.isVip && (
-        <div className="absolute right-[-34px] top-5 rotate-45 bg-gradient-to-r from-amber-500 to-orange-400 px-10 py-1 text-[10px] font-black uppercase tracking-[0.12em] text-white shadow-lg">
-          VIP
-        </div>
+    backdrop-blur-xl
+
+    before:pointer-events-none
+    before:absolute
+    before:inset-0
+    before:bg-white/[0.18]
+    before:backdrop-blur-3xl
+    before:content-['']
+
+    transition-all
+    duration-300
+
+    hover:-translate-y-[3px]
+hover:border-emerald-200/90
+
+    max-[380px]:rounded-[22px]
+    max-[380px]:p-3.5
+
+    ${borderClass}
+    ${shadowClass}
+    ${cardBg}
+
+    ${isVipJob ? 'ring-1 ring-amber-200/50 hover:ring-amber-300/60' : ''}
+  `}
+    >
+      {/* VIP - золоте сяйво на краях */}
+      {isVipJob && (
+        <>
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-amber-400 to-orange-400" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-amber-300/60 to-transparent" />
+          <div className="pointer-events-none absolute -right-20 -top-20 h-40 w-40 rounded-full bg-amber-400/20 blur-3xl" />
+          <div className="pointer-events-none absolute -left-20 -bottom-20 h-40 w-40 rounded-full bg-orange-400/15 blur-3xl" />
+        </>
       )}
 
-      <div className="flex min-w-0 flex-col gap-4">
+      {/* Звичайний TOP ефект (тільки якщо не VIP) */}
+      {!isVipJob && isTopJob && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-300/70 to-transparent" />
+      )}
+
+      {!isVipJob && !isTopJob && (
+        <div className="pointer-events-none absolute -right-16 -top-16 h-36 w-36 rounded-full bg-emerald-300/10 blur-3xl" />
+      )}
+
+      <div className="relative z-10 flex min-w-0 flex-col gap-4">
         <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 flex-1 max-[640px]:pr-12 max-[380px]:pr-10">
             <div className="mb-2 flex flex-wrap items-center gap-2 pr-2">
-              {isTopJob && <StatusBadge type="top" />}
-              {isHotJob && <StatusBadge type="hot" />}
+              {isVipJob ? (
+                <div className="relative inline-flex">
+                  <div className="absolute inset-0 rounded-full bg-amber-400/40 blur-md" />
+
+                  <span className="relative inline-flex items-center gap-1.5 rounded-full border border-amber-300/60 bg-gradient-to-br from-amber-400 via-orange-400 to-amber-500 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-[0.12em] text-white shadow-[0_10px_30px_rgba(245,158,11,0.35)] backdrop-blur-xl">
+                    <Crown size={12} className="text-yellow-100" />
+                    PREMIUM
+                  </span>
+                </div>
+              ) : (
+                <>
+                  {isTopJob && <StatusBadge type="top" />}
+                  {isHotJob && <StatusBadge type="hot" />}
+                </>
+              )}
             </div>
 
-            <h2 className="line-clamp-2 text-[19px] font-black leading-tight tracking-[-0.035em] text-slate-950 transition group-hover:text-emerald-700 max-[380px]:text-[17px] sm:text-xl">
+            <h2
+              className={`line-clamp-2 text-[19px] font-black leading-tight tracking-[-0.035em] transition max-[380px]:text-[17px] sm:text-xl ${isVipJob ? 'text-amber-900 group-hover:text-amber-700' : 'text-slate-950 group-hover:text-emerald-700'}`}
+            >
               {job.title}
             </h2>
 
@@ -398,7 +477,7 @@ function JobCard({ job, onLoginClick }) {
                 type="button"
                 data-card-action="true"
                 onClick={handleToggleSaved}
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border bg-white/95 shadow-[0_8px_20px_rgba(15,23,42,0.08)] backdrop-blur transition hover:scale-105 max-[640px]:absolute max-[640px]:right-3 max-[640px]:top-3 max-[640px]:z-20 max-[380px]:right-2.5 max-[380px]:top-2.5 max-[380px]:h-9 max-[380px]:w-9 ${
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border bg-white/80 backdrop-blur-xl shadow-[0_8px_25px_rgba(15,23,42,0.08)] transition-all duration-300 hover:scale-110 hover:-translate-y-0.5 ${
                   saved
                     ? 'border-emerald-200 text-emerald-600 hover:border-red-200 hover:bg-red-50 hover:text-red-500'
                     : 'border-slate-200 text-slate-400 hover:border-red-200 hover:bg-red-50 hover:text-red-500'

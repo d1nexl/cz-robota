@@ -36,6 +36,7 @@ import {
   ChevronDown,
   X,
   Check,
+  Crown,
 } from 'lucide-react';
 import { useSavedJobs } from '../components/contexts/SavedJobsContext';
 import { useToast } from './ToastContainer';
@@ -818,6 +819,8 @@ function JobDetail({ onLoginClick }) {
     Date.now() - new Date(job.top_at).getTime() < TOP_DURATION;
   const detailTags = getJobTags(job);
 
+  const isVipJobDetail = job?.isVip === true || job?.is_vip === true;
+
   return (
     <>
       <Helmet>
@@ -876,7 +879,42 @@ function JobDetail({ onLoginClick }) {
 
           <div className="grid min-w-0 gap-4 lg:grid-cols-[1fr_360px] xl:gap-6">
             <div className="min-w-0">
-              <DetailCard>
+              <DetailCard
+                className={
+                  isVipJobDetail
+                    ? `
+relative
+overflow-hidden
+border border-amber-200/70
+
+bg-[radial-gradient(circle_at_top_right,rgba(251,191,36,0.22),transparent_30%),radial-gradient(circle_at_bottom_left,rgba(249,115,22,0.14),transparent_24%),linear-gradient(180deg,rgba(255,251,235,0.98),rgba(255,247,237,0.96))]
+
+shadow-[0_24px_70px_rgba(245,158,11,0.18)]
+
+before:absolute
+before:inset-0
+before:bg-[linear-gradient(120deg,transparent,rgba(255,255,255,0.16),transparent)]
+before:animate-[shine_7s_linear_infinite]
+`
+                    : 'relative'
+                }
+              >
+                {isVipJobDetail && (
+                  <>
+                    <div className="pointer-events-none absolute inset-0 rounded-[28px] ring-1 ring-amber-300/40" />
+
+                    <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
+
+                    <div className="pointer-events-none absolute -right-20 -top-20 h-52 w-52 rounded-full bg-amber-300/20 blur-3xl" />
+
+                    <div className="pointer-events-none absolute -left-16 bottom-0 h-40 w-40 rounded-full bg-orange-300/15 blur-3xl" />
+
+                    <div className="pointer-events-none absolute right-5 top-5 text-amber-300 animate-pulse">
+                      ✦
+                    </div>
+                  </>
+                )}
+
                 {job.image_url && (
                   <div className="-mx-4 -mt-4 mb-4 overflow-hidden rounded-t-[26px] bg-slate-100 max-[380px]:-mx-3.5 max-[380px]:-mt-3.5 sm:-mx-6 sm:-mt-6">
                     <img
@@ -891,27 +929,40 @@ function JobDetail({ onLoginClick }) {
                 <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 flex-1">
                     <div className="mb-3 flex flex-wrap items-center gap-2">
-                      {job.isVip && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-400 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.1em] text-white shadow-[0_10px_24px_rgba(245,158,11,0.22)]">
-                          <Award size={13} />
-                          VIP
-                        </span>
-                      )}
-                      {isTopJob && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.1em] text-white shadow-[0_10px_24px_rgba(16,185,129,0.28)]">
-                          <ChevronUp size={13} />
-                          TOP
-                        </span>
-                      )}
-                      {(job.views || 0) >= 350 && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-orange-500 to-red-500 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.1em] text-white shadow-[0_10px_24px_rgba(249,115,22,0.24)]">
-                          <Flame size={13} />
-                          HOT
-                        </span>
+                      {isVipJobDetail ? (
+                        <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/50 bg-white/70 px-4 py-2 backdrop-blur-xl shadow-[0_10px_30px_rgba(245,158,11,0.18)]">
+                          <div className="relative flex h-2.5 w-2.5">
+                            <div className="absolute inset-0 animate-ping rounded-full bg-amber-400 opacity-75" />
+                            <div className="relative h-2.5 w-2.5 rounded-full bg-amber-500" />
+                          </div>
+
+                          <Crown size={14} className="text-amber-600" />
+
+                          <span className="text-[11px] font-black uppercase tracking-[0.12em] text-amber-700">
+                            Premium вакансія
+                          </span>
+                        </div>
+                      ) : (
+                        <>
+                          {isTopJob && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.1em] text-white shadow-[0_10px_24px_rgba(16,185,129,0.28)]">
+                              <ChevronUp size={13} />
+                              TOP
+                            </span>
+                          )}
+                          {(job.views || 0) >= 350 && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-orange-500 to-red-500 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.1em] text-white shadow-[0_10px_24px_rgba(249,115,22,0.24)]">
+                              <Flame size={13} />
+                              HOT
+                            </span>
+                          )}
+                        </>
                       )}
                     </div>
 
-                    <h1 className="break-words text-[25px] font-black leading-tight tracking-[-0.045em] text-slate-950 max-[380px]:text-[22px] sm:text-4xl">
+                    <h1
+                      className={`break-words text-[25px] font-black leading-tight tracking-[-0.045em] max-[380px]:text-[22px] sm:text-4xl ${isVipJobDetail ? 'text-amber-900' : 'text-slate-950'}`}
+                    >
                       {job.title} в {job.city}
                     </h1>
 
@@ -980,14 +1031,32 @@ function JobDetail({ onLoginClick }) {
                 </div>
 
                 <div className="mt-5 flex flex-col gap-4">
-                  <div className="inline-flex max-w-full flex-col items-start gap-1 rounded-[24px] border border-emerald-200 bg-emerald-50/80 p-4 shadow-[0_14px_34px_rgba(16,185,129,0.10)] sm:self-start">
-                    <div className="flex min-w-0 items-center gap-2 text-emerald-700">
+                  <div
+                    className={`inline-flex max-w-full flex-col items-start gap-1 rounded-[24px] border p-4 shadow-[0_18px_40px_rgba(245,158,11,0.14)] sm:self-start ${
+                      isVipJobDetail
+                        ? 'border-amber-300/60 bg-gradient-to-br from-amber-50 to-orange-50'
+                        : 'border-emerald-200 bg-emerald-50/80'
+                    }`}
+                  >
+                    <div
+                      className={`flex min-w-0 items-center gap-2 ${isVipJobDetail ? 'text-amber-700' : 'text-emerald-700'}`}
+                    >
                       <Banknote size={21} className="shrink-0" />
-                      <span className="break-words text-xl font-black tracking-[-0.035em] max-[380px]:text-lg sm:text-2xl">
+                      <span
+                        className={`break-words text-xl font-black tracking-[-0.035em] max-[380px]:text-lg sm:text-2xl ${
+                          isVipJobDetail ? 'text-amber-900' : ''
+                        }`}
+                      >
                         {getSalaryDisplay()}
                       </span>
                     </div>
-                    <span className="text-xs font-bold text-emerald-700/70">
+                    <span
+                      className={`text-xs font-bold tracking-wide ${
+                        isVipJobDetail
+                          ? 'text-amber-700/80'
+                          : 'text-emerald-700/70'
+                      }`}
+                    >
                       Вказана роботодавцем зарплата
                     </span>
                   </div>
