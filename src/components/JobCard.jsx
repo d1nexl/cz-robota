@@ -361,7 +361,7 @@ function JobCard({ job, onLoginClick }) {
     duration-300
 
     hover:-translate-y-[3px]
-hover:border-emerald-200/90
+    hover:border-emerald-200/90
 
     max-[380px]:rounded-[22px]
     max-[380px]:p-3.5
@@ -393,13 +393,14 @@ hover:border-emerald-200/90
       )}
 
       <div className="relative z-10 flex min-w-0 flex-col gap-4">
-        <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0 flex-1 max-[640px]:pr-12 max-[380px]:pr-10">
+        {/* Контейнер для заголовка та кнопок - з правильним позиціонуванням */}
+        <div className="relative min-w-0">
+          {/* Основний блок з контентом */}
+          <div className="min-w-0 flex-1 pr-12 max-[640px]:pr-12 max-[380px]:pr-10">
             <div className="mb-2 flex flex-wrap items-center gap-2 pr-2">
               {isVipJob ? (
                 <div className="relative inline-flex">
                   <div className="absolute inset-0 rounded-full bg-amber-400/40 blur-md" />
-
                   <span className="relative inline-flex items-center gap-1.5 rounded-full border border-amber-300/60 bg-gradient-to-br from-amber-400 via-orange-400 to-amber-500 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-[0.12em] text-white shadow-[0_10px_30px_rgba(245,158,11,0.35)] backdrop-blur-xl">
                     <Crown size={12} className="text-yellow-100" />
                     PREMIUM
@@ -462,31 +463,39 @@ hover:border-emerald-200/90
             </div>
           </div>
 
-          <div className="flex shrink-0 flex-row flex-wrap items-center gap-2 lg:min-w-[190px] lg:flex-col lg:items-end">
-            <div className="flex items-center gap-2">
-              {job.salary && (
-                <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-700 shadow-[0_10px_24px_rgba(16,185,129,0.12)] max-[380px]:px-2.5 max-[380px]:py-1.5">
-                  <Briefcase size={14} className="shrink-0" />
-                  <span className="truncate text-[15px] font-black tracking-[-0.02em] max-[380px]:text-[13px]">
-                    {formatSalaryShort(job.salary)}
-                  </span>
-                </div>
-              )}
+          {/* Кнопка сердечка - абсолютно позиціонована справа зверху */}
+          <button
+            type="button"
+            data-card-action="true"
+            onClick={handleToggleSaved}
+            className={`
+              absolute right-0 top-0
+              flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl 
+              border bg-white/80 backdrop-blur-xl shadow-[0_8px_25px_rgba(15,23,42,0.08)] 
+              transition-all duration-300 hover:scale-110 hover:-translate-y-0.5
+              z-20
+              ${
+                saved
+                  ? 'border-emerald-200 text-emerald-600 hover:border-red-200 hover:bg-red-50 hover:text-red-500'
+                  : 'border-slate-200 text-slate-400 hover:border-red-200 hover:bg-red-50 hover:text-red-500'
+              }
+            `}
+            aria-label={saved ? 'Видалити з обраного' : 'Додати в обране'}
+          >
+            <Heart size={18} fill={saved ? 'currentColor' : 'none'} />
+          </button>
+        </div>
 
-              <button
-                type="button"
-                data-card-action="true"
-                onClick={handleToggleSaved}
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border bg-white/80 backdrop-blur-xl shadow-[0_8px_25px_rgba(15,23,42,0.08)] transition-all duration-300 hover:scale-110 hover:-translate-y-0.5 ${
-                  saved
-                    ? 'border-emerald-200 text-emerald-600 hover:border-red-200 hover:bg-red-50 hover:text-red-500'
-                    : 'border-slate-200 text-slate-400 hover:border-red-200 hover:bg-red-50 hover:text-red-500'
-                }`}
-                aria-label={saved ? 'Видалити з обраного' : 'Додати в обране'}
-              >
-                <Heart size={18} fill={saved ? 'currentColor' : 'none'} />
-              </button>
-            </div>
+        <div className="flex flex-row flex-wrap items-center justify-between gap-2 lg:flex-row lg:items-center">
+          <div className="flex items-center gap-2">
+            {job.salary && (
+              <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-700 shadow-[0_10px_24px_rgba(16,185,129,0.12)] max-[380px]:px-2.5 max-[380px]:py-1.5">
+                <Briefcase size={14} className="shrink-0" />
+                <span className="truncate text-[15px] font-black tracking-[-0.02em] max-[380px]:text-[13px]">
+                  {formatSalaryShort(job.salary)}
+                </span>
+              </div>
+            )}
 
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50/80 px-2.5 py-1.5 text-[11px] font-black text-emerald-700 max-[380px]:text-[10px]">
               <Calendar size={12} />
