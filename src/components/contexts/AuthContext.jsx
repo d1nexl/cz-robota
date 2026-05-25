@@ -1,5 +1,5 @@
-import { createContext, useState, useContext, useEffect, useRef } from "react";
-import { supabase } from "../../lib/supabase";
+import { createContext, useState, useContext, useEffect, useRef } from 'react';
+import { supabase } from '../../lib/supabase';
 
 const AuthContext = createContext();
 
@@ -43,15 +43,15 @@ export function AuthProvider({ children }) {
           };
 
       const { error } = await supabase
-        .from("profiles")
+        .from('profiles')
         .update(payload)
-        .eq("id", userId);
+        .eq('id', userId);
 
       if (error) {
-        console.error("Presence update error:", error);
+        console.error('Presence update error:', error);
       }
     } catch (err) {
-      console.error("Presence update failed:", err);
+      console.error('Presence update failed:', err);
     }
   };
 
@@ -59,7 +59,7 @@ export function AuthProvider({ children }) {
     userRef.current = user;
   }, [user]);
 
-  const fetchUserProfile = async (authUser, source = "unknown") => {
+  const fetchUserProfile = async (authUser, source = 'unknown') => {
     console.log(
       `📋 [fetchUserProfile] (source: ${source}) for:`,
       authUser?.email,
@@ -70,13 +70,13 @@ export function AuthProvider({ children }) {
     try {
       // Таймаут 5 секунд на запит до БД
       const { data: profile, error } = await withTimeout(
-        supabase.from("profiles").select("*").eq("id", authUser.id).single(),
+        supabase.from('profiles').select('*').eq('id', authUser.id).single(),
         5000,
-        "Profile fetch timeout",
+        'Profile fetch timeout',
       );
 
-      if (error && error.code !== "PGRST116") {
-        console.error("Profile fetch error:", error);
+      if (error && error.code !== 'PGRST116') {
+        console.error('Profile fetch error:', error);
       }
 
       const userData = {
@@ -85,14 +85,14 @@ export function AuthProvider({ children }) {
         name:
           profile?.name ||
           authUser.user_metadata?.name ||
-          authUser.email?.split("@")[0],
+          authUser.email?.split('@')[0],
         role: profile?.role || null,
         role_selected: profile?.role_selected || false,
         isNew: !profile?.role_selected,
       };
 
       setUser(userData);
-      console.log("✅ User set:", userData.email, "role:", userData.role);
+      console.log('✅ User set:', userData.email, 'role:', userData.role);
 
       if (!profile?.role_selected && profile?.id) {
         setIsRoleModalOpen(true);
@@ -101,14 +101,14 @@ export function AuthProvider({ children }) {
       return userData;
     } catch (err) {
       console.warn(
-        "⚠️ Profile fetch failed, using auth data only:",
+        '⚠️ Profile fetch failed, using auth data only:',
         err.message,
       );
       // Якщо профіль не завантажився - використовуємо auth дані як базові
       const basicUserData = {
         id: authUser.id,
         email: authUser.email,
-        name: authUser.user_metadata?.name || authUser.email?.split("@")[0],
+        name: authUser.user_metadata?.name || authUser.email?.split('@')[0],
         role: null,
         role_selected: false,
         isNew: true,
@@ -135,7 +135,7 @@ export function AuthProvider({ children }) {
         } = await withTimeout(
           supabase.auth.getSession(),
           5000,
-          "getSession timeout",
+          'getSession timeout',
         );
 
         if (session?.user && isMounted) {
@@ -144,14 +144,14 @@ export function AuthProvider({ children }) {
             email: session.user.email,
             name:
               session.user.user_metadata?.name ||
-              session.user.email?.split("@")[0],
+              session.user.email?.split('@')[0],
             role: null,
             role_selected: false,
             isNew: false,
           });
         }
       } catch (err) {
-        console.error("❌ Auth init error/timeout:", err.message);
+        console.error('❌ Auth init error/timeout:', err.message);
       } finally {
         finishLoading();
       }
@@ -163,17 +163,17 @@ export function AuthProvider({ children }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       console.log(
-        `🔔 Auth event: ${event}, user: ${session?.user?.email || "none"}`,
+        `🔔 Auth event: ${event}, user: ${session?.user?.email || 'none'}`,
       );
 
-      if (event === "SIGNED_IN" && session?.user) {
+      if (event === 'SIGNED_IN' && session?.user) {
         setUser((prev) => ({
           ...prev,
           id: session.user.id,
           email: session.user.email,
           name:
             session.user.user_metadata?.name ||
-            session.user.email?.split("@")[0],
+            session.user.email?.split('@')[0],
         }));
 
         updatePresence(session.user.id, true);
@@ -181,7 +181,7 @@ export function AuthProvider({ children }) {
         setIsLoginOpen(false);
         setIsRegisterOpen(false);
         finishLoading();
-      } else if (event === "SIGNED_OUT") {
+      } else if (event === 'SIGNED_OUT') {
         if (userRef.current?.id) {
           updatePresence(userRef.current.id, false);
         }
@@ -206,15 +206,15 @@ export function AuthProvider({ children }) {
     const loadProfile = async () => {
       try {
         const { data: profile, error } = await supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", user.id)
+          .from('profiles')
+          .select('*')
+          .eq('id', user.id)
           .maybeSingle();
 
         if (cancelled) return;
 
-        if (error && error.code !== "PGRST116") {
-          console.error("Profile fetch error:", error);
+        if (error && error.code !== 'PGRST116') {
+          console.error('Profile fetch error:', error);
           return;
         }
 
@@ -229,8 +229,8 @@ export function AuthProvider({ children }) {
             name:
               profile?.name ||
               prev?.name ||
-              prev?.email?.split("@")[0] ||
-              "Користувач",
+              prev?.email?.split('@')[0] ||
+              'Користувач',
           };
         });
 
@@ -240,7 +240,7 @@ export function AuthProvider({ children }) {
           setIsRoleModalOpen(false);
         }
       } catch (err) {
-        console.error("Profile load failed:", err);
+        console.error('Profile load failed:', err);
       }
     };
 
@@ -252,7 +252,7 @@ export function AuthProvider({ children }) {
   }, [user?.id]);
 
   const login = async (identifier, password) => {
-    console.log("🔐 LOGIN ATTEMPT");
+    console.log('🔐 LOGIN ATTEMPT');
     setIsAuthActionLoading(true);
 
     try {
@@ -265,10 +265,10 @@ export function AuthProvider({ children }) {
 
       if (error) throw error;
 
-      console.log("✅ Login successful");
+      console.log('✅ Login successful');
       return data.user;
     } catch (error) {
-      console.error("Login error:", error.message);
+      console.error('Login error:', error.message);
       throw new Error(error.message);
     } finally {
       setIsAuthActionLoading(false);
@@ -280,16 +280,16 @@ export function AuthProvider({ children }) {
     identifier,
     countryCode,
     password,
-    identifierType = "email",
+    identifierType = 'email',
   ) => {
-    console.log("📝 REGISTER ATTEMPT");
+    console.log('📝 REGISTER ATTEMPT');
     setIsAuthActionLoading(true);
 
     try {
       let email = identifier;
-      if (identifierType === "phone") {
-        const cleanPhone = identifier.replace(/\D/g, "");
-        email = `${countryCode?.replace("+", "")}${cleanPhone}@phone.local`;
+      if (identifierType === 'phone') {
+        const cleanPhone = identifier.replace(/\D/g, '');
+        email = `${countryCode?.replace('+', '')}${cleanPhone}@phone.local`;
       }
 
       const { data, error } = await supabase.auth.signUp({
@@ -303,12 +303,12 @@ export function AuthProvider({ children }) {
 
       if (error) throw error;
 
-      console.log("✅ Registration successful");
+      console.log('✅ Registration successful');
       setIsRegisterOpen(false);
 
       return data.user;
     } catch (error) {
-      console.error("Registration error:", error.message);
+      console.error('Registration error:', error.message);
       throw new Error(error.message);
     } finally {
       setIsAuthActionLoading(false);
@@ -316,7 +316,7 @@ export function AuthProvider({ children }) {
   };
 
   const updateUserRole = async (role) => {
-    console.log("🎭 UPDATE USER ROLE:", role);
+    console.log('🎭 UPDATE USER ROLE:', role);
     setIsAuthActionLoading(true);
 
     try {
@@ -325,16 +325,16 @@ export function AuthProvider({ children }) {
       } = await supabase.auth.getSession();
 
       if (!session?.user) {
-        throw new Error("Користувач не авторизований");
+        throw new Error('Користувач не авторизований');
       }
 
-      const { error } = await supabase.from("profiles").upsert({
+      const { error } = await supabase.from('profiles').upsert({
         id: session.user.id,
         email: session.user.email,
         role: role,
         role_selected: true,
         name:
-          session.user.user_metadata?.name || session.user.email?.split("@")[0],
+          session.user.user_metadata?.name || session.user.email?.split('@')[0],
         updated_at: new Date().toISOString(),
       });
 
@@ -350,7 +350,7 @@ export function AuthProvider({ children }) {
       setIsRoleModalOpen(false);
       return true;
     } catch (error) {
-      console.error("Error updating role:", error);
+      console.error('Error updating role:', error);
       throw error;
     } finally {
       setIsAuthActionLoading(false);
@@ -358,7 +358,7 @@ export function AuthProvider({ children }) {
   };
 
   const logout = async () => {
-    console.log("🚪 LOGOUT");
+    console.log('🚪 LOGOUT');
 
     if (user?.id) {
       await updatePresence(user.id, false);
@@ -383,17 +383,33 @@ export function AuthProvider({ children }) {
       navigator.sendBeacon?.(
         url,
         new Blob([body], {
-          type: "application/json",
+          type: 'application/json',
         }),
       );
     };
 
-    window.addEventListener("beforeunload", handleBeforeUnload);
+    window.addEventListener('beforeunload', handleBeforeUnload);
 
     return () => {
-      window.removeEventListener("beforeunload", handleBeforeUnload);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
     };
   }, []);
+
+  const updatePassword = async (newPassword) => {
+    setIsAuthActionLoading(true);
+    try {
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword,
+      });
+      if (error) throw error;
+      return true;
+    } catch (error) {
+      console.error('Error updating password:', error);
+      throw error;
+    } finally {
+      setIsAuthActionLoading(false);
+    }
+  };
 
   return (
     <AuthContext.Provider
@@ -413,6 +429,7 @@ export function AuthProvider({ children }) {
         logout,
         updateUserRole,
         getUserRole,
+        updatePassword,
       }}
     >
       {children}
@@ -423,7 +440,7 @@ export function AuthProvider({ children }) {
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
-    throw new Error("useAuth must be used within AuthProvider");
+    throw new Error('useAuth must be used within AuthProvider');
   }
   return context;
 };

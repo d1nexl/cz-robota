@@ -41,6 +41,7 @@ import SEOText from './components/SEOText';
 import MyApplications from './components/MyApplications';
 import MarketInsights from './components/MarketInsights';
 import './App.css';
+import ResetPasswordPage from './components/ResetPasswordPage';
 
 // Компонент завантаження
 function LoadingScreen() {
@@ -657,6 +658,7 @@ function AppContent() {
         <Route path="/privacy" element={<LegalPages page="privacy" />} />
         <Route path="/cookies" element={<LegalPages page="cookies" />} />
         <Route path="/rules" element={<LegalPages page="rules" />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         <Route
           path="/profile/:userId?"
