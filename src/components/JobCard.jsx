@@ -5,6 +5,7 @@ import { useSavedJobs } from '../components/contexts/SavedJobsContext';
 import { useToast } from './ToastContainer';
 import { useAuth } from '../components/contexts/AuthContext';
 import { formatRelativeDate } from '../utils/dateUtils';
+import { generateSlug } from '../components/utils/slugify';
 import {
   Heart,
   Building2,
@@ -153,13 +154,14 @@ function JobCard({ job, onLoginClick }) {
     ) {
       return;
     }
-
-    navigate(`/job/${job.id}`);
+    const slug = generateSlug(job.title, job.city, job.id);
+    navigate(`/job/${job.id}/${slug}`);
   };
 
   const handleDetailsClick = (e) => {
     e.stopPropagation();
-    navigate(`/job/${job.id}`);
+    const slug = generateSlug(job.title, job.city, job.id);
+    navigate(`/job/${job.id}/${slug}`);
   };
 
   const handleToggleSaved = (e) => {

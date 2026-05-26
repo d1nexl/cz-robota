@@ -45,6 +45,7 @@ import { useJobs } from '../components/contexts/JobsContext';
 import { formatRelativeDate } from '../utils/dateUtils';
 import { supabase } from '../lib/supabase';
 import { getVisitorId } from '../utils/visitorId';
+import { extractIdFromSlug } from '../components/utils/slugify';
 import SimilarJobs from './SimilarJobs';
 import { getJobTags } from '../components/utils/getJobTags';
 import ReportModal from './ReportModal';
@@ -211,8 +212,9 @@ function MethodButton({ active, onClick, children, method }) {
 }
 
 function JobDetail({ onLoginClick }) {
-  const { id } = useParams();
+  const { id, slug } = useParams(); // id тепер може бути або UUID, або частина slug
   const navigate = useNavigate();
+  const actualId = extractIdFromSlug(id) || id;
   const { isSaved, toggleSaved } = useSavedJobs();
   const { getJobById } = useJobs();
   const { showToast } = useToast();
@@ -283,11 +285,12 @@ function JobDetail({ onLoginClick }) {
     const fetchJob = async () => {
       let wasIncremented = false;
 
-      if (id) {
-        wasIncremented = await incrementViewCount(id, 'jobs');
+      if (actualId) {
+        // ✅ ВИКОРИСТОВУЄМО actualId
+        wasIncremented = await incrementViewCount(actualId, 'jobs');
       }
 
-      const foundJob = await getJobById(id);
+      const foundJob = await getJobById(actualId); // ✅ ВИКОРИСТОВУЄМО actualId
 
       if (!foundJob) {
         setJob(null);
@@ -359,7 +362,7 @@ function JobDetail({ onLoginClick }) {
     };
 
     fetchJob();
-  }, [id, getJobById, user?.id]);
+  }, [actualId, getJobById, user?.id]); // ✅ Залежність від actualId
 
   useEffect(() => {
     const fetchApplicantProfile = async () => {

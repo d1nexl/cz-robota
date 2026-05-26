@@ -4,8 +4,8 @@ import {
   useState,
   useEffect,
   useCallback,
-} from "react";
-import { supabase } from "../../lib/supabase";
+} from 'react';
+import { supabase } from '../../lib/supabase';
 
 const JobsContext = createContext();
 
@@ -15,30 +15,30 @@ export function JobsProvider({ children }) {
   const [error, setError] = useState(null);
 
   const fetchJobs = useCallback(async () => {
-    console.log("🔵 FETCH JOBS - STARTED");
+    console.log('🔵 FETCH JOBS - STARTED');
     setIsLoading(true);
     setError(null);
 
     try {
       const { data, error } = await supabase
-        .from("jobs")
+        .from('jobs')
         .select(
           `
         *,
         profiles(name)
       `,
         )
-        .order("created_at", { ascending: false });
+        .order('created_at', { ascending: false });
 
       if (error) {
-        console.error("❌ Supabase error:", error);
+        console.error('❌ Supabase error:', error);
         throw error;
       }
 
       console.log(`✅ Fetched ${data?.length || 0} jobs from DB`);
 
       if (!data || data.length === 0) {
-        console.log("⚠️ No jobs found in database");
+        console.log('⚠️ No jobs found in database');
         setJobs([]);
         return;
       }
@@ -53,7 +53,7 @@ export function JobsProvider({ children }) {
         schedule: job.schedule,
         tags: job.tags || [],
         contacts: job.contacts || [],
-        description: job.description || "",
+        description: job.description || '',
         contractType: job.contract_type,
         workType: job.work_type,
         experience: job.experience,
@@ -74,7 +74,7 @@ export function JobsProvider({ children }) {
         is_top: job.is_top || false,
         top_at: job.top_at || null,
         views: job.views ?? 0,
-        date: job.date || new Date(job.created_at).toLocaleDateString("uk-UA"),
+        date: job.date || new Date(job.created_at).toLocaleDateString('uk-UA'),
         created_at: job.created_at,
         user_id: job.user_id,
         employerId: job.user_id,
@@ -85,12 +85,12 @@ export function JobsProvider({ children }) {
 
       setJobs(transformedJobs);
       console.log(
-        "✅ Jobs state updated with",
+        '✅ Jobs state updated with',
         transformedJobs.length,
-        "items",
+        'items',
       );
     } catch (error) {
-      console.error("❌ Error fetching jobs:", error);
+      console.error('❌ Error fetching jobs:', error);
       setError(error.message);
       setJobs([]);
     } finally {
@@ -100,25 +100,25 @@ export function JobsProvider({ children }) {
 
   useEffect(() => {
     const handleRefreshJobs = () => {
-      console.log("🔄 Global refresh jobs event received");
+      console.log('🔄 Global refresh jobs event received');
       fetchJobs();
     };
 
-    window.addEventListener("refresh-jobs", handleRefreshJobs);
+    window.addEventListener('refresh-jobs', handleRefreshJobs);
 
     return () => {
-      window.removeEventListener("refresh-jobs", handleRefreshJobs);
+      window.removeEventListener('refresh-jobs', handleRefreshJobs);
     };
   }, [fetchJobs]);
 
   const addJob = async (jobData) => {
-    console.log("🔵 addJob received industry:", jobData.industry);
+    console.log('🔵 addJob received industry:', jobData.industry);
 
     try {
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session?.user) throw new Error("Користувач не авторизований");
+      if (!session?.user) throw new Error('Користувач не авторизований');
 
       const newJob = {
         title: jobData.title,
@@ -129,7 +129,7 @@ export function JobsProvider({ children }) {
         industry: jobData.industry,
         tags: jobData.tags || [],
         contacts: jobData.contacts || [],
-        description: jobData.description || "",
+        description: jobData.description || '',
         contract_type: jobData.contract_type,
         work_type: jobData.work_type,
         experience: jobData.experience,
@@ -153,10 +153,10 @@ export function JobsProvider({ children }) {
         updated_at: new Date().toISOString(),
       };
 
-      console.log("🔵 newJob object:", newJob);
+      console.log('🔵 newJob object:', newJob);
 
       const { data, error } = await supabase
-        .from("jobs")
+        .from('jobs')
         .insert([newJob])
         .select()
         .single();
@@ -166,30 +166,48 @@ export function JobsProvider({ children }) {
       await fetchJobs();
       return data;
     } catch (error) {
-      console.error("Error adding job:", error);
+      console.error('Error adding job:', error);
       throw error;
     }
   };
 
   const getJobById = async (id) => {
     try {
+      if (!id) return null;
+
+      // 1. Спочатку шукаємо в локальному кеші (точний збіг)
       const localJob = jobs.find((job) => job.id === id);
       if (localJob) return localJob;
 
-      const { data, error } = await supabase
-        .from("jobs")
-        .select(
-          `
-        *,
-        profiles(name)
-      `,
-        )
-        .eq("id", id)
-        .maybeSingle();
+      // 2. Якщо це короткий ID (6-12 символів без дефісів) - шукаємо за початком UUID
+      const isShortId =
+        id && !id.includes('-') && id.length >= 6 && id.length <= 12;
 
-      if (error) throw error;
-      if (!data) return null;
+      let query = supabase.from('jobs').select(`*, profiles(name)`);
 
+      if (isShortId) {
+        // Шукаємо всі UUID, що ПОЧИНАЮТЬСЯ з цих символів
+        console.log(`🔍 Searching for job with ID starting with: ${id}`);
+        query = query.ilike('id', `${id}%`);
+      } else {
+        query = query.eq('id', id);
+      }
+
+      const { data, error } = await query.maybeSingle();
+
+      if (error) {
+        console.error('❌ Error fetching job:', error);
+        return null;
+      }
+
+      if (!data) {
+        console.log(`⚠️ Job not found for ID: ${id}`);
+        return null;
+      }
+
+      console.log(`✅ Found job: ${data.title} (${data.id})`);
+
+      // Трансформація даних (залишаємо як було)
       return {
         id: data.id,
         title: data.title,
@@ -200,7 +218,7 @@ export function JobsProvider({ children }) {
         schedule: data.schedule,
         tags: data.tags || [],
         contacts: data.contacts || [],
-        description: data.description || "",
+        description: data.description || '',
         contractType: data.contract_type,
         workType: data.work_type,
         experience: data.experience,
@@ -215,13 +233,14 @@ export function JobsProvider({ children }) {
         couples: data.couples,
         gender_audience: data.gender_audience,
         remote: data.remote,
+        industry: data.industry,
         image_url: data.image_url || null,
         isVip: data.is_vip || false,
         is_top: data.is_top || false,
         top_at: data.top_at || null,
         views: data.views ?? 0,
         date:
-          data.date || new Date(data.created_at).toLocaleDateString("uk-UA"),
+          data.date || new Date(data.created_at).toLocaleDateString('uk-UA'),
         created_at: data.created_at,
         user_id: data.user_id,
         employerId: data.user_id,
@@ -230,14 +249,14 @@ export function JobsProvider({ children }) {
         employerJoined: data.created_at,
       };
     } catch (error) {
-      console.error("Error fetching job:", error);
+      console.error('❌ Error fetching job:', error);
       return null;
     }
   };
 
   // Завантажуємо дані при монтуванні
   useEffect(() => {
-    console.log("🟢 JobsProvider mounted");
+    console.log('🟢 JobsProvider mounted');
     fetchJobs();
   }, [fetchJobs]);
 
@@ -261,7 +280,7 @@ export function JobsProvider({ children }) {
 export const useJobs = () => {
   const context = useContext(JobsContext);
   if (!context) {
-    throw new Error("useJobs must be used within a JobsProvider");
+    throw new Error('useJobs must be used within a JobsProvider');
   }
   return context;
 };

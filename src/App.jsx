@@ -639,7 +639,7 @@ function AppContent() {
         />
 
         <Route
-          path="/job/:id"
+          path="/job/:id/:slug?"
           element={<JobDetail onLoginClick={() => setIsLoginOpen(true)} />}
         />
 
