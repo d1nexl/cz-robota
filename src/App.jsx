@@ -42,6 +42,8 @@ import MyApplications from './components/MyApplications';
 import MarketInsights from './components/MarketInsights';
 import './App.css';
 import ResetPasswordPage from './components/ResetPasswordPage';
+import CityPage from './components/CityPage';
+import CategoryPage from './components/CategoryPage';
 
 // Компонент завантаження
 function LoadingScreen() {
@@ -642,6 +644,9 @@ function AppContent() {
           path="/job/:id/:slug?"
           element={<JobDetail onLoginClick={() => setIsLoginOpen(true)} />}
         />
+
+        <Route path="/city/:citySlug" element={<CityPage />} />
+        <Route path="/category/:categorySlug" element={<CategoryPage />} />
 
         <Route
           path="/resume/:id"
