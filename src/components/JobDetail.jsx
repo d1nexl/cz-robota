@@ -212,7 +212,7 @@ function MethodButton({ active, onClick, children, method }) {
 }
 
 function JobDetail({ onLoginClick }) {
-  const { id, slug } = useParams(); // id тепер може бути або UUID, або частина slug
+  const { id, slug } = useParams();
   const navigate = useNavigate();
   const actualId = extractIdFromSlug(id) || id;
   const { isSaved, toggleSaved } = useSavedJobs();
