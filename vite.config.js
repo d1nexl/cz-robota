@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import sitemapPlugin from './vite-plugin-sitemap.js'; // ← ДОДАТИ ЦЕЙ РЯДОК
 
 export default defineConfig({
   plugins: [
@@ -31,5 +32,6 @@ export default defineConfig({
         ],
       },
     }),
+    sitemapPlugin(), // ← ДОДАТИ ЦЕЙ РЯДОК
   ],
 });
