@@ -10,26 +10,47 @@ import {
   Bell,
   Rocket,
 } from 'lucide-react';
+import { useAuth } from './contexts/AuthContext';
 
 const NEW_TG_CHANNEL_URL = 'https://t.me/robotaczcz2';
 
 export default function TelegramChannelBlockedPopup() {
+  const { user, isLoading: authLoading } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
+  const [hasChecked, setHasChecked] = useState(false);
 
   useEffect(() => {
+    // Чекаємо поки auth завантажиться
+    if (authLoading) return;
+
     // Перевіряємо, чи користувач вже бачив це повідомлення
     const dismissed = localStorage.getItem('tg_blocked_popup_dismissed');
 
     // Якщо вже закрив - не показуємо
-    if (dismissed === 'true') return;
+    if (dismissed === 'true') {
+      setHasChecked(true);
+      return;
+    }
 
-    // Показуємо через 3 секунди після завантаження сторінки
-    const timer = setTimeout(() => {
-      setIsOpen(true);
-    }, 3000);
+    // Показуємо ТІЛЬКИ зареєстрованим користувачам (user існує)
+    if (user?.id) {
+      console.log(
+        '👤 Зареєстрований користувач - показуємо повідомлення про блокування',
+      );
+      const timer = setTimeout(() => {
+        setIsOpen(true);
+      }, 3000);
 
-    return () => clearTimeout(timer);
-  }, []);
+      setHasChecked(true);
+      return () => clearTimeout(timer);
+    } else {
+      // Не зареєстрований - не показуємо, але позначаємо як перевірено
+      console.log(
+        '🆕 Не зареєстрований користувач - не показуємо повідомлення',
+      );
+      setHasChecked(true);
+    }
+  }, [authLoading, user?.id]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -89,12 +110,6 @@ export default function TelegramChannelBlockedPopup() {
                 opacity: 1; 
                 transform: translateY(0) scale(1); 
               }
-            }
-
-            @keyframes tgBlockedShake {
-              0%, 100% { transform: translateX(0); }
-              25% { transform: translateX(-4px); }
-              75% { transform: translateX(4px); }
             }
 
             @keyframes tgBlockedPulse {
@@ -228,7 +243,7 @@ export default function TelegramChannelBlockedPopup() {
         {/* Додаткова інформація */}
         <div className="relative border-t border-white/10 bg-black/20 px-4 py-3">
           <p className="text-[10px] font-medium text-slate-400">
-            Це повідомлення з'явиться лише один раз.
+            Це повідомлення побачать тільки зареєстровані користувачі
           </p>
         </div>
       </div>
