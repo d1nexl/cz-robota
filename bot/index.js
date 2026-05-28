@@ -21,6 +21,35 @@ if (!token) {
 }
 
 const bot = new TelegramBot(token, { polling: false });
+bot.on('message', (msg) => {
+  console.log('📩 MESSAGE RECEIVED');
+  console.log('chatId:', msg.chat.id);
+  console.log('from:', msg.from?.username);
+  console.log('text:', msg.text);
+});
+
+bot.on('callback_query', (query) => {
+  console.log('📲 CALLBACK RECEIVED');
+  console.log('from:', query.from?.username);
+  console.log('data:', query.data);
+});
+
+bot.on('polling_error', (error) => {
+  console.error('❌ POLLING ERROR');
+  console.error(error?.code);
+  console.error(error?.message);
+  console.error(error);
+});
+
+bot.on('webhook_error', (error) => {
+  console.error('❌ WEBHOOK ERROR');
+  console.error(error);
+});
+
+bot.on('error', (error) => {
+  console.error('❌ BOT ERROR');
+  console.error(error);
+});
 const userState = new Map();
 const adminState = new Map();
 const ADMIN_USERS_PAGE_SIZE = 8;
@@ -413,7 +442,7 @@ async function ensureChannelAccess(chatId, telegramUserId, options = {}) {
               [
                 {
                   text: '📢 Підписатися на канал',
-                  url: 'https://t.me/robotaczcz2',
+                  url: `https://t.me/${officialChannel.replace('@', '')}`,
                 },
               ],
               [
@@ -439,7 +468,12 @@ async function sendSubscriptionGate(chatId, messageId = null, mode = 'send') {
 
   const replyMarkup = {
     inline_keyboard: [
-      [{ text: '📢 Підписатися на канал', url: 'https://t.me/robotaczcz2' }],
+      [
+        {
+          text: '📢 Підписатися на канал',
+          url: `https://t.me/${officialChannel.replace('@', '')}`,
+        },
+      ],
       [{ text: '✅ Перевірити підписку', callback_data: 'check_subscription' }],
     ],
   };
@@ -1401,6 +1435,8 @@ bot.on('callback_query', async (query) => {
 async function startBot() {
   try {
     console.log('🚀 Starting bot...');
+    const me = await bot.getMe();
+    console.log('🤖 BOT INFO:', me);
     console.log(
       'TELEGRAM_BOT_TOKEN exists:',
       Boolean(process.env.TELEGRAM_BOT_TOKEN),

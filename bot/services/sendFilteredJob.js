@@ -62,7 +62,7 @@ export async function sendFilteredJob(bot, job) {
                     [
                       {
                         text: '📢 Підписатися',
-                        url: 'https://t.me/robotaczcz2',
+                        url: `https://t.me/${officialChannel.replace('@', '')}`,
                       },
                     ],
                     [
