@@ -4,6 +4,11 @@ import { supabase } from './supabase.js';
 import { pollNewJobs } from './services/pollNewJobs.js';
 
 const officialChannel = process.env.TELEGRAM_CHANNEL_USERNAME;
+console.log('OFFICIAL CHANNEL:', officialChannel);
+console.log(
+  'CHANNEL URL:',
+  `https://t.me/${officialChannel?.replace('@', '')}`,
+);
 const token = process.env.TELEGRAM_BOT_TOKEN;
 const PORT = process.env.PORT || 3000;
 const ADMIN_CHAT_IDS = new Set(

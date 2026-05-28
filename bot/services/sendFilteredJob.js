@@ -2,6 +2,11 @@ import { findMatchingSubscribers } from './findMatchingSubscribers.js';
 import { supabase } from '../supabase.js';
 
 const officialChannel = process.env.TELEGRAM_CHANNEL_USERNAME;
+console.log('OFFICIAL CHANNEL:', officialChannel);
+console.log(
+  'CHANNEL URL:',
+  `https://t.me/${officialChannel?.replace('@', '')}`,
+);
 
 async function isStillSubscribed(bot, chatId) {
   try {
