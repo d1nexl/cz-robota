@@ -44,6 +44,7 @@ import './App.css';
 import ResetPasswordPage from './components/ResetPasswordPage';
 import CityPage from './components/CityPage';
 import CategoryPage from './components/CategoryPage';
+import JobsListingPage from './components/JobsListingPage';
 
 // Компонент завантаження
 function LoadingScreen() {
@@ -590,16 +591,15 @@ function AppContent() {
         />
 
         <Route path="/insights" element={<MarketInsights />} />
-
         <Route path="/auth/callback" element={<AuthCallback />} />
 
+        {/* РЕДИРЕКТИ */}
         <Route
           path="/tg"
           element={
             <Navigate to="/?campaign=telegram_work_cz_work_cz_346552" replace />
           }
         />
-
         <Route
           path="/vinegret"
           element={
@@ -609,7 +609,6 @@ function AppContent() {
             />
           }
         />
-
         <Route
           path="/tg-outjob"
           element={
@@ -619,7 +618,6 @@ function AppContent() {
             />
           }
         />
-
         <Route
           path="/prace"
           element={
@@ -629,7 +627,6 @@ function AppContent() {
             />
           }
         />
-
         <Route
           path="/gromada"
           element={
@@ -645,6 +642,13 @@ function AppContent() {
           element={<JobDetail onLoginClick={() => setIsLoginOpen(true)} />}
         />
 
+        <Route path="/jobs/:profession" element={<JobsListingPage />} />
+        <Route path="/jobs/:profession/:city" element={<JobsListingPage />} />
+        <Route
+          path="/jobs/:profession/:city/:filter"
+          element={<JobsListingPage />}
+        />
+
         <Route path="/city/:citySlug" element={<CityPage />} />
         <Route path="/category/:categorySlug" element={<CategoryPage />} />
 
@@ -652,7 +656,6 @@ function AppContent() {
           path="/resume/:id"
           element={<ResumeDetail onLoginClick={() => setIsLoginOpen(true)} />}
         />
-
         <Route
           path="/saved"
           element={<SavedJobs onNavigate={handleNavigate} />}

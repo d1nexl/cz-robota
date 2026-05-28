@@ -3,6 +3,8 @@ import { createClient } from '@supabase/supabase-js';
 import { writeFileSync } from 'fs';
 import { resolve } from 'path';
 
+import { generateSEOCombinations } from './src/components/utils/seoFilters';
+
 const BASE_URL = 'https://robota-cz.cz';
 
 function generateSlug(title, city, id) {
@@ -132,6 +134,19 @@ export default function sitemapPlugin() {
         { loc: '/rules', priority: 0.3, changefreq: 'monthly' },
         { loc: '/insights', priority: 0.6, changefreq: 'weekly' },
       ];
+
+      const seoCombinations = generateSEOCombinations();
+
+      for (const comb of seoCombinations) {
+        urls.push({
+          loc: `/${comb.slug}`,
+          priority: 0.8,
+          changefreq: 'daily',
+          lastmod: new Date().toISOString(),
+        });
+      }
+
+      console.log(`📊 SEO combinations added: ${seoCombinations.length}`);
 
       let urls = [];
 
