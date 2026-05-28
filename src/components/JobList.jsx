@@ -509,7 +509,7 @@ function JobList({ filters, searchQuery = '', onAddPostClick }) {
           </div>
 
           <a
-            href="https://t.me/robotacz1_bot"
+            href="https://t.me/robotaczcz_bot"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-400 to-sky-600 px-4 text-sm font-black text-white shadow-[0_14px_30px_rgba(14,165,233,0.28)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_38px_rgba(14,165,233,0.34)] max-[380px]:min-h-11 max-[380px]:text-[13px] sm:w-auto sm:px-5 lg:min-w-[230px] lg:rounded-full"

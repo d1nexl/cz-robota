@@ -451,7 +451,7 @@ function Header({
 
         <div className="flex items-center gap-1.5 sm:gap-2.5">
           <a
-            href="https://t.me/robotacz1_bot"
+            href="https://t.me/robotaczcz_bot"
             target="_blank"
             rel="noopener noreferrer"
             className="flex h-[38px] w-[38px] items-center justify-center rounded-full border border-[#7dd3fc] bg-[#229ED9] text-white shadow-[0_8px_22px_rgba(34,158,217,0.28)] transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:border-[#38bdf8] hover:bg-[#1d93d2] sm:h-11 sm:w-11"

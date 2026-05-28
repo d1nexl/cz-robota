@@ -9,7 +9,7 @@ import {
   X,
 } from 'lucide-react';
 
-const TG_CHANNEL_URL = 'https://t.me/robotacz_cz';
+const TG_CHANNEL_URL = 'https://t.me/robotaczcz2';
 
 export default function TelegramSubscribePopup() {
   const [isOpen, setIsOpen] = useState(false);

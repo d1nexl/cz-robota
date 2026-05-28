@@ -1379,7 +1379,7 @@ before:animate-[shine_7s_linear_infinite]
                     </p>
 
                     <a
-                      href="https://t.me/robotacz_cz"
+                      href="https://t.me/robotaczcz2"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-400 to-sky-600 px-4 text-sm font-black text-white shadow-[0_14px_30px_rgba(14,165,233,0.24)] transition hover:-translate-y-0.5"
