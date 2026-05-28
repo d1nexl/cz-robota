@@ -3,9 +3,48 @@ import { createClient } from '@supabase/supabase-js';
 import { writeFileSync } from 'fs';
 import { resolve } from 'path';
 
-import { generateSEOCombinations } from './src/components/utils/seoFilters';
-
 const BASE_URL = 'https://robota-cz.cz';
+
+// ========== ДАНІ ДЛЯ SEO СТОРІНОК (дублюємо тут, щоб не залежати від src) ==========
+const PROFESSIONS = {
+  sklad: 'Склад',
+  zavod: 'Завод',
+  budivnytstvo: 'Будівництво',
+  logistika: 'Логістика',
+  virobnictvo: 'Виробництво',
+  prybylnyky: 'Прибиральники',
+  kuhnia: 'Кухня',
+  vodiy: 'Водії',
+  office: 'Офіс',
+};
+
+const CITIES = {
+  praha: 'Прага',
+  brno: 'Брно',
+  plzen: 'Плзень',
+  ostrava: 'Острава',
+  liberec: 'Ліберець',
+  hradec: 'Градець-Кралове',
+  olomouc: 'Оломоуц',
+  ceske: 'Чеське Будейовіце',
+  mlada: 'Млада Болеслав',
+  pardubice: 'Пардубиці',
+  usti: 'Усті-над-Лабем',
+};
+
+const FILTERS = {
+  ubytovani: 'з житлом',
+  'bez-znalosti-ceskogo': 'без чеської',
+  'bazova-ceska': 'базова чеська',
+  'dlya-par': 'для пар',
+  'dlya-cholovikiv': 'для чоловіків',
+  'dlya-zhinok': 'для жінок',
+  'oficiyne-pracevlashtuvannya': 'офіційне працевлаштування',
+  'bez-dosvidu': 'без досвіду',
+  'ye-avansy': 'є аванси',
+  medstrahovka: 'медстраховка',
+  'vip-vakansiyi': 'VIP вакансії',
+};
 
 function generateSlug(title, city, id) {
   if (!title) return id;
@@ -53,7 +92,7 @@ function generateSlug(title, city, id) {
     '\\': '',
     '/': '',
     '&': 'and',
-    '"': '"',
+    '"': '',
     "'": '',
     '`': '',
     '(': '',
@@ -87,6 +126,56 @@ function generateSlug(title, city, id) {
   return `${slug}-${shortId}`;
 }
 
+// Генерація всіх SEO-комбінацій
+function generateSEOCombinations() {
+  const combinations = [];
+
+  // 1. Фільтри
+  for (const slug of Object.keys(FILTERS)) {
+    combinations.push({
+      loc: `/jobs/${slug}`,
+      priority: 0.85,
+      changefreq: 'daily',
+    });
+  }
+
+  // 2. Професії
+  for (const slug of Object.keys(PROFESSIONS)) {
+    combinations.push({
+      loc: `/jobs/${slug}`,
+      priority: 0.85,
+      changefreq: 'daily',
+    });
+  }
+
+  // 3. Професія + Місто
+  for (const profSlug of Object.keys(PROFESSIONS)) {
+    for (const citySlug of Object.keys(CITIES)) {
+      combinations.push({
+        loc: `/jobs/${profSlug}/${citySlug}`,
+        priority: 0.8,
+        changefreq: 'daily',
+      });
+    }
+  }
+
+  // 4. Професія + Місто + Фільтр
+  for (const profSlug of Object.keys(PROFESSIONS)) {
+    for (const citySlug of Object.keys(CITIES)) {
+      for (const filterSlug of Object.keys(FILTERS)) {
+        combinations.push({
+          loc: `/jobs/${profSlug}/${citySlug}/${filterSlug}`,
+          priority: 0.7,
+          changefreq: 'daily',
+        });
+      }
+    }
+  }
+
+  console.log(`📊 Generated ${combinations.length} SEO combinations`);
+  return combinations;
+}
+
 export default function sitemapPlugin() {
   return {
     name: 'vite-plugin-sitemap',
@@ -98,11 +187,10 @@ export default function sitemapPlugin() {
         'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdydnNkZGxhdG1pbHZsanVyZnNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU0NjY1NjksImV4cCI6MjA5MTA0MjU2OX0.AK3dwbtGM7Mn1DZqeF6Cr6397DbV6hwhC-AGjOWyTOc',
       );
 
-      // Отримуємо всі активні вакансії
+      // Отримуємо всі вакансії (БЕЗ is_active, бо такої колонки немає)
       const { data: jobs, error } = await supabase
         .from('jobs')
-        .select('id, title, city, updated_at, created_at')
-        .eq('is_active', true);
+        .select('id, title, city, updated_at, created_at');
 
       if (error) {
         console.error('❌ Error fetching jobs:', error);
@@ -111,8 +199,18 @@ export default function sitemapPlugin() {
 
       console.log(`📝 Found ${jobs?.length || 0} jobs`);
 
-      // Міста
-      const cities = ['praha', 'brno', 'plzen', 'ostrava', 'liberec'];
+      // Міста для старих маршрутів
+      const cities = [
+        'praha',
+        'brno',
+        'plzen',
+        'ostrava',
+        'liberec',
+        'hradec',
+        'olomouc',
+        'ceske',
+        'mlada',
+      ];
 
       // Категорії
       const categories = [
@@ -135,19 +233,6 @@ export default function sitemapPlugin() {
         { loc: '/insights', priority: 0.6, changefreq: 'weekly' },
       ];
 
-      const seoCombinations = generateSEOCombinations();
-
-      for (const comb of seoCombinations) {
-        urls.push({
-          loc: `/${comb.slug}`,
-          priority: 0.8,
-          changefreq: 'daily',
-          lastmod: new Date().toISOString(),
-        });
-      }
-
-      console.log(`📊 SEO combinations added: ${seoCombinations.length}`);
-
       let urls = [];
 
       // Додаємо статичні сторінки
@@ -155,17 +240,28 @@ export default function sitemapPlugin() {
         urls.push(page);
       }
 
-      // Додаємо міста
+      // Додаємо міста (старі маршрути)
       for (const city of cities) {
         urls.push({ loc: `/city/${city}`, priority: 0.8, changefreq: 'daily' });
       }
 
-      // Додаємо категорії
+      // Додаємо категорії (старі маршрути)
       for (const cat of categories) {
         urls.push({
           loc: `/category/${cat}`,
           priority: 0.8,
           changefreq: 'daily',
+        });
+      }
+
+      // Додаємо SEO комбінації (НОВІ СТОРІНКИ!)
+      const seoCombinations = generateSEOCombinations();
+      for (const comb of seoCombinations) {
+        urls.push({
+          loc: comb.loc,
+          priority: comb.priority,
+          changefreq: comb.changefreq,
+          lastmod: new Date().toISOString(),
         });
       }
 
