@@ -36,6 +36,7 @@ import { ResumesProvider } from '../src/components/contexts/ResumesContext';
 import { ToastProvider, useToast } from './components/ToastContainer';
 import CampaignTracker from './components/CampaignTracker';
 import TelegramSubscribePopup from './components/TelegramSubscribePopup';
+import TelegramChannelBlockedPopup from './components/TelegramChannelBlockedPopup';
 import { HelmetProvider } from 'react-helmet-async';
 import SEOText from './components/SEOText';
 import MyApplications from './components/MyApplications';
@@ -547,6 +548,8 @@ function AppContent() {
       />
 
       <TelegramSubscribePopup />
+
+      <TelegramChannelBlockedPopup />
 
       <Routes>
         <Route
