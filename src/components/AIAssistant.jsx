@@ -1,890 +1,731 @@
-// src/components/AIAssistant.jsx
-import { useState, useEffect, useRef } from 'react';
-import { useJobs } from './contexts/JobsContext';
-import { motion, AnimatePresence } from 'framer-motion';
+// src/components/contexts/JobsContext.jsx
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+} from 'react';
+import { supabase } from '../../lib/supabase';
 
-const quickQuestions = [
-  {
-    label: 'Склад у Празі',
-    icon: 'ti-building-warehouse',
-    query: 'Робота на складі в Празі',
-  },
-  {
-    label: 'З житлом',
-    icon: 'ti-home-check',
-    query: 'Робота з безкоштовним житлом',
-  },
-  {
-    label: 'Від 200 крон/год',
-    icon: 'ti-coins',
-    query: 'Робота від 200 крон на годину',
-  },
-  { label: 'Для пар', icon: 'ti-users', query: 'Робота для пар в Чехії' },
-  { label: 'Без досвіду', icon: 'ti-bolt', query: 'Робота без досвіду' },
-  { label: 'Вакансії в Брно', icon: 'ti-map-pin', query: 'Вакансії в Брно' },
-];
+const JobsContext = createContext();
 
-const AIAssistant = () => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState([
-    {
-      role: 'assistant',
-      content:
-        '👋 Привіт! Я AI-помічник Robota-CZ AI.\n\nРозкажи, яку роботу шукаєш? Підберу найкращі вакансії для тебе.\n\n✦ «хочу роботу на складі в Празі»\n✦ «потрібна робота для жінок з житлом»\n✦ «висока зарплата, Брно»',
-    },
-  ]);
-  const [inputValue, setInputValue] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const messagesEndRef = useRef(null);
-  const textareaRef = useRef(null);
-  const { getAIRecommendation } = useJobs();
+// Кеш для результатів пошуку (зберігаємо на 5 хвилин)
+const searchCache = new Map();
+const CACHE_TTL = 5 * 60 * 1000;
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+export function JobsProvider({ children }) {
+  const [jobs, setJobs] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
-
-  // ✅ ФІКС 1: Блокуємо скрол при відкритій модалці
-  useEffect(() => {
-    if (isOpen) {
-      const scrollY = window.scrollY;
-      document.body.style.overflow = 'hidden';
-      document.body.style.position = 'fixed';
-      document.body.style.width = '100%';
-      document.body.style.top = `-${scrollY}px`;
-
-      return () => {
-        document.body.style.overflow = '';
-        document.body.style.position = '';
-        document.body.style.width = '';
-        const scrollY = document.body.style.top;
-        document.body.style.top = '';
-        window.scrollTo(0, parseInt(scrollY || '0') * -1);
-      };
-    }
-  }, [isOpen]);
-
-  const autoResize = () => {
-    const el = textareaRef.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = Math.min(el.scrollHeight, 100) + 'px';
-  };
-
-  const handleSendMessage = async (overrideText) => {
-    const text = typeof overrideText === 'string' ? overrideText : inputValue;
-    if (!text.trim() || isLoading) return;
-    const userMessage = text.trim();
-    setInputValue('');
-    if (textareaRef.current) textareaRef.current.style.height = 'auto';
-    setMessages((prev) => [...prev, { role: 'user', content: userMessage }]);
+  const fetchJobs = useCallback(async () => {
+    console.log('🔵 FETCH JOBS - STARTED');
     setIsLoading(true);
+    setError(null);
+
     try {
-      const recommendation = await getAIRecommendation(userMessage);
-      setMessages((prev) => [
-        ...prev,
-        { role: 'assistant', content: recommendation },
-      ]);
-    } catch {
-      setMessages((prev) => [
-        ...prev,
-        { role: 'assistant', content: '😔 Виникла помилка. Спробуй ще раз.' },
-      ]);
+      const { data, error } = await supabase
+        .from('jobs')
+        .select(
+          `
+        *,
+        profiles(name)
+      `,
+        )
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('❌ Supabase error:', error);
+        throw error;
+      }
+
+      console.log(`✅ Fetched ${data?.length || 0} jobs from DB`);
+
+      if (!data || data.length === 0) {
+        console.log('⚠️ No jobs found in database');
+        setJobs([]);
+        return;
+      }
+
+      const transformedJobs = data.map((job) => ({
+        id: job.id,
+        title: job.title,
+        company: job.company,
+        city: job.city,
+        normalized_city: job.normalized_city || null,
+        salary: job.salary,
+        salary_value: extractSalaryNumber(job.salary), // Додаємо числове значення зарплати
+        schedule: job.schedule,
+        tags: job.tags || [],
+        contacts: job.contacts || [],
+        description: job.description || '',
+        contractType: job.contract_type,
+        workType: job.work_type,
+        experience: job.experience,
+        language: job.language,
+        housing: job.housing,
+        housing_payment_type: job.housing_payment_type || null,
+        housing_price: job.housing_price ?? null,
+        housing_price_period: job.housing_price_period || null,
+        housing_note: job.housing_note || null,
+        medical_insurance: job.medical_insurance,
+        advances: job.advances,
+        couples: job.couples,
+        gender_audience: job.gender_audience,
+        remote: job.remote,
+        industry: job.industry,
+        image_url: job.image_url || null,
+        isVip: job.is_vip || false,
+        is_top: job.is_top || false,
+        top_at: job.top_at || null,
+        views: job.views ?? 0,
+        date: job.date || new Date(job.created_at).toLocaleDateString('uk-UA'),
+        created_at: job.created_at,
+        days_old: Math.floor(
+          (Date.now() - new Date(job.created_at).getTime()) /
+            (1000 * 3600 * 24),
+        ),
+        user_id: job.user_id,
+        employerId: job.user_id,
+        employerName: job.profiles?.name || job.company,
+        employerRating: 4.5,
+        employerJoined: job.created_at,
+      }));
+
+      setJobs(transformedJobs);
+      console.log(
+        '✅ Jobs state updated with',
+        transformedJobs.length,
+        'items',
+      );
+    } catch (error) {
+      console.error('❌ Error fetching jobs:', error);
+      setError(error.message);
+      setJobs([]);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSendMessage();
+  // Допоміжна функція: витягує числове значення зарплати
+  function extractSalaryNumber(salaryString) {
+    if (!salaryString) return null;
+    const numbers = salaryString.toString().match(/\d+/g);
+    if (!numbers) return null;
+    return parseInt(numbers[0], 10);
+  }
+
+  // Допоміжна функція: перевіряє чи підходить вакансія під вимоги до зарплати
+  function meetsSalaryRequirement(jobSalary, requiredSalary) {
+    if (!requiredSalary) return true;
+    const jobSalaryNum = extractSalaryNumber(jobSalary);
+    if (!jobSalaryNum) return false;
+    return jobSalaryNum >= requiredSalary;
+  }
+
+  useEffect(() => {
+    const handleRefreshJobs = () => {
+      console.log('🔄 Global refresh jobs event received');
+      searchCache.clear(); // Очищаємо кеш при оновленні
+      fetchJobs();
+    };
+
+    window.addEventListener('refresh-jobs', handleRefreshJobs);
+
+    return () => {
+      window.removeEventListener('refresh-jobs', handleRefreshJobs);
+    };
+  }, [fetchJobs]);
+
+  const addJob = async (jobData) => {
+    console.log('🔵 addJob received industry:', jobData.industry);
+
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session?.user) throw new Error('Користувач не авторизований');
+
+      const newJob = {
+        title: jobData.title,
+        company: jobData.company,
+        city: jobData.city,
+        salary: jobData.salary,
+        schedule: jobData.schedule,
+        industry: jobData.industry,
+        tags: jobData.tags || [],
+        contacts: jobData.contacts || [],
+        description: jobData.description || '',
+        contract_type: jobData.contract_type,
+        work_type: jobData.work_type,
+        experience: jobData.experience,
+        language: jobData.language,
+        housing: jobData.housing,
+        housing_payment_type: jobData.housing_payment_type || null,
+        housing_price: jobData.housing_price ?? null,
+        housing_price_period: jobData.housing_price_period || null,
+        housing_note: jobData.housing_note || null,
+        medical_insurance: jobData.medical_insurance ?? null,
+        advances: jobData.advances ?? null,
+        couples: jobData.couples ?? null,
+        gender_audience: jobData.gender_audience || null,
+        remote: jobData.remote || false,
+        image_url: jobData.image_url || null,
+        is_vip: jobData.is_vip || false,
+        is_top: false,
+        top_at: null,
+        user_id: session.user.id,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+
+      console.log('🔵 newJob object:', newJob);
+
+      const { data, error } = await supabase
+        .from('jobs')
+        .insert([newJob])
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      await fetchJobs();
+      return data;
+    } catch (error) {
+      console.error('Error adding job:', error);
+      throw error;
     }
   };
 
-  const renderMessage = (content) => {
-    return content.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  const getJobById = async (id) => {
+    try {
+      if (!id) return null;
+
+      const localJob = jobs.find((job) => job.id === id);
+      if (localJob) return localJob;
+
+      const isShortId =
+        id && !id.includes('-') && id.length >= 6 && id.length <= 12;
+
+      let query = supabase.from('jobs').select(`*, profiles(name)`);
+
+      if (isShortId) {
+        console.log(`🔍 Searching for job with ID starting with: ${id}`);
+        query = query.ilike('id', `${id}%`);
+      } else {
+        query = query.eq('id', id);
+      }
+
+      const { data, error } = await query.maybeSingle();
+
+      if (error) {
+        console.error('❌ Error fetching job:', error);
+        return null;
+      }
+
+      if (!data) {
+        console.log(`⚠️ Job not found for ID: ${id}`);
+        return null;
+      }
+
+      console.log(`✅ Found job: ${data.title} (${data.id})`);
+
+      return {
+        id: data.id,
+        title: data.title,
+        company: data.company,
+        city: data.city,
+        normalized_city: data.normalized_city || null,
+        salary: data.salary,
+        salary_value: extractSalaryNumber(data.salary),
+        schedule: data.schedule,
+        tags: data.tags || [],
+        contacts: data.contacts || [],
+        description: data.description || '',
+        contractType: data.contract_type,
+        workType: data.work_type,
+        experience: data.experience,
+        language: data.language,
+        housing: data.housing,
+        housing_payment_type: data.housing_payment_type || null,
+        housing_price: data.housing_price ?? null,
+        housing_price_period: data.housing_price_period || null,
+        housing_note: data.housing_note || null,
+        medical_insurance: data.medical_insurance,
+        advances: data.advances,
+        couples: data.couples,
+        gender_audience: data.gender_audience,
+        remote: data.remote,
+        industry: data.industry,
+        image_url: data.image_url || null,
+        isVip: data.is_vip || false,
+        is_top: data.is_top || false,
+        top_at: data.top_at || null,
+        views: data.views ?? 0,
+        date:
+          data.date || new Date(data.created_at).toLocaleDateString('uk-UA'),
+        created_at: data.created_at,
+        days_old: Math.floor(
+          (Date.now() - new Date(data.created_at).getTime()) /
+            (1000 * 3600 * 24),
+        ),
+        user_id: data.user_id,
+        employerId: data.user_id,
+        employerName: data.profiles?.name || data.company,
+        employerRating: 4.5,
+        employerJoined: data.created_at,
+      };
+    } catch (error) {
+      console.error('❌ Error fetching job:', error);
+      return null;
+    }
   };
 
-  const handleQuickQuestion = (query) => {
-    handleSendMessage(query);
+  // 🔥 ОНОВЛЕНИЙ МЕТОД: Точний пошук вакансій
+  const searchJobsWithAI = async (userQuery) => {
+    try {
+      console.log('🔍 AI Search started:', userQuery);
+
+      // Перевіряємо кеш
+      const cacheKey = userQuery.toLowerCase().trim();
+      const cached = searchCache.get(cacheKey);
+      if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+        console.log('✅ Returning cached results');
+        return cached.data;
+      }
+
+      let allJobs = jobs;
+      if (allJobs.length === 0) {
+        await fetchJobs();
+        allJobs = jobs;
+      }
+
+      if (allJobs.length === 0) {
+        return {
+          jobs: [],
+          analysis: 'На жаль, зараз немає вакансій у базі даних.',
+        };
+      }
+
+      // Парсимо запит користувача
+      const parsedQuery = parseUserQuery(userQuery);
+      console.log('📊 Parsed query:', parsedQuery);
+
+      // Фільтруємо вакансії за всіма критеріями
+      let filteredJobs = [...allJobs];
+
+      // 1. Фільтр за містом
+      if (parsedQuery.cities.length > 0) {
+        filteredJobs = filteredJobs.filter((job) => {
+          const jobCity = (job.city || '').toLowerCase();
+          return parsedQuery.cities.some(
+            (city) =>
+              jobCity.includes(city.toLowerCase()) ||
+              city.toLowerCase().includes(jobCity),
+          );
+        });
+        console.log(`📊 After city filter: ${filteredJobs.length} jobs`);
+      }
+
+      // 2. Фільтр за ключовими словами (професія/тип роботи)
+      if (parsedQuery.keywords.length > 0) {
+        filteredJobs = filteredJobs.filter((job) => {
+          const searchableText =
+            `${job.title} ${job.description} ${job.tags?.join(' ')}`.toLowerCase();
+          return parsedQuery.keywords.some((keyword) =>
+            searchableText.includes(keyword.toLowerCase()),
+          );
+        });
+        console.log(`📊 After keyword filter: ${filteredJobs.length} jobs`);
+      }
+
+      // 3. Фільтр за зарплатою
+      if (parsedQuery.minSalary) {
+        filteredJobs = filteredJobs.filter((job) => {
+          const salaryNum = extractSalaryNumber(job.salary);
+          return salaryNum && salaryNum >= parsedQuery.minSalary;
+        });
+        console.log(
+          `📊 After salary filter (>= ${parsedQuery.minSalary}): ${filteredJobs.length} jobs`,
+        );
+      }
+
+      // 4. Фільтр за житлом
+      if (parsedQuery.housingRequired) {
+        filteredJobs = filteredJobs.filter(
+          (job) => job.housing === 'provide' || job.housing === 'help',
+        );
+        console.log(`📊 After housing filter: ${filteredJobs.length} jobs`);
+      }
+
+      // 5. Фільтр "для пар"
+      if (parsedQuery.forCouples) {
+        filteredJobs = filteredJobs.filter((job) => job.couples === true);
+        console.log(`📊 After couples filter: ${filteredJobs.length} jobs`);
+      }
+
+      // 6. Фільтр "без досвіду"
+      if (parsedQuery.noExperience) {
+        filteredJobs = filteredJobs.filter(
+          (job) => job.experience === 'without' || !job.experience,
+        );
+        console.log(
+          `📊 After no experience filter: ${filteredJobs.length} jobs`,
+        );
+      }
+
+      // 7. Фільтр "без мови"
+      if (parsedQuery.noLanguage) {
+        filteredJobs = filteredJobs.filter(
+          (job) =>
+            !job.language ||
+            job.language === 'none' ||
+            job.language === 'without',
+        );
+        console.log(`📊 After no language filter: ${filteredJobs.length} jobs`);
+      }
+
+      // 8. Фільтр за типом контракту
+      if (parsedQuery.contractTypes.length > 0) {
+        filteredJobs = filteredJobs.filter((job) =>
+          parsedQuery.contractTypes.includes(job.contractType),
+        );
+        console.log(`📊 After contract filter: ${filteredJobs.length} jobs`);
+      }
+
+      // Сортуємо за релевантністю (VIP, свіжість, дата)
+      filteredJobs.sort((a, b) => {
+        // VIP на першому місці
+        if (a.isVip && !b.isVip) return -1;
+        if (!a.isVip && b.isVip) return 1;
+        // Свіжіші вакансії вище
+        if (a.is_top && !b.is_top) return -1;
+        if (!a.is_top && b.is_top) return 1;
+        // За датою (новіші перші)
+        return new Date(b.created_at) - new Date(a.created_at);
+      });
+
+      // Беремо топ-20
+      const results = filteredJobs.slice(0, 20);
+
+      console.log(`🎯 Final results: ${results.length} jobs`);
+
+      const responseData = {
+        jobs: results,
+        analysis: null,
+        queryInfo: parsedQuery,
+      };
+
+      // Зберігаємо в кеш
+      searchCache.set(cacheKey, { data: responseData, timestamp: Date.now() });
+
+      return responseData;
+    } catch (error) {
+      console.error('❌ AI search error:', error);
+      return { jobs: [], analysis: 'Сталася помилка при пошуку.' };
+    }
   };
 
-  // ✅ ФІКС 2: Правильне закриття без перезавантаження
-  const handleClose = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsOpen(false);
+  // Функція парсингу запиту користувача
+  function parseUserQuery(query) {
+    const lowerQuery = query.toLowerCase();
+
+    const result = {
+      cities: [],
+      keywords: [],
+      minSalary: null,
+      housingRequired: false,
+      forCouples: false,
+      noExperience: false,
+      noLanguage: false,
+      contractTypes: [],
+      originalQuery: query,
+    };
+
+    // Список міст
+    const cities = [
+      'прага',
+      'брно',
+      'острава',
+      'пльзень',
+      'ліберець',
+      'оломоуц',
+      'чеські будейовиці',
+      'градці кралове',
+      'пардубиці',
+      'зілін',
+      'кладно',
+      'мост',
+      'карвіна',
+      'фрідек-містек',
+      'операва',
+    ];
+
+    for (const city of cities) {
+      if (lowerQuery.includes(city)) {
+        result.cities.push(city);
+      }
+    }
+
+    // Витягуємо ключові слова (професії)
+    const professionKeywords = [
+      'склад',
+      'комірник',
+      'вантажник',
+      'водій',
+      'кухар',
+      'офіціант',
+      'бармен',
+      'прибиральник',
+      'продавець',
+      'касир',
+      'адміністратор',
+      'менеджер',
+      'бухгалтер',
+      'юрист',
+      'лікар',
+      'медсестра',
+      'санітар',
+      'охоронець',
+      'будівельник',
+      'електрик',
+      'сантехнік',
+      'зварювальник',
+      'токар',
+      'фрезерувальник',
+      'швачка',
+      'кравець',
+      'перукар',
+      'косметолог',
+      'масажист',
+      'фітнес-тренер',
+      'вчитель',
+      'вихователь',
+      'логіст',
+      'експедитор',
+      'оператор',
+      'пакувальник',
+      'сортувальник',
+    ];
+
+    for (const keyword of professionKeywords) {
+      if (lowerQuery.includes(keyword)) {
+        result.keywords.push(keyword);
+      }
+    }
+
+    // Якщо немає конкретної професії, шукаємо загальні слова
+    if (result.keywords.length === 0) {
+      const generalKeywords = ['робота', 'вакансія', 'праця', 'робоче місце'];
+      for (const keyword of generalKeywords) {
+        if (lowerQuery.includes(keyword)) {
+          // Не додаємо, просто відмічаємо що пошук загальний
+          break;
+        }
+      }
+    }
+
+    // Парсимо зарплату
+    const salaryPatterns = [
+      { regex: /(?:від|від)\s*(\d+)/i, multiplier: 1 },
+      { regex: /(\d+)\s*(?:крон|кч|kc|kč|kč\/год)/i, multiplier: 1 },
+      { regex: /(\d+)\s*€/i, multiplier: 27 }, // Євро в крони
+    ];
+
+    for (const pattern of salaryPatterns) {
+      const match = lowerQuery.match(pattern.regex);
+      if (match) {
+        result.minSalary = parseInt(match[1]) * pattern.multiplier;
+        break;
+      }
+    }
+
+    // Перевіряємо умови
+    result.housingRequired =
+      lowerQuery.includes('житло') ||
+      lowerQuery.includes('житлом') ||
+      lowerQuery.includes('з житлом');
+    result.forCouples =
+      lowerQuery.includes('для пар') || lowerQuery.includes('пари');
+    result.noExperience =
+      lowerQuery.includes('без досвіду') ||
+      lowerQuery.includes('без досвіду') ||
+      lowerQuery.includes('досвіду');
+    result.noLanguage =
+      lowerQuery.includes('без мови') ||
+      lowerQuery.includes('без чеської') ||
+      lowerQuery.includes('мова не потрібна');
+
+    // Типи контрактів
+    if (lowerQuery.includes('hpp') || lowerQuery.includes('повна офіційна')) {
+      result.contractTypes.push('hpp');
+    }
+    if (lowerQuery.includes('dpc') || lowerQuery.includes('через агентуру')) {
+      result.contractTypes.push('dpc');
+    }
+    if (lowerQuery.includes('dpp') || lowerQuery.includes('підробіток')) {
+      result.contractTypes.push('dpp');
+    }
+
+    return result;
+  }
+
+  // НОВИЙ МЕТОД: Отримати AI рекомендацію
+  const getAIRecommendation = async (userQuery, selectedJobs = null) => {
+    try {
+      console.log('🤖 AI Recommendation requested for:', userQuery);
+
+      let jobsToAnalyze = selectedJobs;
+      if (!jobsToAnalyze) {
+        const searchResult = await searchJobsWithAI(userQuery);
+        jobsToAnalyze = searchResult.jobs;
+        console.log(`📊 Found ${jobsToAnalyze.length} jobs for analysis`);
+
+        if (jobsToAnalyze.length === 0) {
+          return '😔 На жаль, не знайдено вакансій за вашим запитом. Спробуйте змінити критерії пошуку (наприклад, інше місто або нижчу зарплату).';
+        }
+      }
+
+      // Беремо топ-5 найкращих вакансій
+      const limitedJobs = jobsToAnalyze.slice(0, 5);
+
+      // Логуємо знайдені вакансії для діагностики
+      console.log(
+        '📋 Jobs to analyze:',
+        limitedJobs.map((j) => ({
+          title: j.title,
+          city: j.city,
+          salary: j.salary,
+          housing: j.housing,
+        })),
+      );
+
+      // Формуємо інформацію про вакансії
+      const jobsInfo = limitedJobs
+        .map((job, index) => {
+          const slug = job.title
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, '');
+          const jobUrl = `${window.location.origin}/job/${job.id}/${slug}`;
+
+          return `
+${index + 1}. **${job.title}** - ${job.company}
+   📍 Місто: ${job.city}
+   💰 Зарплата: ${job.salary || 'не вказано'}
+   📋 Тип: ${job.contractType === 'hpp' ? 'HPP (повна офіційна)' : job.contractType === 'dpc' ? 'DPČ (через агентуру)' : job.contractType === 'dpp' ? 'DPP (підробіток)' : 'не вказано'}
+   🏠 Житло: ${job.housing === 'provide' ? '✅ надається' : job.housing === 'help' ? '🟡 допомога' : '❌ не надається'}
+   👫 Для пар: ${job.couples ? '✅ так' : '❌ ні'}
+   📅 Досвід: ${job.experience === 'without' ? 'не потрібен' : job.experience === 'with' ? 'потрібен' : 'не вказано'}
+   🔗 Посилання: ${jobUrl}`;
+        })
+        .join('\n\n');
+
+      const prompt = `ТИ - ПРОФЕСІЙНИЙ КОНСУЛЬТАНТ З ПОШУКУ РОБОТИ В ЧЕХІЇ.
+ВІДПОВІДАЙ ТІЛЬКИ УКРАЇНСЬКОЮ МОВОЮ.
+НЕ ВИГАДУЙ ВАКАНСІЇ - ТІЛЬКИ ЗІ СПИСКУ НИЖЧЕ.
+
+КОРИСТУВАЧ ШУКАЄ: "${userQuery}"
+
+ОСЬ РЕАЛЬНІ ВАКАНСІЇ З БАЗИ ДАНИХ (${limitedJobs.length} шт.):
+
+${jobsInfo}
+
+ЗАВДАННЯ:
+1. Вибери ТІЛЬКИ ті вакансії, які на 100% відповідають запиту користувача
+2. Якщо користувач вказав місто - НЕ РЕКОМЕНДУЙ вакансії з інших міст
+3. Якщо просив житло - НЕ РЕКОМЕНДУЙ де немає житла
+4. Якщо просив роботу для пар - НЕ РЕКОМЕНДУЙ де для пар не підходить
+5. Якщо вакансій немає - напиши це прямо
+
+ФОРМАТ ВІДПОВІДІ (дуже важливо - дотримуйся точно):
+[ЯКЩО Є ВАКАНСІЇ:]
+🔥 **Найкращі варіанти для вас:**
+
+**1. [НАЗВА ВАКАНСІЇ] - [КОМПАНІЯ]**
+📍 Місто: [МІСТО]
+💰 Зарплата: [ЗАРПЛАТА]
+🏠 Житло: [ТАК/НІ]
+💡 Чому підходить: [ОДНИМ РЕЧЕННЯМ]
+🔗 [ПОСИЛАННЯ]
+
+**2. [НАЗВА ВАКАНСІЇ] - [КОМПАНІЯ]**
+📍 Місто: [МІСТО]
+💰 Зарплата: [ЗАРПЛАТА]
+🏠 Житло: [ТАК/НІ]
+💡 Чому підходить: [ОДНИМ РЕЧЕННЯМ]
+🔗 [ПОСИЛАННЯ]
+
+[ЯКЩО НЕМАЄ ВАКАНСІЙ:]
+На жаль, за вашим запитом "${userQuery}" не знайдено жодної вакансії.
+
+💡 Корисна порада: [ОДНА КОРОТКА ПОРАДА]
+
+ВАЖЛИВО:
+- НЕ використовуй англійські слова
+- НЕ додавай зайвої інформації
+- НЕ радий інші сайти
+- Відповідай ТІЛЬКИ вказаним форматом`;
+
+      console.log('📤 Sending request to AI server...');
+
+      const response = await fetch('/api/recommend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error('Server error:', errorData);
+        throw new Error(`AI service error: ${response.status}`);
+      }
+
+      const data = await response.json();
+      let recommendation = data.recommendation;
+
+      // Додаємо клікабельні посилання
+      const urlRegex = /(https?:\/\/[^\s]+)/g;
+      recommendation = recommendation.replace(urlRegex, (url) => {
+        return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color: #4F46E5; text-decoration: underline; word-break: break-all;">${url}</a>`;
+      });
+
+      return recommendation;
+    } catch (error) {
+      console.error('❌ AI recommendation error:', error);
+      return '😔 Вибачте, зараз не можу отримати рекомендацію. Спробуйте пізніше.';
+    }
   };
+
+  useEffect(() => {
+    console.log('🟢 JobsProvider mounted');
+    fetchJobs();
+  }, [fetchJobs]);
 
   return (
-    <>
-      <style>{`
-        /* ── FAB ─────────────────────────────────── */
-        .ai-fab {
-          position: fixed;
-          bottom: 96px;
-          right: 24px;
-          z-index: 9998;
-          width: 56px;
-          height: 56px;
-          border-radius: 50%;
-          background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
-          border: none;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          box-shadow: 0 4px 20px rgba(79,70,229,0.38);
-          transition: box-shadow 0.2s, transform 0.15s;
-        }
-        .ai-fab:hover {
-          box-shadow: 0 6px 28px rgba(79,70,229,0.55);
-          transform: scale(1.06);
-        }
-        .ai-fab svg {
-          width: 26px;
-          height: 26px;
-          color: #fff;
-        }
-        .ai-fab-ping {
-          position: absolute;
-          inset: 0;
-          border-radius: 50%;
-          border: 2px solid rgba(79,70,229,0.45);
-          animation: aiFabPing 2s cubic-bezier(0, 0, 0.2, 1) infinite;
-          pointer-events: none;
-        }
-        @keyframes aiFabPing {
-          0% {
-            transform: scale(1);
-            opacity: 0.6;
-          }
-          100% {
-            transform: scale(1.8);
-            opacity: 0;
-          }
-        }
-
-        /* ── WINDOW (mobile first) ───────────────── */
-        .ai-window {
-          position: fixed;
-          bottom: 0;
-          left: 0;
-          right: 0;
-          z-index: 9999;
-          width: 100%;
-          background: #fff;
-          border-radius: 24px 24px 0 0;
-          overflow: hidden;
-          display: flex;
-          flex-direction: column;
-          box-shadow: 0 -4px 32px rgba(0, 0, 0, 0.14);
-          max-height: 88vh;
-        }
-        @media (prefers-color-scheme: dark) {
-          .ai-window {
-            background: #1a1a2e;
-            box-shadow: 0 -4px 32px rgba(0, 0, 0, 0.5);
-          }
-        }
-
-        /* ── WINDOW (desktop ≥ 640px) ────────────── */
-        @media (min-width: 640px) {
-          .ai-fab {
-            bottom: 120px;
-            right: 28px;
-          }
-          .ai-window {
-            bottom: 96px;
-            right: 28px;
-            left: auto;
-            width: 440px;
-            border-radius: 24px;
-            box-shadow:
-              0 0 0 0.5px rgba(0, 0, 0, 0.07),
-              0 12px 48px rgba(0, 0, 0, 0.13),
-              0 2px 10px rgba(79, 70, 229, 0.09);
-            max-height: calc(100vh - 120px);
-          }
-        }
-
-        /* ── DRAG HANDLE (mobile only) ───────────── */
-        .ai-handle {
-          display: flex;
-          justify-content: center;
-          padding: 10px 0 4px;
-          flex-shrink: 0;
-          background: #fff;
-        }
-        @media (prefers-color-scheme: dark) {
-          .ai-handle {
-            background: #1a1a2e;
-          }
-        }
-        .ai-handle-bar {
-          width: 36px;
-          height: 4px;
-          background: rgba(0, 0, 0, 0.12);
-          border-radius: 2px;
-        }
-        @media (prefers-color-scheme: dark) {
-          .ai-handle-bar {
-            background: rgba(255, 255, 255, 0.15);
-          }
-        }
-        @media (min-width: 640px) {
-          .ai-handle {
-            display: none;
-          }
-        }
-
-        /* ── HEADER ──────────────────────────────── */
-        .ai-header {
-          background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
-          padding: 13px 16px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          flex-shrink: 0;
-        }
-        .ai-header-left {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-        }
-        .ai-avatar {
-          width: 38px;
-          height: 38px;
-          background: rgba(255, 255, 255, 0.18);
-          border-radius: 50%;
-          border: 1.5px solid rgba(255, 255, 255, 0.3);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          position: relative;
-          flex-shrink: 0;
-        }
-        .ai-avatar svg {
-          width: 18px;
-          height: 18px;
-          color: #fff;
-        }
-        .ai-status-dot {
-          width: 10px;
-          height: 10px;
-          background: #34d399;
-          border-radius: 50%;
-          position: absolute;
-          bottom: -1px;
-          right: -1px;
-          border: 2px solid #5b4ae8;
-        }
-        .ai-title {
-          font-size: 14px;
-          font-weight: 600;
-          color: #fff;
-        }
-        .ai-subtitle {
-          font-size: 11px;
-          color: rgba(255, 255, 255, 0.7);
-          margin-top: 1px;
-        }
-        .ai-close {
-          width: 30px;
-          height: 30px;
-          background: rgba(255, 255, 255, 0.15);
-          border: none;
-          border-radius: 50%;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: background 0.15s;
-          flex-shrink: 0;
-        }
-        .ai-close:hover {
-          background: rgba(255, 255, 255, 0.28);
-        }
-        .ai-close svg {
-          width: 16px;
-          height: 16px;
-          color: #fff;
-          pointer-events: none;
-        }
-
-        /* ── MESSAGES ────────────────────────────── */
-        .ai-messages {
-          flex: 1;
-          overflow-y: auto;
-          padding: 14px 14px;
-          background: #f5f5f7;
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-          scrollbar-width: thin;
-          scrollbar-color: rgba(0, 0, 0, 0.1) transparent;
-          min-height: 180px;
-        }
-        @media (prefers-color-scheme: dark) {
-          .ai-messages {
-            background: #12122a;
-          }
-        }
-        .ai-messages::-webkit-scrollbar {
-          width: 4px;
-        }
-        .ai-messages::-webkit-scrollbar-thumb {
-          background: rgba(0, 0, 0, 0.1);
-          border-radius: 2px;
-        }
-
-        .ai-row {
-          display: flex;
-          align-items: flex-end;
-          gap: 8px;
-        }
-        .ai-row.user {
-          flex-direction: row-reverse;
-        }
-        .ai-msg-avatar {
-          width: 28px;
-          height: 28px;
-          border-radius: 50%;
-          flex-shrink: 0;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 12px;
-          font-weight: 600;
-        }
-        .ai-msg-avatar.bot {
-          background: linear-gradient(135deg, #4f46e5, #7c3aed);
-          color: #fff;
-        }
-        .ai-msg-avatar.user {
-          background: #eef2ff;
-          color: #4f46e5;
-        }
-        .ai-msg-avatar.bot svg {
-          width: 14px;
-          height: 14px;
-        }
-
-        .ai-bubble {
-          max-width: 76%;
-          padding: 10px 14px;
-          font-size: 13.5px;
-          line-height: 1.6;
-          border-radius: 18px;
-        }
-        .ai-bubble.bot {
-          background: #fff;
-          color: #1a1a2e;
-          border: 0.5px solid rgba(0, 0, 0, 0.07);
-          border-radius: 18px 18px 18px 4px;
-          box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
-        }
-        @media (prefers-color-scheme: dark) {
-          .ai-bubble.bot {
-            background: #1e1e38;
-            color: #e8e8f0;
-            border-color: rgba(255, 255, 255, 0.08);
-          }
-        }
-        .ai-bubble.user {
-          background: linear-gradient(135deg, #4f46e5, #7c3aed);
-          color: #fff;
-          border-radius: 18px 18px 4px 18px;
-        }
-        .ai-bubble a {
-          color: #4f46e5;
-          text-decoration: underline;
-          word-break: break-all;
-          font-weight: 500;
-        }
-        .ai-bubble a:hover {
-          opacity: 0.8;
-        }
-        .ai-bubble.user a {
-          color: #c7d2fe;
-        }
-        .ai-bubble strong {
-          font-weight: 600;
-        }
-        .ai-time {
-          font-size: 10px;
-          color: rgba(0, 0, 0, 0.3);
-          margin-top: 3px;
-        }
-        .ai-time.right {
-          text-align: right;
-        }
-        @media (prefers-color-scheme: dark) {
-          .ai-time {
-            color: rgba(255, 255, 255, 0.25);
-          }
-        }
-
-        /* ── TYPING ──────────────────────────────── */
-        .ai-typing {
-          display: flex;
-          align-items: flex-end;
-          gap: 8px;
-        }
-        .ai-typing-bubble {
-          background: #fff;
-          border: 0.5px solid rgba(0, 0, 0, 0.07);
-          border-radius: 18px 18px 18px 4px;
-          padding: 12px 14px;
-          display: flex;
-          gap: 4px;
-          align-items: center;
-        }
-        @media (prefers-color-scheme: dark) {
-          .ai-typing-bubble {
-            background: #1e1e38;
-            border-color: rgba(255, 255, 255, 0.08);
-          }
-        }
-        .ai-typing-dot {
-          width: 6px;
-          height: 6px;
-          background: #9ca3af;
-          border-radius: 50%;
-          animation: aiTyping 1.2s infinite;
-        }
-        .ai-typing-dot:nth-child(2) {
-          animation-delay: 0.2s;
-        }
-        .ai-typing-dot:nth-child(3) {
-          animation-delay: 0.4s;
-        }
-        @keyframes aiTyping {
-          0%,
-          80%,
-          100% {
-            transform: translateY(0);
-            opacity: 0.5;
-          }
-          40% {
-            transform: translateY(-5px);
-            opacity: 1;
-          }
-        }
-
-        /* ── CHIPS — mobile: horizontal scroll ───── */
-        .ai-chips {
-          padding: 8px 14px 10px;
-          background: #fff;
-          border-top: 0.5px solid rgba(0, 0, 0, 0.06);
-          display: flex;
-          gap: 6px;
-          overflow-x: auto;
-          flex-shrink: 0;
-          scrollbar-width: none;
-          -webkit-overflow-scrolling: touch;
-        }
-        .ai-chips::-webkit-scrollbar {
-          display: none;
-        }
-        @media (prefers-color-scheme: dark) {
-          .ai-chips {
-            background: #1a1a2e;
-            border-color: rgba(255, 255, 255, 0.07);
-          }
-        }
-
-        /* ── CHIPS — desktop: wrap grid ──────────── */
-        @media (min-width: 640px) {
-          .ai-chips {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            overflow-x: visible;
-            gap: 6px;
-            padding: 10px 14px 12px;
-          }
-        }
-
-        .ai-chip {
-          padding: 6px 12px;
-          background: #f3f4f6;
-          border: 0.5px solid rgba(0, 0, 0, 0.07);
-          border-radius: 20px;
-          font-size: 12px;
-          color: #374151;
-          white-space: nowrap;
-          cursor: pointer;
-          transition:
-            background 0.15s,
-            color 0.15s,
-            border-color 0.15s;
-          flex-shrink: 0;
-          font-family: inherit;
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-        }
-        @media (min-width: 640px) {
-          .ai-chip {
-            white-space: normal;
-            justify-content: flex-start;
-            border-radius: 12px;
-            padding: 7px 12px;
-          }
-        }
-        .ai-chip:hover {
-          background: #eef2ff;
-          color: #4f46e5;
-          border-color: rgba(79, 70, 229, 0.25);
-        }
-        @media (prefers-color-scheme: dark) {
-          .ai-chip {
-            background: rgba(255, 255, 255, 0.07);
-            color: #a0a0c0;
-            border-color: rgba(255, 255, 255, 0.1);
-          }
-          .ai-chip:hover {
-            background: rgba(79, 70, 229, 0.2);
-            color: #a5b4fc;
-          }
-        }
-        .ai-chip .ti {
-          font-size: 14px;
-          flex-shrink: 0;
-        }
-
-        /* ── INPUT ───────────────────────────────── */
-        .ai-input-area {
-          padding: 12px 14px 14px;
-          background: #fff;
-          border-top: 0.5px solid rgba(0, 0, 0, 0.06);
-          display: flex;
-          align-items: flex-end;
-          gap: 8px;
-          flex-shrink: 0;
-        }
-        @media (prefers-color-scheme: dark) {
-          .ai-input-area {
-            background: #1a1a2e;
-            border-color: rgba(255, 255, 255, 0.07);
-          }
-        }
-        .ai-input-inner {
-          flex: 1;
-          background: #f3f4f6;
-          border: 0.5px solid rgba(0, 0, 0, 0.1);
-          border-radius: 16px;
-          display: flex;
-          align-items: flex-end;
-          gap: 6px;
-          padding: 4px 8px 4px 14px;
-          transition:
-            border-color 0.15s,
-            background 0.15s;
-        }
-        .ai-input-inner:focus-within {
-          border-color: rgba(79, 70, 229, 0.4);
-          background: #fff;
-        }
-        @media (prefers-color-scheme: dark) {
-          .ai-input-inner {
-            background: rgba(255, 255, 255, 0.07);
-            border-color: rgba(255, 255, 255, 0.1);
-          }
-          .ai-input-inner:focus-within {
-            background: rgba(255, 255, 255, 0.1);
-            border-color: rgba(99, 102, 241, 0.4);
-          }
-        }
-        .ai-textarea {
-          flex: 1;
-          border: none;
-          background: transparent;
-          resize: none;
-          font-size: 13.5px;
-          line-height: 1.5;
-          color: #1a1a2e;
-          padding: 7px 0;
-          min-height: 36px;
-          max-height: 100px;
-          font-family: inherit;
-          outline: none;
-        }
-        @media (prefers-color-scheme: dark) {
-          .ai-textarea {
-            color: #e8e8f0;
-          }
-          .ai-textarea::placeholder {
-            color: rgba(255, 255, 255, 0.3);
-          }
-        }
-        .ai-textarea::placeholder {
-          color: #9ca3af;
-        }
-
-        /* ✅ ФІКС 3: Запобігаємо зуму на iPhone */
-        @media (max-width: 768px) {
-          .ai-textarea,
-          .ai-chip,
-          .ai-send,
-          .ai-fab {
-            font-size: 16px !important;
-          }
-          .ai-textarea:focus {
-            font-size: 16px !important;
-          }
-        }
-
-        .ai-send {
-          width: 34px;
-          height: 34px;
-          background: linear-gradient(135deg, #4f46e5, #7c3aed);
-          border: none;
-          border-radius: 50%;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition:
-            opacity 0.15s,
-            transform 0.15s;
-          flex-shrink: 0;
-          margin-bottom: 1px;
-        }
-        .ai-send:hover:not(:disabled) {
-          transform: scale(1.08);
-        }
-        .ai-send:disabled {
-          opacity: 0.4;
-          cursor: not-allowed;
-        }
-        .ai-send svg {
-          width: 16px;
-          height: 16px;
-          color: #fff;
-        }
-      `}</style>
-
-      {/* FAB */}
-      <AnimatePresence>
-        {!isOpen && (
-          <motion.button
-            key="fab"
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 20 }}
-            className="ai-fab"
-            onClick={() => setIsOpen(true)}
-            aria-label="Відкрити AI помічника"
-          >
-            <div className="ai-fab-ping" />
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"
-              />
-            </svg>
-          </motion.button>
-        )}
-      </AnimatePresence>
-
-      {/* Chat window */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            key="window"
-            initial={{ opacity: 0, y: 30, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 30, scale: 0.97 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 28 }}
-            className="ai-window"
-          >
-            {/* drag handle — mobile only */}
-            <div className="ai-handle">
-              <div className="ai-handle-bar" />
-            </div>
-
-            {/* Header */}
-            <div className="ai-header">
-              <div className="ai-header-left">
-                <div className="ai-avatar">
-                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"
-                    />
-                  </svg>
-                  <div className="ai-status-dot" />
-                </div>
-                <div>
-                  <div className="ai-title">AI Помічник</div>
-                  <div className="ai-subtitle">Robota-CZ AI · Онлайн</div>
-                </div>
-              </div>
-              <button
-                className="ai-close"
-                onClick={handleClose}
-                aria-label="Закрити"
-                type="button"
-              >
-                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-              </button>
-            </div>
-
-            {/* Messages */}
-            <div className="ai-messages">
-              {messages.map((msg, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i < 2 ? 0 : 0.05 }}
-                  className={`ai-row${msg.role === 'user' ? ' user' : ''}`}
-                >
-                  <div
-                    className={`ai-msg-avatar ${msg.role === 'user' ? 'user' : 'bot'}`}
-                  >
-                    {msg.role === 'user' ? (
-                      'В'
-                    ) : (
-                      <svg
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"
-                        />
-                      </svg>
-                    )}
-                  </div>
-                  <div>
-                    <div
-                      className={`ai-bubble ${msg.role === 'user' ? 'user' : 'bot'}`}
-                      style={{ whiteSpace: 'pre-wrap' }}
-                      dangerouslySetInnerHTML={{
-                        __html:
-                          msg.role === 'assistant'
-                            ? renderMessage(msg.content)
-                            : msg.content,
-                      }}
-                    />
-                    <div
-                      className={`ai-time${msg.role === 'user' ? ' right' : ''}`}
-                    >
-                      {new Date().toLocaleTimeString('uk-UA', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                      {msg.role === 'user' && ' · ✓✓'}
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
-
-              {isLoading && (
-                <motion.div
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="ai-typing"
-                >
-                  <div className="ai-msg-avatar bot">
-                    <svg
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                      style={{ width: 14, height: 14 }}
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"
-                      />
-                    </svg>
-                  </div>
-                  <div className="ai-typing-bubble">
-                    <div className="ai-typing-dot" />
-                    <div className="ai-typing-dot" />
-                    <div className="ai-typing-dot" />
-                  </div>
-                </motion.div>
-              )}
-              <div ref={messagesEndRef} />
-            </div>
-
-            {/* Quick chips */}
-            <div className="ai-chips">
-              {quickQuestions.map((q, i) => (
-                <button
-                  key={i}
-                  className="ai-chip"
-                  onClick={() => handleQuickQuestion(q.query)}
-                  type="button"
-                >
-                  <i className={`ti ${q.icon}`} aria-hidden="true" />
-                  {q.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Input */}
-            <div className="ai-input-area">
-              <div className="ai-input-inner">
-                <textarea
-                  ref={textareaRef}
-                  className="ai-textarea"
-                  value={inputValue}
-                  onChange={(e) => {
-                    setInputValue(e.target.value);
-                    autoResize();
-                  }}
-                  onKeyDown={handleKeyDown}
-                  placeholder="Напишіть, що шукаєте..."
-                  rows={1}
-                />
-              </div>
-              <button
-                className="ai-send"
-                onClick={() => handleSendMessage()}
-                disabled={!inputValue.trim() || isLoading}
-                aria-label="Надіслати"
-                type="button"
-              >
-                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
-                  />
-                </svg>
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
+    <JobsContext.Provider
+      value={{
+        jobs,
+        isLoading,
+        error,
+        addJob,
+        getJobById,
+        fetchJobs,
+        refreshJobs: fetchJobs,
+        searchJobsWithAI,
+        getAIRecommendation,
+      }}
+    >
+      {children}
+    </JobsContext.Provider>
   );
-};
+}
 
-export default AIAssistant;
+export const useJobs = () => {
+  const context = useContext(JobsContext);
+  if (!context) {
+    throw new Error('useJobs must be used within a JobsProvider');
+  }
+  return context;
+};
