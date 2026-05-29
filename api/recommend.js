@@ -1,20 +1,19 @@
 import Groq from 'groq-sdk';
 
 const groq = new Groq({
-  apiKey: process.env.VITE_GROQ_API_KEY,
+  // ✅ ВАЖЛИВО: на Vercel треба GROQ_API_KEY (без VITE_)
+  // VITE_ префікс — тільки для фронтенду (Vite)
+  // Vercel API routes бачать лише server-side змінні
+  apiKey: process.env.GROQ_API_KEY || process.env.VITE_GROQ_API_KEY,
 });
 
 export default async function handler(req, res) {
-  // Додаємо CORS для безпеки
   res.setHeader('Access-Control-Allow-Credentials', true);
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader(
-    'Access-Control-Allow-Methods',
-    'GET,OPTIONS,PATCH,DELETE,POST,PUT',
-  );
+  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
   res.setHeader(
     'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version',
+    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
   );
 
   if (req.method === 'OPTIONS') {
@@ -38,7 +37,7 @@ export default async function handler(req, res) {
         {
           role: 'system',
           content:
-            'Ти професійний консультант з пошуку роботи в Чехії. Допомагаєш людям знайти найкращі вакансії. Відповідай українською мовою, коротко та по суті. Використовуй емодзі для кращого сприйняття.',
+            'Ти професійний консультант з пошуку роботи в Чехії. Допомагаєш людям знайти найкращі вакансії. Відповідай ТІЛЬКИ українською мовою, коротко та по суті. Використовуй емодзі для кращого сприйняття. НЕ ВИГАДУЙ вакансії — тільки ті що надані.',
         },
         {
           role: 'user',
@@ -53,11 +52,10 @@ export default async function handler(req, res) {
     const recommendation =
       completion.choices[0]?.message?.content ||
       'Не вдалося отримати рекомендацію.';
+
     res.status(200).json({ recommendation });
   } catch (error) {
     console.error('Groq API error:', error);
-    res
-      .status(500)
-      .json({ error: 'Internal server error', message: error.message });
+    res.status(500).json({ error: 'Internal server error', message: error.message });
   }
 }
