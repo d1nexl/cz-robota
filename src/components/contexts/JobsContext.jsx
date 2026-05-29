@@ -292,44 +292,48 @@ export function JobsProvider({ children }) {
   // getAIRecommendation — AI тільки вибирає кращі
   // ─────────────────────────────────────────────
   const getAIRecommendation = async (userQuery, selectedJobs = null) => {
-    try {
-      console.log('🤖 AI Recommendation requested for:', userQuery);
+  try {
+    console.log('🤖 AI Recommendation requested for:', userQuery);
 
-      // 1. Отримуємо вакансії через сервер
-      let jobsToAnalyze = selectedJobs;
-      if (!jobsToAnalyze) {
-        const searchResult = await searchJobsWithAI(userQuery);
-        jobsToAnalyze = searchResult.jobs;
-        console.log(`📊 Found ${jobsToAnalyze.length} jobs for analysis`);
-      }
+    let jobsToAnalyze = selectedJobs;
+    let searchMeta = null;
+    
+    if (!jobsToAnalyze) {
+      const searchResult = await searchJobsWithAI(userQuery);
+      jobsToAnalyze = searchResult.jobs;
+      searchMeta = searchResult.meta; // 🔥 Отримуємо meta інформацію
+      console.log(`📊 Found ${jobsToAnalyze.length} jobs for analysis`);
+    }
 
-      if (jobsToAnalyze.length === 0) {
-        return '😔 На жаль, не знайдено вакансій за вашим запитом. Спробуйте змінити критерії пошуку (наприклад, інше місто або нижчу зарплату).';
-      }
+    if (jobsToAnalyze.length === 0) {
+      return '😔 На жаль, не знайдено вакансій за вашим запитом. Спробуйте змінити критерії пошуку (наприклад, інше місто або нижчу зарплату).';
+    }
 
-      // 2. Беремо топ-10 для AI (щоб не перевантажувати промпт)
-      const limitedJobs = jobsToAnalyze.slice(0, 10);
+    const limitedJobs = jobsToAnalyze.slice(0, 10);
 
-      console.log(
-        '📋 Jobs to analyze:',
-        limitedJobs.map((j) => ({
-          title: j.title,
-          city: j.city,
-          salary: j.salary,
-          housing: j.housing,
-        }))
-      );
+    // 🔥 Додаємо інформацію про фільтр у промпт
+    let filterInfo = '';
+    if (searchMeta?.salaryFilter) {
+      const sf = searchMeta.salaryFilter;
+      filterInfo = `
+⚠️ **ВАЖЛИВО**: Всі вакансії вже ВІДФІЛЬТРОВАНІ за зарплатою!
+- Користувач шукав: ${sf.type === 'min' ? `від ${sf.value} Kč/${sf.unit}` : ''}
+- Всі ${jobsToAnalyze.length} вакансій нижче вже мають зарплату, що ВІДПОВІДАЄ або перевищує запит
+- ТИ НЕ ПОВИНЕН фільтрувати їх знову за зарплатою
+- Просто вибери НАЙКРАЩІ з цих вакансій за іншими критеріями (місто, житло, досвід)
 
-      // 3. Формуємо інфо про вакансії
-      const jobsInfo = limitedJobs
-        .map((job, index) => {
-          const slug = job.title
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/^-|-$/g, '');
-          const jobUrl = `${window.location.origin}/job/${job.id}/${slug}`;
+`;
+    }
 
-          return `
+    const jobsInfo = limitedJobs
+      .map((job, index) => {
+        const slug = job.title
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '');
+        const jobUrl = `${window.location.origin}/job/${job.id}/${slug}`;
+
+        return `
 ${index + 1}. **${job.title}** - ${job.company}
    📍 Місто: ${job.city}
    💰 Зарплата: ${job.salary || 'не вказано'}
@@ -346,28 +350,30 @@ ${index + 1}. **${job.title}** - ${job.company}
    👫 Для пар: ${job.couples ? '✅ так' : '❌ ні'}
    📅 Досвід: ${job.experience === 'without' ? 'не потрібен' : job.experience === 'with' ? 'потрібен' : 'не вказано'}
    🔗 Посилання: ${jobUrl}`;
-        })
-        .join('\n\n');
+      })
+      .join('\n\n');
 
-      const prompt = `ТИ - ПРОФЕСІЙНИЙ КОНСУЛЬТАНТ З ПОШУКУ РОБОТИ В ЧЕХІЇ.
+    const prompt = `ТИ - ПРОФЕСІЙНИЙ КОНСУЛЬТАНТ З ПОШУКУ РОБОТИ В ЧЕХІЇ.
 ВІДПОВІДАЙ ТІЛЬКИ УКРАЇНСЬКОЮ МОВОЮ.
 НЕ ВИГАДУЙ ВАКАНСІЇ - ТІЛЬКИ ЗІ СПИСКУ НИЖЧЕ.
 
 КОРИСТУВАЧ ШУКАЄ: "${userQuery}"
+
+${filterInfo}
 
 ОСЬ РЕАЛЬНІ ВАКАНСІЇ З БАЗИ ДАНИХ (${limitedJobs.length} шт.):
 
 ${jobsInfo}
 
 ЗАВДАННЯ:
-1. Вибери ТІЛЬКИ ті вакансії, які на 100% відповідають запиту користувача
-2. Якщо користувач вказав місто - НЕ РЕКОМЕНДУЙ вакансії з інших міст
-3. Якщо просив житло - НЕ РЕКОМЕНДУЙ де немає житла
-4. Якщо просив роботу для пар - НЕ РЕКОМЕНДУЙ де для пар не підходить
-5. Якщо вакансій немає - напиши це прямо
+1. Проаналізуй ВСІ надані вакансії
+2. Вибери ТОП-3 найкращі, які найбільше підходять під запит користувача
+3. ВСІ вакансії вже відповідають зарплатному критерію (якщо він був вказаний)
+4. Якщо користувач вказав місто - віддай перевагу вакансіям з цього міста
+5. Якщо просив житло - віддай перевагу вакансіям з житлом
 
 ФОРМАТ ВІДПОВІДІ:
-[ЯКЩО Є ВАКАНСІЇ:]
+
 🔥 **Найкращі варіанти для вас:**
 
 **1. [НАЗВА ВАКАНСІЇ] - [КОМПАНІЯ]**
@@ -377,46 +383,51 @@ ${jobsInfo}
 💡 Чому підходить: [ОДНИМ РЕЧЕННЯМ]
 🔗 [ПОСИЛАННЯ]
 
-[ЯКЩО НЕМАЄ ВАКАНСІЙ:]
-На жаль, за вашим запитом "${userQuery}" не знайдено жодної вакансії.
+**2. [НАЗВА ВАКАНСІЇ] - [КОМПАНІЯ]** ...
+
+**3. [НАЗВА ВАКАНСІЇ] - [КОМПАНІЯ]** ...
+
+${!searchMeta?.salaryFilter ? `
+ЯКЩО ЖОДНА ВАКАНСІЯ НЕ ПІДХОДИТЬ:
+На жаль, за вашим запитом "${userQuery}" не знайдено відповідних вакансій.
 
 💡 Корисна порада: [ОДНА КОРОТКА ПОРАДА]
+` : ''}
 
 ВАЖЛИВО:
-- НЕ використовуй англійські слова
-- НЕ додавай зайвої інформації
-- НЕ радь інші сайти
+- НЕ пиши "не знайдено", якщо є хоч одна вакансія
+- НЕ фільтруй знову за зарплатою, якщо вона вже відфільтрована
 - Відповідай ТІЛЬКИ вказаним форматом`;
 
-      console.log('📤 Sending request to /api/recommend...');
+    console.log('📤 Sending request to /api/recommend...');
+    console.log('💰 Filter info in prompt:', filterInfo ? 'YES' : 'NO');
 
-      const response = await fetch('/api/recommend', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt }),
-      });
+    const response = await fetch('/api/recommend', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt }),
+    });
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        console.error('Server error:', errorData);
-        throw new Error(`AI service error: ${response.status}`);
-      }
-
-      const data = await response.json();
-      let recommendation = data.recommendation;
-
-      // Робимо посилання клікабельними
-      const urlRegex = /(https?:\/\/[^\s]+)/g;
-      recommendation = recommendation.replace(urlRegex, (url) => {
-        return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color: #4F46E5; text-decoration: underline; word-break: break-all;">${url}</a>`;
-      });
-
-      return recommendation;
-    } catch (error) {
-      console.error('❌ AI recommendation error:', error);
-      return '😔 Вибачте, зараз не можу отримати рекомендацію. Спробуйте пізніше.';
+    if (!response.ok) {
+      const errorData = await response.json();
+      console.error('Server error:', errorData);
+      throw new Error(`AI service error: ${response.status}`);
     }
-  };
+
+    const data = await response.json();
+    let recommendation = data.recommendation;
+
+    const urlRegex = /(https?:\/\/[^\s]+)/g;
+    recommendation = recommendation.replace(urlRegex, (url) => {
+      return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color: #4F46E5; text-decoration: underline; word-break: break-all;">${url}</a>`;
+    });
+
+    return recommendation;
+  } catch (error) {
+    console.error('❌ AI recommendation error:', error);
+    return '😔 Вибачте, зараз не можу отримати рекомендацію. Спробуйте пізніше.';
+  }
+};
 
   return (
     <JobsContext.Provider
