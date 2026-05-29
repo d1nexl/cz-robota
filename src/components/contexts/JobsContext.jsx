@@ -349,7 +349,8 @@ ${jobsInfo}
 
       console.log('📤 Sending request to AI server...');
 
-      const response = await fetch('/api/ai/recommend', {
+      const response = await fetch('/api/recommend', {
+        // <-- без /ai/
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt }),
