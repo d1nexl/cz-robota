@@ -10,6 +10,10 @@ import { supabase } from '../../lib/supabase';
 
 const JobsContext = createContext();
 
+// Кеш для результатів пошуку (зберігаємо на 5 хвилин)
+const searchCache = new Map();
+const CACHE_TTL = 5 * 60 * 1000;
+
 export function JobsProvider({ children }) {
   const [jobs, setJobs] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -51,6 +55,7 @@ export function JobsProvider({ children }) {
         city: job.city,
         normalized_city: job.normalized_city || null,
         salary: job.salary,
+        salary_value: extractSalaryNumber(job.salary), // Додаємо числове значення зарплати
         schedule: job.schedule,
         tags: job.tags || [],
         contacts: job.contacts || [],
@@ -77,6 +82,10 @@ export function JobsProvider({ children }) {
         views: job.views ?? 0,
         date: job.date || new Date(job.created_at).toLocaleDateString('uk-UA'),
         created_at: job.created_at,
+        days_old: Math.floor(
+          (Date.now() - new Date(job.created_at).getTime()) /
+            (1000 * 3600 * 24),
+        ),
         user_id: job.user_id,
         employerId: job.user_id,
         employerName: job.profiles?.name || job.company,
@@ -99,9 +108,26 @@ export function JobsProvider({ children }) {
     }
   }, []);
 
+  // Допоміжна функція: витягує числове значення зарплати
+  function extractSalaryNumber(salaryString) {
+    if (!salaryString) return null;
+    const numbers = salaryString.toString().match(/\d+/g);
+    if (!numbers) return null;
+    return parseInt(numbers[0], 10);
+  }
+
+  // Допоміжна функція: перевіряє чи підходить вакансія під вимоги до зарплати
+  function meetsSalaryRequirement(jobSalary, requiredSalary) {
+    if (!requiredSalary) return true;
+    const jobSalaryNum = extractSalaryNumber(jobSalary);
+    if (!jobSalaryNum) return false;
+    return jobSalaryNum >= requiredSalary;
+  }
+
   useEffect(() => {
     const handleRefreshJobs = () => {
       console.log('🔄 Global refresh jobs event received');
+      searchCache.clear(); // Очищаємо кеш при оновленні
       fetchJobs();
     };
 
@@ -212,6 +238,7 @@ export function JobsProvider({ children }) {
         city: data.city,
         normalized_city: data.normalized_city || null,
         salary: data.salary,
+        salary_value: extractSalaryNumber(data.salary),
         schedule: data.schedule,
         tags: data.tags || [],
         contacts: data.contacts || [],
@@ -239,6 +266,10 @@ export function JobsProvider({ children }) {
         date:
           data.date || new Date(data.created_at).toLocaleDateString('uk-UA'),
         created_at: data.created_at,
+        days_old: Math.floor(
+          (Date.now() - new Date(data.created_at).getTime()) /
+            (1000 * 3600 * 24),
+        ),
         user_id: data.user_id,
         employerId: data.user_id,
         employerName: data.profiles?.name || data.company,
@@ -251,18 +282,23 @@ export function JobsProvider({ children }) {
     }
   };
 
-  // НОВИЙ МЕТОД: Пошук вакансій через AI (знаходить релевантні вакансії)
-  // НОВИЙ МЕТОД: Розширений пошук вакансій
+  // 🔥 ОНОВЛЕНИЙ МЕТОД: Точний пошук вакансій
   const searchJobsWithAI = async (userQuery) => {
     try {
       console.log('🔍 AI Search started:', userQuery);
-      console.log('📊 Total jobs in state:', jobs.length);
+
+      // Перевіряємо кеш
+      const cacheKey = userQuery.toLowerCase().trim();
+      const cached = searchCache.get(cacheKey);
+      if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+        console.log('✅ Returning cached results');
+        return cached.data;
+      }
 
       let allJobs = jobs;
       if (allJobs.length === 0) {
         await fetchJobs();
         allJobs = jobs;
-        console.log('📊 Jobs after fetch:', allJobs.length);
       }
 
       if (allJobs.length === 0) {
@@ -272,122 +308,270 @@ export function JobsProvider({ children }) {
         };
       }
 
-      // Нормалізуємо запит
-      const normalizedQuery = userQuery
-        .toLowerCase()
-        .replace(/[№№]/g, '')
-        .replace(/крон/gi, 'kc')
-        .replace(/kč/gi, 'kc')
-        .replace(/год/gi, 'hod')
-        .replace(/€/g, 'euro')
-        .trim();
+      // Парсимо запит користувача
+      const parsedQuery = parseUserQuery(userQuery);
+      console.log('📊 Parsed query:', parsedQuery);
 
-      // Розбиваємо на ключові слова
-      const keywords = normalizedQuery
-        .split(/[\s,]+/)
-        .filter((k) => k.length > 1);
-      console.log('🔑 Keywords:', keywords);
+      // Фільтруємо вакансії за всіма критеріями
+      let filteredJobs = [...allJobs];
 
-      // Функція нормалізації тексту вакансії
-      const normalizeText = (text) => {
-        return (text || '')
-          .toLowerCase()
-          .replace(/[№№]/g, '')
-          .replace(/крон/gi, 'kc')
-          .replace(/kč/gi, 'kc')
-          .replace(/год/gi, 'hod')
-          .replace(/€/g, 'euro')
-          .replace(/[^\w\s]/g, ' ');
-      };
-
-      // Пошук з вагами
-      const scoredJobs = allJobs.map((job) => {
-        let score = 0;
-        const searchableText = normalizeText(
-          `${job.title} ${job.company} ${job.city} ${job.description} ${job.tags?.join(' ')} ${job.salary || ''}`,
-        );
-
-        for (const keyword of keywords) {
-          if (searchableText.includes(keyword)) {
-            score += 1;
-          }
-          // Часткові збіги для міст
-          if (
-            keyword === 'брно' &&
-            (job.city === 'Брно' || job.city?.toLowerCase().includes('брно'))
-          ) {
-            score += 3;
-          }
-          if (
-            keyword === 'прага' &&
-            (job.city === 'Прага' || job.city?.toLowerCase().includes('праг'))
-          ) {
-            score += 3;
-          }
-          // Пошук зарплати
-          if (keyword === '200' && job.salary) {
-            const salaryNum = parseInt(
-              job.salary.toString().replace(/[^0-9]/g, ''),
-            );
-            if (salaryNum >= 200) score += 2;
-          }
-          if (keyword === '150' && job.salary) {
-            const salaryNum = parseInt(
-              job.salary.toString().replace(/[^0-9]/g, ''),
-            );
-            if (salaryNum >= 150) score += 2;
-          }
-          // Житло
-          if (
-            keyword === 'житлом' &&
-            (job.housing === 'provide' || job.housing === 'help')
-          ) {
-            score += 3;
-          }
-          // Для пар
-          if (keyword === 'пар' && job.couples === true) {
-            score += 3;
-          }
-          // Без досвіду
-          if (
-            (keyword === 'досвіду' || keyword === 'без досвіду') &&
-            job.experience === 'without'
-          ) {
-            score += 2;
-          }
-        }
-
-        return { job, score };
-      });
-
-      // Фільтруємо та сортуємо за релевантністю
-      const relevantJobs = scoredJobs
-        .filter((item) => item.score > 0)
-        .sort((a, b) => b.score - a.score)
-        .map((item) => item.job)
-        .slice(0, 20);
-
-      console.log(
-        `✅ Found ${relevantJobs.length} relevant jobs out of ${allJobs.length}`,
-      );
-
-      if (relevantJobs.length === 0) {
-        // Показуємо всі вакансії якщо нічого не знайшли (з обмеженням)
-        const fallbackJobs = allJobs.slice(0, 10);
-        return {
-          jobs: fallbackJobs,
-          analysis: `Знайдено ${fallbackJobs.length} вакансій. Ось деякі з них:`,
-        };
+      // 1. Фільтр за містом
+      if (parsedQuery.cities.length > 0) {
+        filteredJobs = filteredJobs.filter((job) => {
+          const jobCity = (job.city || '').toLowerCase();
+          return parsedQuery.cities.some(
+            (city) =>
+              jobCity.includes(city.toLowerCase()) ||
+              city.toLowerCase().includes(jobCity),
+          );
+        });
+        console.log(`📊 After city filter: ${filteredJobs.length} jobs`);
       }
 
-      return { jobs: relevantJobs, analysis: null };
+      // 2. Фільтр за ключовими словами (професія/тип роботи)
+      if (parsedQuery.keywords.length > 0) {
+        filteredJobs = filteredJobs.filter((job) => {
+          const searchableText =
+            `${job.title} ${job.description} ${job.tags?.join(' ')}`.toLowerCase();
+          return parsedQuery.keywords.some((keyword) =>
+            searchableText.includes(keyword.toLowerCase()),
+          );
+        });
+        console.log(`📊 After keyword filter: ${filteredJobs.length} jobs`);
+      }
+
+      // 3. Фільтр за зарплатою
+      if (parsedQuery.minSalary) {
+        filteredJobs = filteredJobs.filter((job) => {
+          const salaryNum = extractSalaryNumber(job.salary);
+          return salaryNum && salaryNum >= parsedQuery.minSalary;
+        });
+        console.log(
+          `📊 After salary filter (>= ${parsedQuery.minSalary}): ${filteredJobs.length} jobs`,
+        );
+      }
+
+      // 4. Фільтр за житлом
+      if (parsedQuery.housingRequired) {
+        filteredJobs = filteredJobs.filter(
+          (job) => job.housing === 'provide' || job.housing === 'help',
+        );
+        console.log(`📊 After housing filter: ${filteredJobs.length} jobs`);
+      }
+
+      // 5. Фільтр "для пар"
+      if (parsedQuery.forCouples) {
+        filteredJobs = filteredJobs.filter((job) => job.couples === true);
+        console.log(`📊 After couples filter: ${filteredJobs.length} jobs`);
+      }
+
+      // 6. Фільтр "без досвіду"
+      if (parsedQuery.noExperience) {
+        filteredJobs = filteredJobs.filter(
+          (job) => job.experience === 'without' || !job.experience,
+        );
+        console.log(
+          `📊 After no experience filter: ${filteredJobs.length} jobs`,
+        );
+      }
+
+      // 7. Фільтр "без мови"
+      if (parsedQuery.noLanguage) {
+        filteredJobs = filteredJobs.filter(
+          (job) =>
+            !job.language ||
+            job.language === 'none' ||
+            job.language === 'without',
+        );
+        console.log(`📊 After no language filter: ${filteredJobs.length} jobs`);
+      }
+
+      // 8. Фільтр за типом контракту
+      if (parsedQuery.contractTypes.length > 0) {
+        filteredJobs = filteredJobs.filter((job) =>
+          parsedQuery.contractTypes.includes(job.contractType),
+        );
+        console.log(`📊 After contract filter: ${filteredJobs.length} jobs`);
+      }
+
+      // Сортуємо за релевантністю (VIP, свіжість, дата)
+      filteredJobs.sort((a, b) => {
+        // VIP на першому місці
+        if (a.isVip && !b.isVip) return -1;
+        if (!a.isVip && b.isVip) return 1;
+        // Свіжіші вакансії вище
+        if (a.is_top && !b.is_top) return -1;
+        if (!a.is_top && b.is_top) return 1;
+        // За датою (новіші перші)
+        return new Date(b.created_at) - new Date(a.created_at);
+      });
+
+      // Беремо топ-20
+      const results = filteredJobs.slice(0, 20);
+
+      console.log(`🎯 Final results: ${results.length} jobs`);
+
+      const responseData = {
+        jobs: results,
+        analysis: null,
+        queryInfo: parsedQuery,
+      };
+
+      // Зберігаємо в кеш
+      searchCache.set(cacheKey, { data: responseData, timestamp: Date.now() });
+
+      return responseData;
     } catch (error) {
       console.error('❌ AI search error:', error);
       return { jobs: [], analysis: 'Сталася помилка при пошуку.' };
     }
   };
 
-  // НОВИЙ МЕТОД: Отримати AI рекомендацію (викликає API через proxy)
+  // Функція парсингу запиту користувача
+  function parseUserQuery(query) {
+    const lowerQuery = query.toLowerCase();
+
+    const result = {
+      cities: [],
+      keywords: [],
+      minSalary: null,
+      housingRequired: false,
+      forCouples: false,
+      noExperience: false,
+      noLanguage: false,
+      contractTypes: [],
+      originalQuery: query,
+    };
+
+    // Список міст
+    const cities = [
+      'прага',
+      'брно',
+      'острава',
+      'пльзень',
+      'ліберець',
+      'оломоуц',
+      'чеські будейовиці',
+      'градці кралове',
+      'пардубиці',
+      'зілін',
+      'кладно',
+      'мост',
+      'карвіна',
+      'фрідек-містек',
+      'операва',
+    ];
+
+    for (const city of cities) {
+      if (lowerQuery.includes(city)) {
+        result.cities.push(city);
+      }
+    }
+
+    // Витягуємо ключові слова (професії)
+    const professionKeywords = [
+      'склад',
+      'комірник',
+      'вантажник',
+      'водій',
+      'кухар',
+      'офіціант',
+      'бармен',
+      'прибиральник',
+      'продавець',
+      'касир',
+      'адміністратор',
+      'менеджер',
+      'бухгалтер',
+      'юрист',
+      'лікар',
+      'медсестра',
+      'санітар',
+      'охоронець',
+      'будівельник',
+      'електрик',
+      'сантехнік',
+      'зварювальник',
+      'токар',
+      'фрезерувальник',
+      'швачка',
+      'кравець',
+      'перукар',
+      'косметолог',
+      'масажист',
+      'фітнес-тренер',
+      'вчитель',
+      'вихователь',
+      'логіст',
+      'експедитор',
+      'оператор',
+      'пакувальник',
+      'сортувальник',
+    ];
+
+    for (const keyword of professionKeywords) {
+      if (lowerQuery.includes(keyword)) {
+        result.keywords.push(keyword);
+      }
+    }
+
+    // Якщо немає конкретної професії, шукаємо загальні слова
+    if (result.keywords.length === 0) {
+      const generalKeywords = ['робота', 'вакансія', 'праця', 'робоче місце'];
+      for (const keyword of generalKeywords) {
+        if (lowerQuery.includes(keyword)) {
+          // Не додаємо, просто відмічаємо що пошук загальний
+          break;
+        }
+      }
+    }
+
+    // Парсимо зарплату
+    const salaryPatterns = [
+      { regex: /(?:від|від)\s*(\d+)/i, multiplier: 1 },
+      { regex: /(\d+)\s*(?:крон|кч|kc|kč|kč\/год)/i, multiplier: 1 },
+      { regex: /(\d+)\s*€/i, multiplier: 27 }, // Євро в крони
+    ];
+
+    for (const pattern of salaryPatterns) {
+      const match = lowerQuery.match(pattern.regex);
+      if (match) {
+        result.minSalary = parseInt(match[1]) * pattern.multiplier;
+        break;
+      }
+    }
+
+    // Перевіряємо умови
+    result.housingRequired =
+      lowerQuery.includes('житло') ||
+      lowerQuery.includes('житлом') ||
+      lowerQuery.includes('з житлом');
+    result.forCouples =
+      lowerQuery.includes('для пар') || lowerQuery.includes('пари');
+    result.noExperience =
+      lowerQuery.includes('без досвіду') ||
+      lowerQuery.includes('без досвіду') ||
+      lowerQuery.includes('досвіду');
+    result.noLanguage =
+      lowerQuery.includes('без мови') ||
+      lowerQuery.includes('без чеської') ||
+      lowerQuery.includes('мова не потрібна');
+
+    // Типи контрактів
+    if (lowerQuery.includes('hpp') || lowerQuery.includes('повна офіційна')) {
+      result.contractTypes.push('hpp');
+    }
+    if (lowerQuery.includes('dpc') || lowerQuery.includes('через агентуру')) {
+      result.contractTypes.push('dpc');
+    }
+    if (lowerQuery.includes('dpp') || lowerQuery.includes('підробіток')) {
+      result.contractTypes.push('dpp');
+    }
+
+    return result;
+  }
+
+  // НОВИЙ МЕТОД: Отримати AI рекомендацію
   const getAIRecommendation = async (userQuery, selectedJobs = null) => {
     try {
       console.log('🤖 AI Recommendation requested for:', userQuery);
@@ -399,22 +583,21 @@ export function JobsProvider({ children }) {
         console.log(`📊 Found ${jobsToAnalyze.length} jobs for analysis`);
 
         if (jobsToAnalyze.length === 0) {
-          return (
-            searchResult.analysis ||
-            'На жаль, не знайдено вакансій за вашим запитом. Спробуйте змінити критерії пошуку.'
-          );
+          return '😔 На жаль, не знайдено вакансій за вашим запитом. Спробуйте змінити критерії пошуку (наприклад, інше місто або нижчу зарплату).';
         }
       }
 
-      const limitedJobs = jobsToAnalyze.slice(0, 8); // Збільшив до 8 для кращого вибору
+      // Беремо топ-5 найкращих вакансій
+      const limitedJobs = jobsToAnalyze.slice(0, 5);
 
-      // Логуємо знайдені вакансії
+      // Логуємо знайдені вакансії для діагностики
       console.log(
         '📋 Jobs to analyze:',
         limitedJobs.map((j) => ({
           title: j.title,
           city: j.city,
           salary: j.salary,
+          housing: j.housing,
         })),
       );
 
@@ -428,19 +611,20 @@ export function JobsProvider({ children }) {
           const jobUrl = `${window.location.origin}/job/${job.id}/${slug}`;
 
           return `
-${index + 1}. Назва: ${job.title}
-   Компанія: ${job.company}
-   Місто: ${job.city}
-   Зарплата: ${job.salary || 'не вказано'}
-   Контракт: ${job.contractType === 'hpp' ? 'HPP (повна офіційна)' : job.contractType === 'dpc' ? 'DPČ (через агентуру)' : job.contractType === 'dpp' ? 'DPP (підробіток)' : 'не вказано'}
-   Житло: ${job.housing === 'provide' ? 'надається' : job.housing === 'help' ? 'допомога' : 'не надається'}
-   Для пар: ${job.couples ? 'так' : 'ні'}
-   Досвід: ${job.experience === 'without' ? 'не потрібен' : job.experience === 'with' ? 'потрібен' : 'не вказано'}
-   Посилання: ${jobUrl}`;
+${index + 1}. **${job.title}** - ${job.company}
+   📍 Місто: ${job.city}
+   💰 Зарплата: ${job.salary || 'не вказано'}
+   📋 Тип: ${job.contractType === 'hpp' ? 'HPP (повна офіційна)' : job.contractType === 'dpc' ? 'DPČ (через агентуру)' : job.contractType === 'dpp' ? 'DPP (підробіток)' : 'не вказано'}
+   🏠 Житло: ${job.housing === 'provide' ? '✅ надається' : job.housing === 'help' ? '🟡 допомога' : '❌ не надається'}
+   👫 Для пар: ${job.couples ? '✅ так' : '❌ ні'}
+   📅 Досвід: ${job.experience === 'without' ? 'не потрібен' : job.experience === 'with' ? 'потрібен' : 'не вказано'}
+   🔗 Посилання: ${jobUrl}`;
         })
         .join('\n\n');
 
-      const prompt = `Ти професійний AI-консультант з пошуку роботи в Чехії для сайту Robota-CZ.
+      const prompt = `ТИ - ПРОФЕСІЙНИЙ КОНСУЛЬТАНТ З ПОШУКУ РОБОТИ В ЧЕХІЇ.
+ВІДПОВІДАЙ ТІЛЬКИ УКРАЇНСЬКОЮ МОВОЮ.
+НЕ ВИГАДУЙ ВАКАНСІЇ - ТІЛЬКИ ЗІ СПИСКУ НИЖЧЕ.
 
 КОРИСТУВАЧ ШУКАЄ: "${userQuery}"
 
@@ -448,29 +632,43 @@ ${index + 1}. Назва: ${job.title}
 
 ${jobsInfo}
 
-ВАЖЛИВІ ПРАВИЛА:
-1. Рекомендуй ТІЛЬКИ вакансії з цього списку
-2. НЕ вигадуй вакансії, зарплати, міста, компанії
-3. Якщо користувач вказав конкретне місто - показуй ТІЛЬКИ вакансії з цього міста
-4. Якщо немає вакансій за запитом - напиши: "На жаль, зараз немає вакансій за вашим запитом"
-5. Якщо є 3+ релевантних - покажи 3, якщо менше - покажи скільки є
-6. Відповідай ТІЛЬКИ українською мовою
-7. НЕ рекламуй інші сайти або агентства
+ЗАВДАННЯ:
+1. Вибери ТІЛЬКИ ті вакансії, які на 100% відповідають запиту користувача
+2. Якщо користувач вказав місто - НЕ РЕКОМЕНДУЙ вакансії з інших міст
+3. Якщо просив житло - НЕ РЕКОМЕНДУЙ де немає житла
+4. Якщо просив роботу для пар - НЕ РЕКОМЕНДУЙ де для пар не підходить
+5. Якщо вакансій немає - напиши це прямо
 
-ФОРМАТ ВІДПОВІДІ:
-**1. Назва вакансії - Компанія**
-📍 Місто: [місто]
-💰 Зарплата: [зарплата]
-🏠 Житло: [так/ні]
-💡 Чому підходить: [коротке пояснення]
-🔗 [Посилання]
+ФОРМАТ ВІДПОВІДІ (дуже важливо - дотримуйся точно):
+[ЯКЩО Є ВАКАНСІЇ:]
+🔥 **Найкращі варіанти для вас:**
 
-[повтори для 2-3 вакансій]
+**1. [НАЗВА ВАКАНСІЇ] - [КОМПАНІЯ]**
+📍 Місто: [МІСТО]
+💰 Зарплата: [ЗАРПЛАТА]
+🏠 Житло: [ТАК/НІ]
+💡 Чому підходить: [ОДНИМ РЕЧЕННЯМ]
+🔗 [ПОСИЛАННЯ]
 
-💡 Порада: [одна коротка порада]`;
+**2. [НАЗВА ВАКАНСІЇ] - [КОМПАНІЯ]**
+📍 Місто: [МІСТО]
+💰 Зарплата: [ЗАРПЛАТА]
+🏠 Житло: [ТАК/НІ]
+💡 Чому підходить: [ОДНИМ РЕЧЕННЯМ]
+🔗 [ПОСИЛАННЯ]
+
+[ЯКЩО НЕМАЄ ВАКАНСІЙ:]
+На жаль, за вашим запитом "${userQuery}" не знайдено жодної вакансії.
+
+💡 Корисна порада: [ОДНА КОРОТКА ПОРАДА]
+
+ВАЖЛИВО:
+- НЕ використовуй англійські слова
+- НЕ додавай зайвої інформації
+- НЕ радий інші сайти
+- Відповідай ТІЛЬКИ вказаним форматом`;
 
       console.log('📤 Sending request to AI server...');
-      console.log('Prompt length:', prompt.length);
 
       const response = await fetch('/api/recommend', {
         method: 'POST',
@@ -487,6 +685,7 @@ ${jobsInfo}
       const data = await response.json();
       let recommendation = data.recommendation;
 
+      // Додаємо клікабельні посилання
       const urlRegex = /(https?:\/\/[^\s]+)/g;
       recommendation = recommendation.replace(urlRegex, (url) => {
         return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color: #4F46E5; text-decoration: underline; word-break: break-all;">${url}</a>`;
