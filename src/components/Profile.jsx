@@ -37,6 +37,7 @@ import { useAuth } from '../components/contexts/AuthContext';
 import { useToast } from './ToastContainer';
 import { supabase } from '../lib/supabase';
 import ShareModal from './ShareModal';
+import VerifiedBadge from './VerifiedBadge';
 
 const cx = (...classes) => classes.filter(Boolean).join(' ');
 
@@ -373,6 +374,7 @@ function Profile({ onNavigate, onAddPostClick, onSettingsClick, profileData }) {
             },
             lastNameChange:
               dbProfile.last_name_change || new Date().toISOString(),
+              isVerifiedEmployer: dbProfile?.is_verified_employer || false,
           };
 
           setPrivacySettings(
@@ -949,6 +951,11 @@ function Profile({ onNavigate, onAddPostClick, onSettingsClick, profileData }) {
                       <profileMeta.RoleIcon size={14} />
                       {profileMeta.roleLabel}
                     </span>
+
+                     {/* ДОДАЄМО БЕЙДЖ, ЯКЩО КОРИСТУВАЧ - ПЕРЕВІРЕНИЙ РОБОТОДАВЕЦЬ */}
+  {profileMeta.isEmployer && profile?.isVerifiedEmployer && (
+    <VerifiedBadge size="md" />
+  )}
 
                     {profileMeta.isAdmin && (
                       <span className="inline-flex items-center gap-2 rounded-full border border-indigo-100 bg-indigo-50 px-3 py-1.5 text-xs font-black text-indigo-700">

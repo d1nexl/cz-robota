@@ -63,3 +63,13 @@ a {
     transform: translateX(220%);
   }
 }
+
+@keyframes shine1 {
+  0% {
+    left: -120%;
+  }
+
+  100% {
+    left: 130%;
+  }
+}

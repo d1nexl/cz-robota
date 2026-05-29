@@ -44,6 +44,8 @@ import {
   Zap,
   Info,
   PhoneCall,
+  Loader2,
+  ShieldOff,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../ToastContainer';
@@ -110,6 +112,8 @@ function AdminPanel() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('dashboard');
+
+  const [isUpdatingVerification, setIsUpdatingVerification] = useState(null);
 
   const [stats, setStats] = useState({
     users: 0,
@@ -188,6 +192,60 @@ function AdminPanel() {
     },
     [user?.id],
   );
+
+  const toggleEmployerVerification = async (userId, currentStatus) => {
+  console.log('🔍 [VERIFICATION] Початок:', { userId, currentStatus });
+  setIsUpdatingVerification(userId);
+  
+  try {
+    const newStatus = !currentStatus;
+    console.log('🔍 [VERIFICATION] Новий статус:', newStatus);
+    
+    const { data, error } = await supabase
+      .from('profiles')
+      .update({ is_verified_employer: newStatus })
+      .eq('id', userId)
+      .select(); // Додаємо .select() щоб побачити що повернулось
+
+    if (error) {
+      console.error('❌ [VERIFICATION] Помилка Supabase:', error);
+      throw error;
+    }
+    
+    console.log('✅ [VERIFICATION] Успішно оновлено:', data);
+
+    // Оновлюємо локальний стан
+    setUsers(prev => {
+      const updated = prev.map(user =>
+        user.id === userId 
+          ? { ...user, is_verified_employer: newStatus } 
+          : user
+      );
+      console.log('🔍 [VERIFICATION] Локальний стан оновлено');
+      return updated;
+    });
+
+    await logAdminAction(
+      !currentStatus ? 'Підтверджено роботодавця' : 'Скасовано верифікацію роботодавця',
+      'user',
+      userId,
+      { verified: !currentStatus }
+    );
+
+    showToast(
+      !currentStatus 
+        ? 'Користувача підтверджено як перевіреного роботодавця' 
+        : 'Верифікацію роботодавця скасовано',
+      'success'
+    );
+  } catch (error) {
+    console.error('❌ [VERIFICATION] Помилка:', error);
+    showToast('Помилка при оновленні статусу верифікації: ' + error.message, 'error');
+  } finally {
+    setIsUpdatingVerification(null);
+  }
+};
+
 
   useEffect(() => {
     const checkAdmin = async () => {
@@ -320,7 +378,7 @@ function AdminPanel() {
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('*')
+        .select('*')  // is_verified_employer вже є в *
         .order('joined_date', { ascending: false });
 
       if (error) throw error;
@@ -337,6 +395,7 @@ function AdminPanel() {
         (data || []).map((item) => ({
           ...item,
           is_admin: adminIds.has(item.id),
+          is_verified_employer: item.is_verified_employer || false, // <-- ДОДАНО
           formattedDate: item.joined_date
             ? new Date(item.joined_date).toLocaleDateString('uk-UA')
             : '—',
@@ -1124,6 +1183,8 @@ function AdminPanel() {
               onDelete={deleteUser}
               onViewProfile={(id) => navigate(`/profile/${id}`)}
               onOpenDetails={setSelectedUser}
+              onToggleVerification={toggleEmployerVerification}  // <-- ДОДАНО
+              isUpdatingVerification={isUpdatingVerification}    // <-- ДОДАНО
             />
           )}
 
@@ -1430,6 +1491,8 @@ function UsersTab({
   onDelete,
   onViewProfile,
   onOpenDetails,
+  onToggleVerification,
+  isUpdatingVerification,
 }) {
   const mobileActionClass =
     'inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-2 text-[12px] font-black text-slate-600 shadow-sm transition active:scale-[0.98]';
@@ -1442,7 +1505,7 @@ function UsersTab({
       <TableHeader
         Icon={Users}
         title="Користувачі"
-        subtitle="Пошук, ролі та профілі користувачів"
+        subtitle="Пошук, ролі, верифікація та профілі користувачів"
       >
         <SearchBox
           value={search}
@@ -1461,14 +1524,16 @@ function UsersTab({
         />
       ) : (
         <>
+          {/* ДЕСКТОПНА ТАБЛИЦЯ */}
           <div className="hidden overflow-x-auto lg:block">
-            <table className="w-full min-w-[980px] border-collapse">
+            <table className="w-full min-w-[1100px] border-collapse">
               <thead className="bg-slate-50 text-left">
                 <tr className="text-xs font-black uppercase tracking-[0.08em] text-slate-400">
                   <th className="px-5 py-4">Користувач</th>
                   <th className="px-5 py-4">Контакт</th>
                   <th className="px-5 py-4">Місто</th>
                   <th className="px-5 py-4">Роль</th>
+                  <th className="px-5 py-4">Верифікація</th>
                   <th className="px-5 py-4">Дата</th>
                   <th className="px-5 py-4 text-right">Дії</th>
                 </tr>
@@ -1491,6 +1556,15 @@ function UsersTab({
 
                     <td className="px-5 py-4">
                       <RoleBadge admin={item.is_admin} role={item.role} />
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <VerificationBadgeCell
+                        isVerified={item.is_verified_employer}
+                        isLoading={isUpdatingVerification === item.id}
+                        onToggle={() => onToggleVerification(item.id, item.is_verified_employer)}
+                        userRole={item.role}
+                      />
                     </td>
 
                     <td className="px-5 py-4 text-sm font-semibold text-slate-500">
@@ -1539,6 +1613,7 @@ function UsersTab({
             </table>
           </div>
 
+          {/* МОБІЛЬНІ КАРТКИ */}
           <div className="grid max-w-full gap-3 p-2 min-[380px]:p-3 lg:hidden">
             {users.map((item) => (
               <MobileCard key={item.id}>
@@ -1562,6 +1637,18 @@ function UsersTab({
                     text={item.location || 'Місто не вказано'}
                   />
                   <InfoLine Icon={Calendar} text={item.formattedDate} />
+                  
+                  {/* ВЕРИФІКАЦІЯ В МОБІЛЬНІЙ КАРТЦІ */}
+                  <div className="mt-2 flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-2">
+                    <span className="text-xs font-bold text-slate-500">Статус роботодавця:</span>
+                    <VerificationBadgeCell
+                      isVerified={item.is_verified_employer}
+                      isLoading={isUpdatingVerification === item.id}
+                      onToggle={() => onToggleVerification(item.id, item.is_verified_employer)}
+                      userRole={item.role}
+                      compact
+                    />
+                  </div>
                 </div>
 
                 <div className="mt-4 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
@@ -1609,6 +1696,61 @@ function UsersTab({
         </>
       )}
     </section>
+  );
+}
+
+// КОМПОНЕНТ ДЛЯ ВІДОБРАЖЕННЯ СТАТУСУ ВЕРИФІКАЦІЇ
+function VerificationBadgeCell({ isVerified, isLoading, onToggle, userRole, compact = false }) {
+  // Якщо користувач не роботодавець - показуємо сірий бейдж
+  if (userRole !== 'employer') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-400">
+        <ShieldOff size={compact ? 10 : 12} />
+        {!compact && "Не доступно"}
+      </span>
+    );
+  }
+
+  // Якщо верифікований
+  if (isVerified) {
+    return (
+      <div className="flex items-center gap-2">
+        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-1 text-[11px] font-bold text-emerald-700">
+          <ShieldCheck size={compact ? 10 : 12} />
+          {!compact && "Підтверджено"}
+        </span>
+        <button
+          type="button"
+          onClick={onToggle}
+          disabled={isLoading}
+          className="rounded-full p-1 text-slate-400 transition hover:bg-red-50 hover:text-red-500 disabled:opacity-50"
+          title="Скасувати верифікацію"
+        >
+          {isLoading ? (
+            <Loader2 size={14} className="animate-spin" />
+          ) : (
+            <X size={14} />
+          )}
+        </button>
+      </div>
+    );
+  }
+
+  // Не верифікований роботодавець
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      disabled={isLoading}
+      className="inline-flex items-center gap-1 rounded-full border border-dashed border-emerald-300 bg-emerald-50/50 px-2 py-1 text-[11px] font-bold text-emerald-600 transition hover:bg-emerald-100 hover:shadow-sm disabled:opacity-50"
+    >
+      {isLoading ? (
+        <Loader2 size={12} className="animate-spin" />
+      ) : (
+        <ShieldCheck size={12} />
+      )}
+      {!compact && "Підтвердити"}
+    </button>
   );
 }
 

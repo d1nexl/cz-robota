@@ -60,63 +60,103 @@ export function AuthProvider({ children }) {
   }, [user]);
 
   const fetchUserProfile = async (authUser, source = 'unknown') => {
-    console.log(
-      `📋 [fetchUserProfile] (source: ${source}) for:`,
-      authUser?.email,
+  console.log(`📋 [fetchUserProfile] (source: ${source}) for:`, authUser?.email);
+  if (!authUser) return null;
+
+  try {
+    const { data: profile, error } = await withTimeout(
+      supabase.from('profiles').select('*').eq('id', authUser.id).single(),
+      5000,
+      'Profile fetch timeout',
     );
 
-    if (!authUser) return null;
+    if (error && error.code !== 'PGRST116') {
+      console.error('Profile fetch error:', error);
+    }
 
+    const userData = {
+      id: authUser.id,
+      email: authUser.email,
+      name: profile?.name || authUser.user_metadata?.name || authUser.email?.split('@')[0],
+      role: profile?.role || null,
+      role_selected: profile?.role_selected || false,
+      isNew: !profile?.role_selected,
+      isVerifiedEmployer: profile?.is_verified_employer || false, // <-- ДОДАНО
+    };
+
+    setUser(userData);
+    console.log('✅ User set:', userData.email, 'role:', userData.role, 'verified:', userData.isVerifiedEmployer);
+
+    if (!profile?.role_selected && profile?.id) {
+      setIsRoleModalOpen(true);
+    }
+
+    return userData;
+  } catch (err) {
+    console.warn('⚠️ Profile fetch failed, using auth data only:', err.message);
+    const basicUserData = {
+      id: authUser.id,
+      email: authUser.email,
+      name: authUser.user_metadata?.name || authUser.email?.split('@')[0],
+      role: null,
+      role_selected: false,
+      isNew: true,
+      isVerifiedEmployer: false, // <-- ДОДАНО
+    };
+    setUser(basicUserData);
+    return basicUserData;
+  }
+};
+
+// --- ОНОВЛЮЄМО ефект, який завантажує профіль після логіну ---
+useEffect(() => {
+  if (!user?.id) return;
+
+  let cancelled = false;
+
+  const loadProfile = async () => {
     try {
-      // Таймаут 5 секунд на запит до БД
-      const { data: profile, error } = await withTimeout(
-        supabase.from('profiles').select('*').eq('id', authUser.id).single(),
-        5000,
-        'Profile fetch timeout',
-      );
+      const { data: profile, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (cancelled) return;
 
       if (error && error.code !== 'PGRST116') {
         console.error('Profile fetch error:', error);
+        return;
       }
 
-      const userData = {
-        id: authUser.id,
-        email: authUser.email,
-        name:
-          profile?.name ||
-          authUser.user_metadata?.name ||
-          authUser.email?.split('@')[0],
-        role: profile?.role || null,
-        role_selected: profile?.role_selected || false,
-        isNew: !profile?.role_selected,
-      };
+      setUser((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          role: profile?.role || null,
+          role_selected: profile?.role_selected || false,
+          isNew: !!profile ? !profile.role_selected : true,
+          name: profile?.name || prev?.name || prev?.email?.split('@')[0] || 'Користувач',
+          isVerifiedEmployer: profile?.is_verified_employer || false, // <-- ДОДАНО
+        };
+      });
 
-      setUser(userData);
-      console.log('✅ User set:', userData.email, 'role:', userData.role);
-
-      if (!profile?.role_selected && profile?.id) {
+      if (profile?.id && !profile?.role_selected) {
         setIsRoleModalOpen(true);
+      } else {
+        setIsRoleModalOpen(false);
       }
-
-      return userData;
     } catch (err) {
-      console.warn(
-        '⚠️ Profile fetch failed, using auth data only:',
-        err.message,
-      );
-      // Якщо профіль не завантажився - використовуємо auth дані як базові
-      const basicUserData = {
-        id: authUser.id,
-        email: authUser.email,
-        name: authUser.user_metadata?.name || authUser.email?.split('@')[0],
-        role: null,
-        role_selected: false,
-        isNew: true,
-      };
-      setUser(basicUserData);
-      return basicUserData;
+      console.error('Profile load failed:', err);
     }
   };
+
+  loadProfile();
+
+  return () => {
+    cancelled = true;
+  };
+}, [user?.id]);
 
   useEffect(() => {
     let isMounted = true;

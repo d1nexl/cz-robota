@@ -37,6 +37,7 @@ import {
   X,
   Check,
   Crown,
+  ShieldCheck,
 } from 'lucide-react';
 import { useSavedJobs } from '../components/contexts/SavedJobsContext';
 import { useToast } from './ToastContainer';
@@ -51,6 +52,7 @@ import { getJobTags } from '../components/utils/getJobTags';
 import ReportModal from './ReportModal';
 import { Helmet } from 'react-helmet-async';
 import ShareModal from './ShareModal';
+import VerifiedBadge from './VerifiedBadge';
 
 const TOP_DURATION = 3 * 24 * 60 * 60 * 1000;
 
@@ -345,6 +347,7 @@ function JobDetail({ onLoginClick }) {
             joined_date: profileData.joined_date,
             rating: avgRating,
             reviews_count: reviewsData?.length || 0,
+            isVerifiedEmployer: profileData.is_verified_employer || false,
           });
         } else {
           setEmployer({
@@ -354,6 +357,7 @@ function JobDetail({ onLoginClick }) {
             joined_date: null,
             rating: 0,
             reviews_count: 0,
+            isVerifiedEmployer: false,
           });
         }
       }
@@ -1396,52 +1400,54 @@ before:animate-[shine_7s_linear_infinite]
               </DetailCard>
 
               <DetailCard>
-                <SectionTitle icon={Users}>Роботодавець</SectionTitle>
+  <SectionTitle icon={Users}>Роботодавець</SectionTitle>
 
-                <Link
-                  to={`/profile/${employer?.id || job.user_id}`}
-                  className="group flex min-w-0 items-center gap-3 rounded-[24px] border border-slate-200 bg-white/70 p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-emerald-50/50"
-                >
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 text-xl font-black text-white shadow-[0_12px_26px_rgba(16,185,129,0.22)]">
-                    {employer?.avatar_url ? (
-                      <img
-                        src={employer.avatar_url}
-                        alt={employer.name}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <span>{employer?.name?.charAt(0) || '?'}</span>
-                    )}
-                  </div>
+  <Link
+    to={`/profile/${employer?.id || job.user_id}`}
+    className="group flex min-w-0 items-center gap-3 rounded-[24px] border border-slate-200 bg-white/70 p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-emerald-50/50"
+  >
+    <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 text-xl font-black text-white shadow-[0_12px_26px_rgba(16,185,129,0.22)]">
+      {employer?.avatar_url ? (
+        <img
+          src={employer.avatar_url}
+          alt={employer.name}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <span>{employer?.name?.charAt(0) || '?'}</span>
+      )}
+    </div>
 
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-black text-slate-950">
-                      {employer?.name || 'Користувач'}
-                    </div>
-                    <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-slate-500">
-                      <Star
-                        size={12}
-                        fill={employer?.rating > 0 ? '#EF9F27' : 'none'}
-                        color="#EF9F27"
-                      />
-                      <span>
-                        {employer?.rating > 0
-                          ? employer.rating.toFixed(1)
-                          : 'Немає відгуків'}
-                      </span>
-                    </div>
-                    <div className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-slate-400">
-                      <Calendar size={11} />
-                      <span className="truncate">
-                        {employer?.joined_date &&
-                        formatDate(employer.joined_date)
-                          ? `на сайті з ${formatDate(employer.joined_date)}`
-                          : 'Новий користувач'}
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              </DetailCard>
+    <div className="min-w-0 flex-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="truncate text-sm font-black text-slate-950">
+          {employer?.name || 'Користувач'}
+        </div>
+        {employer?.isVerifiedEmployer && ( <div className=" group relative inline-flex items-center overflow-hidden rounded-full border border-emerald-300/30 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 px-2.5 py-1 shadow-[0_6px_18px_rgba(16,185,129,0.25)] transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_10px_24px_rgba(16,185,129,0.35)] " title="Перевірений роботодавець" > {/* Shine effect */} <div className=" absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100 " > <div className=" absolute -inset-[120%] animate-[spin_5s_linear_infinite] bg-[conic-gradient(from_0deg,transparent,rgba(255,255,255,0.35),transparent)] " /> </div> <div className="relative z-10 flex items-center gap-1"> <ShieldCheck size={12} className="text-white drop-shadow-sm" strokeWidth={2.7} /> <span className=" text-[10px] font-black tracking-wide text-white " > Перевірений </span> </div> </div> )}
+      </div>
+      <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-slate-500">
+        <Star
+          size={12}
+          fill={employer?.rating > 0 ? '#EF9F27' : 'none'}
+          color="#EF9F27"
+        />
+        <span>
+          {employer?.rating > 0
+            ? employer.rating.toFixed(1)
+            : 'Немає відгуків'}
+        </span>
+      </div>
+      <div className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-slate-400">
+        <Calendar size={11} />
+        <span className="truncate">
+          {employer?.joined_date && formatDate(employer.joined_date)
+            ? `на сайті з ${formatDate(employer.joined_date)}`
+            : 'Новий користувач'}
+        </span>
+      </div>
+    </div>
+  </Link>
+</DetailCard>
             </aside>
           </div>
 
