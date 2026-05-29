@@ -47,6 +47,26 @@ const AIAssistant = () => {
     scrollToBottom();
   }, [messages]);
 
+  // ✅ ФІКС 1: Блокуємо скрол при відкритій модалці
+  useEffect(() => {
+    if (isOpen) {
+      const scrollY = window.scrollY;
+      document.body.style.overflow = 'hidden';
+      document.body.style.position = 'fixed';
+      document.body.style.width = '100%';
+      document.body.style.top = `-${scrollY}px`;
+
+      return () => {
+        document.body.style.overflow = '';
+        document.body.style.position = '';
+        document.body.style.width = '';
+        const scrollY = document.body.style.top;
+        document.body.style.top = '';
+        window.scrollTo(0, parseInt(scrollY || '0') * -1);
+      };
+    }
+  }, [isOpen]);
+
   const autoResize = () => {
     const el = textareaRef.current;
     if (!el) return;
@@ -366,6 +386,20 @@ const AIAssistant = () => {
           .ai-textarea::placeholder { color: rgba(255,255,255,0.3); }
         }
         .ai-textarea::placeholder { color: #9CA3AF; }
+        
+        /* ✅ ФІКС 2: Запобігаємо зуму на iPhone */
+        @media (max-width: 768px) {
+          .ai-textarea,
+          .ai-chip,
+          .ai-send,
+          .ai-fab {
+            font-size: 16px !important;
+          }
+          .ai-textarea:focus {
+            font-size: 16px !important;
+          }
+        }
+        
         .ai-send {
           width: 34px; height: 34px;
           background: linear-gradient(135deg,#4F46E5,#7C3AED);
