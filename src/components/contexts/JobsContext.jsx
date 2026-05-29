@@ -232,46 +232,61 @@ export function JobsProvider({ children }) {
   // 🔥 НОВИЙ searchJobsWithAI — через сервер
   // ─────────────────────────────────────────────
   const searchJobsWithAI = async (userQuery) => {
-    try {
-      console.log('🔍 Server search started:', userQuery);
+  try {
+    console.log('🔍 Server search started:', userQuery);
 
-      const cacheKey = userQuery.toLowerCase().trim();
-      const cached = searchCache.get(cacheKey);
-      if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-        console.log('✅ Returning cached results');
-        return cached.data;
-      }
-
-      const response = await fetch('/api/search-jobs', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: userQuery }),
-      });
-
-      if (!response.ok) {
-        const errData = await response.json();
-        console.error('❌ search-jobs API error:', errData);
-        throw new Error(`Search API error: ${response.status}`);
-      }
-
-      const data = await response.json();
-      const foundJobs = data.jobs || [];
-
-      console.log(`🎯 Server returned ${foundJobs.length} jobs`);
-
-      const responseData = {
-        jobs: foundJobs,
-        analysis: null,
-      };
-
-      searchCache.set(cacheKey, { data: responseData, timestamp: Date.now() });
-
-      return responseData;
-    } catch (error) {
-      console.error('❌ Search error:', error);
-      return { jobs: [], analysis: 'Сталася помилка при пошуку.' };
+    const cacheKey = userQuery.toLowerCase().trim();
+    const cached = searchCache.get(cacheKey);
+    if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+      console.log('✅ Returning cached results');
+      return cached.data;
     }
-  };
+
+    const response = await fetch('/api/search-jobs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: userQuery }),
+    });
+
+    if (!response.ok) {
+      const errData = await response.json();
+      console.error('❌ search-jobs API error:', errData);
+      throw new Error(`Search API error: ${response.status}`);
+    }
+
+    const data = await response.json();
+    const foundJobs = data.jobs || [];
+    
+    // 🔥 ЛОГИ ДЛЯ ДЕБАГУ
+    if (data.meta) {
+      console.log(`💰 Salary filter applied: ${data.meta.afterSalaryFilter} / ${data.meta.totalFound} jobs`);
+      if (data.meta.salaryFilter) {
+        console.log(`🎯 Filter type: ${data.meta.salaryFilter.type}, value: ${data.meta.salaryFilter.value}`);
+      }
+    }
+
+    console.log(`🎯 Server returned ${foundJobs.length} jobs`);
+
+    // 🔥 Якщо після фільтрації немає вакансій, але є зарплатний запит
+    let analysis = null;
+    if (foundJobs.length === 0 && data.meta?.salaryFilter) {
+      analysis = `На жаль, за запитом "${userQuery}" не знайдено вакансій. Спробуйте знизити планку зарплати або розширити пошук.`;
+    }
+
+    const responseData = {
+      jobs: foundJobs,
+      analysis: analysis,
+      meta: data.meta,
+    };
+
+    searchCache.set(cacheKey, { data: responseData, timestamp: Date.now() });
+
+    return responseData;
+  } catch (error) {
+    console.error('❌ Search error:', error);
+    return { jobs: [], analysis: 'Сталася помилка при пошуку.' };
+  }
+};
 
   // ─────────────────────────────────────────────
   // getAIRecommendation — AI тільки вибирає кращі
