@@ -67,24 +67,7 @@ const AIAssistant = () => {
     }
   }, [isOpen]);
 
-  useEffect(() => {
-  // Обробник для кнопки "Показати всі"
-  const handleShowAllJobs = (event) => {
-    const { query } = event.detail;
-    if (query) {
-      // Закриваємо AI вікно
-      setIsOpen(false);
-      // Перенаправляємо на сторінку пошуку з цим запитом
-      window.location.href = `/?search=${encodeURIComponent(query)}`;
-    }
-  };
-
-  window.addEventListener('show-all-jobs', handleShowAllJobs);
   
-  return () => {
-    window.removeEventListener('show-all-jobs', handleShowAllJobs);
-  };
-}, []);
 
   const autoResize = () => {
     const el = textareaRef.current;
@@ -125,26 +108,8 @@ const AIAssistant = () => {
   };
 
   const renderMessage = (content) => {
-  if (!content) return '';
-  
-  // Спочатку перетворюємо Markdown посилання [текст](url) в HTML
-  let htmlContent = content.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, text, url) => {
-    return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color: #4F46E5; text-decoration: underline; word-break: break-all;">${text}</a>`;
-  });
-  
-  // Додаємо посилання на звичайні URL
-  htmlContent = htmlContent.replace(/(https?:\/\/[^\s<]+)/g, (url) => {
-    return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color: #4F46E5; text-decoration: underline; word-break: break-all;">🔗 Переглянути вакансію</a>`;
-  });
-  
-  // Жирний текст
-  htmlContent = htmlContent.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-  
-  // Переноси рядків
-  htmlContent = htmlContent.replace(/\n/g, '<br/>');
-  
-  return htmlContent;
-};
+    return content.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  };
 
   const handleQuickQuestion = (query) => {
     handleSendMessage(query);
