@@ -125,8 +125,26 @@ const AIAssistant = () => {
   };
 
   const renderMessage = (content) => {
-    return content.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-  };
+  if (!content) return '';
+  
+  // Спочатку перетворюємо Markdown посилання [текст](url) в HTML
+  let htmlContent = content.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, text, url) => {
+    return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color: #4F46E5; text-decoration: underline; word-break: break-all;">${text}</a>`;
+  });
+  
+  // Додаємо посилання на звичайні URL
+  htmlContent = htmlContent.replace(/(https?:\/\/[^\s<]+)/g, (url) => {
+    return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color: #4F46E5; text-decoration: underline; word-break: break-all;">🔗 Переглянути вакансію</a>`;
+  });
+  
+  // Жирний текст
+  htmlContent = htmlContent.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  
+  // Переноси рядків
+  htmlContent = htmlContent.replace(/\n/g, '<br/>');
+  
+  return htmlContent;
+};
 
   const handleQuickQuestion = (query) => {
     handleSendMessage(query);

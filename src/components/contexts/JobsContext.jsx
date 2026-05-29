@@ -592,7 +592,7 @@ export function JobsProvider({ children }) {
   }
 
   // 🚀 НОВИЙ МЕТОД: Отримати AI рекомендацію з прямим пошуком
-  const getAIRecommendation = async (userQuery, selectedJobs = null) => {
+   const getAIRecommendation = async (userQuery, selectedJobs = null) => {
     try {
       console.log('🤖 AI Recommendation requested for:', userQuery);
 
@@ -613,13 +613,42 @@ export function JobsProvider({ children }) {
         }
       }
 
-      // Беремо топ-10 для аналізу (більше ніж раніше)
-      const limitedJobs = jobsToAnalyze.slice(0, 10);
+      // 🔥 СУВОРА ФІЛЬТРАЦІЯ: залишаємо ТІЛЬКИ точні збіги
+      let exactMatchJobs = jobsToAnalyze;
       
-      // Якщо знайдено більше 10, додаємо посилання на "показати всі"
-      const hasMore = jobsToAnalyze.length > 10;
+      // Якщо в запиті є ключові слова "гриби" або "пакування" - фільтруємо жорстко
+      const lowerQuery = userQuery.toLowerCase();
+      if (lowerQuery.includes('гриби') || lowerQuery.includes('пакування')) {
+        exactMatchJobs = jobsToAnalyze.filter(job => {
+          const title = (job.title || '').toLowerCase();
+          const description = (job.description || '').toLowerCase();
+          // Шукаємо ТІЛЬКИ вакансії з цими словами
+          return title.includes('гриб') || 
+                 title.includes('пакування') || 
+                 description.includes('гриб') || 
+                 description.includes('пакування');
+        });
+        
+        console.log(`📊 Strict filter: ${jobsToAnalyze.length} -> ${exactMatchJobs.length} exact matches`);
+        
+        // Якщо точних збігів немає, але є інші - показуємо повідомлення
+        if (exactMatchJobs.length === 0 && jobsToAnalyze.length > 0) {
+          const otherJobsList = jobsToAnalyze.slice(0, 3).map(job => 
+            `• **${job.title}** - ${job.city}`
+          ).join('\n');
+          return `😔 За запитом "${userQuery}" не знайдено точних збігів.\n\nЗнайдені інші вакансії:\n${otherJobsList}\n\n💡 Спробуйте уточнити запит: "пакування грибів Собешлав" або "робота на грибному виробництві"`;
+        }
+        
+        jobsToAnalyze = exactMatchJobs;
+      }
 
-      // Формуємо інформацію про вакансії
+      // Беремо топ-5 для аналізу (тільки найрелевантніші)
+      const limitedJobs = jobsToAnalyze.slice(0, 5);
+      
+      // Якщо знайдено більше 5, додаємо посилання на "показати всі"
+      const hasMore = jobsToAnalyze.length > 5;
+
+      // Формуємо інформацію про вакансії з HTML посиланнями
       const jobsInfo = limitedJobs
         .map((job, index) => {
           const slug = (job.title || '')
@@ -636,15 +665,16 @@ ${index + 1}. **${job.title || 'Без назви'}** - ${job.company || 'Ком
    🏠 Житло: ${job.housing === 'provide' ? '✅ надається' : job.housing === 'help' ? '🟡 допомога' : '❌ не надається'}
    👫 Для пар: ${job.couples ? '✅ так' : '❌ ні'}
    📅 Досвід: ${job.experience === 'without' ? 'не потрібен' : job.experience === 'with' ? 'потрібен' : 'не вказано'}
-   🔗 Посилання: ${jobUrl}`;
+   🔗 <a href="${jobUrl}" target="_blank" rel="noopener noreferrer" style="color: #4F46E5; text-decoration: underline;">Переглянути вакансію</a>`;
         })
         .join('\n\n');
 
-      const moreInfo = hasMore ? `\n\n... та ще ${jobsToAnalyze.length - 10} вакансій. Перегляньте всі на сайті.\n` : '';
+      const moreInfo = hasMore ? `\n\n... та ще ${jobsToAnalyze.length - 5} вакансій.` : '';
 
       const prompt = `ТИ - ПРОФЕСІЙНИЙ КОНСУЛЬТАНТ З ПОШУКУ РОБОТИ В ЧЕХІЇ.
 ВІДПОВІДАЙ ТІЛЬКИ УКРАЇНСЬКОЮ МОВОЮ.
 НЕ ВИГАДУЙ ВАКАНСІЇ - ТІЛЬКИ ЗІ СПИСКУ НИЖЧЕ.
+НЕ ДОДАВАЙ ІНШІ ВАКАНСІЇ, ЯКЩО ВОНИ НЕ В СПИСКУ.
 
 КОРИСТУВАЧ ШУКАЄ: "${userQuery}"
 
@@ -654,13 +684,13 @@ ${jobsInfo}
 ${moreInfo}
 
 ЗАВДАННЯ:
-1. Вибери ТІЛЬКИ ті вакансії, які відповідають запиту користувача
-2. Якщо користувач вказав конкретне місто (наприклад Sobeslav) - знайди вакансії в цьому місті
-3. Якщо просив житло - рекомендуй де є житло
-4. Якщо просив роботу для пар - рекомендуй де для пар підходить
-5. Якщо вакансій за точним запитом немає - покажи найближчі за тематикою
+1. ПОКАЖИ ТІЛЬКИ ті вакансії, які НАЙКРАЩЕ відповідають запиту "${userQuery}"
+2. Якщо користувач шукає "пакування грибів" - покажи ТІЛЬКИ вакансії зі словами "гриби" або "пакування" в назві
+3. НЕ ПОКАЗУЙ вакансії "склад", "магазини", "книги", якщо вони не мають відношення до запиту
+4. Якщо в списку є точний збіг - покажи його першим
+5. Максимум 3 вакансії у відповіді
 
-ФОРМАТ ВІДПОВІДІ:
+ФОРМАТ ВІДПОВІДІ (HTML ПОСИЛАННЯ ОБОВ'ЯЗКОВО!):
 🔥 **Знайдені вакансії за вашим запитом:**
 
 **1. [НАЗВА ВАКАНСІЇ] - [КОМПАНІЯ]**
@@ -668,16 +698,16 @@ ${moreInfo}
 💰 Зарплата: [ЗАРПЛАТА]
 🏠 Житло: [ТАК/НІ]
 💡 Чому підходить: [ОДНИМ РЕЧЕННЯМ]
-🔗 [ПОСИЛАННЯ]
+<a href="[ПОВНЕ ПОСИЛАННЯ]" target="_blank" style="color: #4F46E5; text-decoration: underline;">🔗 Переглянути вакансію</a>
 
-[ПОВТОРИ ДЛЯ КОЖНОЇ ВАКАНСІЇ МАКСИМУМ 5]
+[ПОВТОРИ ДЛЯ МАКСИМУМ 3 ВАКАНСІЙ]
 
-${hasMore ? '💡 Натисніть "Показати всі" щоб переглянути всі ' + jobsToAnalyze.length + ' вакансій.' : ''}
+${hasMore ? `\n💡 Знайдено ще ${jobsToAnalyze.length - 5} вакансій. Напишіть "показати всі" для повного списку.` : ''}
 
 ВАЖЛИВО:
+- НЕ показуй вакансії, які не відповідають запиту
 - НЕ використовуй англійські слова
-- НЕ додавай зайвої інформації
-- ЯКЩО НЕМАЄ ВАКАНСІЙ В МІСТІ - напиши це прямо і запропонуй інші міста`;
+- HTML ПОСИЛАННЯ обов'язкові, а не Markdown!`;
 
       console.log('📤 Sending request to AI server...');
 
@@ -690,21 +720,27 @@ ${hasMore ? '💡 Натисніть "Показати всі" щоб перег
       if (!response.ok) {
         const errorData = await response.json();
         console.error('Server error:', errorData);
-        // Якщо AI не відповідає, повертаємо простий список
+        // Якщо AI не відповідає, повертаємо простий список з HTML посиланнями
         return formatJobsSimple(jobsToAnalyze.slice(0, 5));
       }
 
       const data = await response.json();
       let recommendation = data.recommendation;
 
-      // Додаємо клікабельні посилання
-      const urlRegex = /(https?:\/\/[^\s]+)/g;
+      // Додаємо клікабельні посилання (якщо AI їх не зробив)
+      const urlRegex = /(https?:\/\/[^\s<]+)/g;
       recommendation = recommendation.replace(urlRegex, (url) => {
-        return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color: #4F46E5; text-decoration: underline; word-break: break-all;">${url}</a>`;
+        return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color: #4F46E5; text-decoration: underline; word-break: break-all;">🔗 Переглянути вакансію</a>`;
+      });
+
+      // Виправляємо Markdown посилання на HTML (якщо AI помилився)
+      const markdownLinkRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
+      recommendation = recommendation.replace(markdownLinkRegex, (match, text, url) => {
+        return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color: #4F46E5; text-decoration: underline;">${text}</a>`;
       });
 
       // Додаємо кнопку "Показати всі" якщо є багато вакансій
-      if (jobsToAnalyze.length > 5) {
+      if (jobsToAnalyze.length > 3) {
         const showAllButton = `<br/><br/>
           <button onclick="window.dispatchEvent(new CustomEvent('show-all-jobs', { detail: { query: '${userQuery.replace(/'/g, "\\'")}' } }))" 
                   style="background: linear-gradient(135deg, #4F46E5, #7C3AED); color: white; border: none; padding: 8px 16px; border-radius: 12px; cursor: pointer; font-size: 13px; font-weight: 500; margin-top: 8px;">
@@ -716,7 +752,7 @@ ${hasMore ? '💡 Натисніть "Показати всі" щоб перег
       return recommendation;
     } catch (error) {
       console.error('❌ AI recommendation error:', error);
-      // Fallback: показуємо прості вакансії
+      // Fallback: показуємо прості вакансії з HTML посиланнями
       const fallbackResult = await searchJobsDirectly(userQuery);
       if (fallbackResult.jobs.length > 0) {
         return formatJobsSimple(fallbackResult.jobs.slice(0, 5));
@@ -736,7 +772,7 @@ ${hasMore ? '💡 Натисніть "Показати всі" щоб перег
   }
 
   // Допоміжна функція для простого форматування вакансій
-  function formatJobsSimple(jobs) {
+   function formatJobsSimple(jobs) {
     if (!jobs || jobs.length === 0) {
       return '😔 На жаль, не знайдено вакансій.';
     }
@@ -748,11 +784,12 @@ ${hasMore ? '💡 Натисніть "Показати всі" щоб перег
 ${idx + 1}. **${job.title || 'Без назви'}** - ${job.company || 'Компанія'}
    📍 ${job.city || 'Місто не вказано'} | 💰 ${job.salary || 'з/п не вказана'}
    🏠 ${job.housing === 'provide' ? 'Житло надається' : (job.housing === 'help' ? 'Допомога з житлом' : 'Житло не надається')}
-   🔗 [Переглянути](${url})`;
+   🔗 <a href="${url}" target="_blank" rel="noopener noreferrer" style="color: #4F46E5; text-decoration: underline;">Переглянути вакансію</a>`;
     }).join('\n\n');
     
     return `🔥 **Знайдені вакансії:**\n\n${jobsList}`;
   }
+
 
   useEffect(() => {
     console.log('🟢 JobsProvider mounted');
