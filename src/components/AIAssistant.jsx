@@ -67,8 +67,6 @@ const AIAssistant = () => {
     }
   }, [isOpen]);
 
-  
-
   const autoResize = () => {
     const el = textareaRef.current;
     if (!el) return;
