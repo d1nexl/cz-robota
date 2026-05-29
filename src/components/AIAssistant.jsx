@@ -67,6 +67,25 @@ const AIAssistant = () => {
     }
   }, [isOpen]);
 
+  useEffect(() => {
+  // Обробник для кнопки "Показати всі"
+  const handleShowAllJobs = (event) => {
+    const { query } = event.detail;
+    if (query) {
+      // Закриваємо AI вікно
+      setIsOpen(false);
+      // Перенаправляємо на сторінку пошуку з цим запитом
+      window.location.href = `/?search=${encodeURIComponent(query)}`;
+    }
+  };
+
+  window.addEventListener('show-all-jobs', handleShowAllJobs);
+  
+  return () => {
+    window.removeEventListener('show-all-jobs', handleShowAllJobs);
+  };
+}, []);
+
   const autoResize = () => {
     const el = textareaRef.current;
     if (!el) return;
