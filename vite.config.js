@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
-import sitemapPlugin from './vite-plugin-sitemap.js'; // ← ДОДАТИ ЦЕЙ РЯДОК
+import sitemapPlugin from './vite-plugin-sitemap.js';
 
 export default defineConfig({
   plugins: [
@@ -32,6 +32,15 @@ export default defineConfig({
         ],
       },
     }),
-    sitemapPlugin(), // ← ДОДАТИ ЦЕЙ РЯДОК
+    sitemapPlugin(),
   ],
+  server: {
+    proxy: {
+      '/api': {
+        target: 'http://localhost:3001',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api/, ''),
+      },
+    },
+  },
 });

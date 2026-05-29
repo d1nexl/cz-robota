@@ -1,3 +1,4 @@
+// src/components/contexts/JobsContext.jsx
 import {
   createContext,
   useContext,
@@ -175,18 +176,15 @@ export function JobsProvider({ children }) {
     try {
       if (!id) return null;
 
-      // 1. Спочатку шукаємо в локальному кеші (точний збіг)
       const localJob = jobs.find((job) => job.id === id);
       if (localJob) return localJob;
 
-      // 2. Якщо це короткий ID (6-12 символів без дефісів) - шукаємо за початком UUID
       const isShortId =
         id && !id.includes('-') && id.length >= 6 && id.length <= 12;
 
       let query = supabase.from('jobs').select(`*, profiles(name)`);
 
       if (isShortId) {
-        // Шукаємо всі UUID, що ПОЧИНАЮТЬСЯ з цих символів
         console.log(`🔍 Searching for job with ID starting with: ${id}`);
         query = query.ilike('id', `${id}%`);
       } else {
@@ -207,7 +205,6 @@ export function JobsProvider({ children }) {
 
       console.log(`✅ Found job: ${data.title} (${data.id})`);
 
-      // Трансформація даних (залишаємо як було)
       return {
         id: data.id,
         title: data.title,
@@ -254,7 +251,134 @@ export function JobsProvider({ children }) {
     }
   };
 
-  // Завантажуємо дані при монтуванні
+  // НОВИЙ МЕТОД: Пошук вакансій через AI (знаходить релевантні вакансії)
+  const searchJobsWithAI = async (userQuery) => {
+    try {
+      console.log('🔍 AI Search started:', userQuery);
+
+      let allJobs = jobs;
+      if (allJobs.length === 0) {
+        await fetchJobs();
+        allJobs = jobs;
+      }
+
+      const keywords = userQuery.toLowerCase().split(' ');
+      const relevantJobs = allJobs.filter((job) => {
+        const searchableText =
+          `${job.title} ${job.company} ${job.city} ${job.description} ${job.tags?.join(' ')}`.toLowerCase();
+        return keywords.some((keyword) => searchableText.includes(keyword));
+      });
+
+      const jobsToAnalyze = relevantJobs.slice(0, 20);
+
+      if (jobsToAnalyze.length === 0) {
+        return {
+          jobs: [],
+          analysis: 'На жаль, не знайдено вакансій за вашим запитом.',
+        };
+      }
+
+      return { jobs: jobsToAnalyze, analysis: null };
+    } catch (error) {
+      console.error('❌ AI search error:', error);
+      return { jobs: [], analysis: 'Сталася помилка при пошуку.' };
+    }
+  };
+
+  // НОВИЙ МЕТОД: Отримати AI рекомендацію (викликає API через proxy)
+  const getAIRecommendation = async (userQuery, selectedJobs = null) => {
+    try {
+      let jobsToAnalyze = selectedJobs;
+      if (!jobsToAnalyze) {
+        const searchResult = await searchJobsWithAI(userQuery);
+        jobsToAnalyze = searchResult.jobs;
+        if (jobsToAnalyze.length === 0) {
+          return searchResult.analysis || 'Не знайдено вакансій для аналізу.';
+        }
+      }
+
+      const limitedJobs = jobsToAnalyze.slice(0, 5);
+
+      // Формуємо інформацію про вакансії з посиланнями
+      const jobsInfo = limitedJobs
+        .map((job, index) => {
+          // Створюємо URL для вакансії
+          const slug = job.title
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, '');
+          const jobUrl = `${window.location.origin}/job/${job.id}/${slug}`;
+
+          return `
+${index + 1}. **${job.title}** - ${job.company}
+   📍 Локація: ${job.city}
+   💰 Зарплата: ${job.salary || 'не вказано'}
+   📋 Контракт: ${job.contractType === 'hpp' ? 'HPP (повна офіційна)' : job.contractType === 'dpc' ? 'DPČ (через агентуру)' : job.contractType === 'dpp' ? 'DPP (підробіток)' : 'не вказано'}
+   🏠 Житло: ${job.housing === 'provide' ? 'надається' : job.housing === 'help' ? 'допомога' : 'не надається'}
+   🔗 Посилання: ${jobUrl}
+`;
+        })
+        .join('\n');
+
+      const prompt = `Ти - AI асистент з пошуку роботи в Чехії. Користувач запитує: "${userQuery}"
+
+Ось знайдені вакансії (всього ${limitedJobs.length}):
+
+${jobsInfo}
+
+Завдання:
+1. Проаналізуй всі вакансії
+2. Вибери ТОП-3 найкращі вакансії
+3. Для кожної з топ-3 напиши:
+   - Назву та компанію
+   - Чому вона підходить
+   - Ключові переваги
+   - Додай посилання на вакансію (воно вже є в даних)
+4. Дай загальну пораду користувачеві
+
+Формат відповіді:
+Для кожної вакансії використовуй такий формат:
+
+**1. [Назва вакансії] - [Компанія]**
+📍 [місто]
+💰 [зарплата]
+💡 Чому підходить: [пояснення]
+🔗 [Посилання на вакансію]
+
+ВАЖЛИВО: Відповідай ВИКЛЮЧНО українською мовою. Жодних символів або слів іншими мовами (не китайська, не англійська). Всі слова пиши повністю по-українськи. Посилання показуй як повний URL.`;
+
+      console.log('📤 Sending request to AI server...');
+
+      const response = await fetch('/api/ai/recommend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error('Server error:', errorData);
+        throw new Error(`AI service error: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      // Додаємо клікабельні посилання у відповідь
+      let recommendation = data.recommendation;
+
+      // Знаходимо всі URL в тексті та обгортаємо в HTML посилання
+      const urlRegex = /(https?:\/\/[^\s]+)/g;
+      recommendation = recommendation.replace(urlRegex, (url) => {
+        return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color: #4F46E5; text-decoration: underline; word-break: break-all;">${url}</a>`;
+      });
+
+      return recommendation;
+    } catch (error) {
+      console.error('❌ AI recommendation error:', error);
+      return '😔 Вибачте, зараз не можу отримати рекомендацію. Спробуйте пізніше.';
+    }
+  };
+
   useEffect(() => {
     console.log('🟢 JobsProvider mounted');
     fetchJobs();
@@ -270,6 +394,8 @@ export function JobsProvider({ children }) {
         getJobById,
         fetchJobs,
         refreshJobs: fetchJobs,
+        searchJobsWithAI,
+        getAIRecommendation,
       }}
     >
       {children}

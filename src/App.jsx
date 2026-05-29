@@ -46,6 +46,7 @@ import ResetPasswordPage from './components/ResetPasswordPage';
 import CityPage from './components/CityPage';
 import CategoryPage from './components/CategoryPage';
 import JobsListingPage from './components/JobsListingPage';
+import AIAssistant from './components/AIAssistant';
 
 // Компонент завантаження
 function LoadingScreen() {
@@ -709,6 +710,8 @@ function AppContent() {
         profile={profileData || user}
         onProfileUpdate={handleProfileUpdate}
       />
+
+      <AIAssistant />
     </div>
   );
 }
