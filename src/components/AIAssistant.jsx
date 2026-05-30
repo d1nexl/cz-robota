@@ -82,40 +82,14 @@ const normalizeQuery = (text) => {
     scrollToBottom();
   }, [messages]);
 
-  // ✅ ФІКС 1: Блокуємо скрол при відкритій модалці
-  useEffect(() => {
-    if (isOpen) {
-      // Зберігаємо поточний скрол
-      const scrollY = window.scrollY;
-      
-      // Запам'ятовуємо оригінальні стилі
-      setOriginalBodyStyle({
-        overflow: document.body.style.overflow,
-        position: document.body.style.position,
-        top: document.body.style.top,
-        width: document.body.style.width,
-      });
-      
-      // Блокуємо скрол
-      document.body.style.overflow = 'hidden';
-      // document.body.style.position = 'fixed';
-      // document.body.style.width = '100%';
-      // document.body.style.top = `-${scrollY}px`;
-    }
-  }, [isOpen]);
-
   const restoreScroll = useCallback(() => {
     const scrollY = document.body.style.top;
-    const currentTop = scrollY ? parseInt(scrollY, 10) * -1 : 0;
     
     // Відновлюємо оригінальні стилі (або видаляємо)
     document.body.style.overflow = originalBodyStyle.overflow || '';
     document.body.style.position = originalBodyStyle.position || '';
     document.body.style.width = originalBodyStyle.width || '';
     document.body.style.top = originalBodyStyle.top || '';
-    
-    // Плавно повертаємо скрол на місце
-    window.scrollTo(0, currentTop);
   }, [originalBodyStyle]);
 
 
