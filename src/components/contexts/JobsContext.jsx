@@ -291,9 +291,10 @@ export function JobsProvider({ children }) {
   // ─────────────────────────────────────────────
   // getAIRecommendation — AI тільки вибирає кращі
   // ─────────────────────────────────────────────
-  const getAIRecommendation = async (userQuery, selectedJobs = null) => {
+  const getAIRecommendation = async (userQuery, selectedJobs = null, shownJobIds = []) => {
   try {
     console.log('🤖 AI Recommendation requested for:', userQuery);
+    console.log('🚫 Already shown IDs:', shownJobIds);
 
     let jobsToAnalyze = selectedJobs;
     let searchMeta = null;
@@ -301,106 +302,65 @@ export function JobsProvider({ children }) {
     if (!jobsToAnalyze) {
       const searchResult = await searchJobsWithAI(userQuery);
       jobsToAnalyze = searchResult.jobs;
-      searchMeta = searchResult.meta; // 🔥 Отримуємо meta інформацію
-      console.log(`📊 Found ${jobsToAnalyze.length} jobs for analysis`);
+      searchMeta = searchResult.meta;
     }
 
-    if (jobsToAnalyze.length === 0) {
+    // Фільтруємо вже показані вакансії
+    const freshJobs = shownJobIds.length > 0
+      ? jobsToAnalyze.filter(j => !shownJobIds.includes(j.id))
+      : jobsToAnalyze;
+
+    if (freshJobs.length === 0) {
+      if (jobsToAnalyze.length > 0) {
+        return '😔 Більше нових вакансій за цим запитом немає — я вже показав усі знайдені варіанти.\n\n💡 Спробуйте змінити запит: інше місто, нижчу зарплату або іншу галузь.';
+      }
       return '😔 На жаль, не знайдено вакансій за вашим запитом. Спробуйте змінити критерії пошуку (наприклад, інше місто або нижчу зарплату).';
     }
 
-    const limitedJobs = jobsToAnalyze.slice(0, 10);
+    const limitedJobs = freshJobs.slice(0, 10);
 
-    // 🔥 Додаємо інформацію про фільтр у промпт
     let filterInfo = '';
     if (searchMeta?.salaryFilter) {
       const sf = searchMeta.salaryFilter;
-      filterInfo = `
-⚠️ **ВАЖЛИВО**: Всі вакансії вже ВІДФІЛЬТРОВАНІ за зарплатою!
-- Користувач шукав: ${sf.type === 'min' ? `від ${sf.value} Kč/${sf.unit}` : ''}
-- Всі ${jobsToAnalyze.length} вакансій нижче вже мають зарплату, що ВІДПОВІДАЄ або перевищує запит
-- ТИ НЕ ПОВИНЕН фільтрувати їх знову за зарплатою
-- Просто вибери НАЙКРАЩІ з цих вакансій за іншими критеріями (місто, житло, досвід)
-
-`;
+      filterInfo = `\n⚠️ Вакансії вже відфільтровані за зарплатою (${sf.type === 'min' ? `від ${sf.value} Kč/${sf.unit}` : ''}).
+Всі ${freshJobs.length} вакансій відповідають критерію — НЕ фільтруй знову.
+Вибери НАЙКРАЩІ за містом, житлом та іншими критеріями.\n`;
     }
 
     const jobsInfo = limitedJobs
       .map((job, index) => {
-        const slug = job.title
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/^-|-$/g, '');
-        const jobUrl = `${window.location.origin}/job/${job.id}/${slug}`;
-
-        return `
-${index + 1}. **${job.title}** - ${job.company}
-   📍 Місто: ${job.city}
-   💰 Зарплата: ${job.salary || 'не вказано'}
-   📋 Тип: ${
-     job.contractType === 'hpp'
-       ? 'HPP (повна офіційна)'
-       : job.contractType === 'dpc'
-         ? 'DPČ (через агентуру)'
-         : job.contractType === 'dpp'
-           ? 'DPP (підробіток)'
-           : 'не вказано'
-   }
-   🏠 Житло: ${job.housing === 'provide' ? '✅ надається' : job.housing === 'help' ? '🟡 допомога' : '❌ не надається'}
-   👫 Для пар: ${job.couples ? '✅ так' : '❌ ні'}
-   📅 Досвід: ${job.experience === 'without' ? 'не потрібен' : job.experience === 'with' ? 'потрібен' : 'не вказано'}
-   🔗 Посилання: ${jobUrl}`;
+        const slug = job.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        const jobUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://www.robota-cz.cz'}/job/${job.id}/${slug}`;
+        return `${index + 1}. **${job.title}** — ${job.company}
+   📍 ${job.city} | 💰 ${job.salary || 'не вказано'}
+   🏠 Житло: ${job.housing === 'provide' ? '✅' : job.housing === 'help' ? '🟡' : '❌'}
+   👫 Пари: ${job.couples ? '✅' : '❌'} | 📅 Досвід: ${job.experience === 'without' ? 'не потрібен' : 'потрібен'}
+   🔗 ${jobUrl}`;
       })
       .join('\n\n');
 
-    const prompt = `ТИ - ПРОФЕСІЙНИЙ КОНСУЛЬТАНТ З ПОШУКУ РОБОТИ В ЧЕХІЇ.
-ВІДПОВІДАЙ ТІЛЬКИ УКРАЇНСЬКОЮ МОВОЮ.
-НЕ ВИГАДУЙ ВАКАНСІЇ - ТІЛЬКИ ЗІ СПИСКУ НИЖЧЕ.
+    const alreadyShownNote = shownJobIds.length > 0
+      ? `\nУВАГА: Вакансії з ID [${shownJobIds.join(', ')}] вже були показані раніше — НЕ показуй їх знову. Показуй ТІЛЬКИ нові.\n`
+      : '';
 
-КОРИСТУВАЧ ШУКАЄ: "${userQuery}"
-
-${filterInfo}
-
-ОСЬ РЕАЛЬНІ ВАКАНСІЇ З БАЗИ ДАНИХ (${limitedJobs.length} шт.):
-
+    const prompt = `Ти — AI-помічник з пошуку роботи в Чехії.
+Запит користувача: "${userQuery}"
+${filterInfo}${alreadyShownNote}
+ДОСТУПНІ ВАКАНСІЇ (${limitedJobs.length} шт.):
 ${jobsInfo}
 
-ЗАВДАННЯ:
-1. Проаналізуй ВСІ надані вакансії
-2. Вибери ТОП-3 найкращі, які найбільше підходять під запит користувача
-3. ВСІ вакансії вже відповідають зарплатному критерію (якщо він був вказаний)
-4. Якщо користувач вказав місто - віддай перевагу вакансіям з цього міста
-5. Якщо просив житло - віддай перевагу вакансіям з житлом
-
-ФОРМАТ ВІДПОВІДІ:
+Вибери ТОП-3 НАЙКРАЩИХ вакансії зі списку вище.
+${searchMeta?.salaryFilter ? 'Зарплатний критерій вже виконано — фільтруй за іншими параметрами.' : ''}
+Відповідай у форматі:
 
 🔥 **Найкращі варіанти для вас:**
 
-**1. [НАЗВА ВАКАНСІЇ] - [КОМПАНІЯ]**
-📍 Місто: [МІСТО]
-💰 Зарплата: [ЗАРПЛАТА]
-🏠 Житло: [ТАК/НІ]
-💡 Чому підходить: [ОДНИМ РЕЧЕННЯМ]
+**1. [НАЗВА] — [КОМПАНІЯ]**
+📍 [МІСТО] | 💰 [ЗАРПЛАТА] | 🏠 Житло: [✅/❌]
+💡 [Чому підходить — 1 речення]
 🔗 [ПОСИЛАННЯ]
 
-**2. [НАЗВА ВАКАНСІЇ] - [КОМПАНІЯ]** ...
-
-**3. [НАЗВА ВАКАНСІЇ] - [КОМПАНІЯ]** ...
-
-${!searchMeta?.salaryFilter ? `
-ЯКЩО ЖОДНА ВАКАНСІЯ НЕ ПІДХОДИТЬ:
-На жаль, за вашим запитом "${userQuery}" не знайдено відповідних вакансій.
-
-💡 Корисна порада: [ОДНА КОРОТКА ПОРАДА]
-` : ''}
-
-ВАЖЛИВО:
-- НЕ пиши "не знайдено", якщо є хоч одна вакансія
-- НЕ фільтруй знову за зарплатою, якщо вона вже відфільтрована
-- Відповідай ТІЛЬКИ вказаним форматом`;
-
-    console.log('📤 Sending request to /api/recommend...');
-    console.log('💰 Filter info in prompt:', filterInfo ? 'YES' : 'NO');
+(аналогічно для 2 і 3)`;
 
     const response = await fetch('/api/recommend', {
       method: 'POST',
@@ -408,19 +368,16 @@ ${!searchMeta?.salaryFilter ? `
       body: JSON.stringify({ prompt }),
     });
 
-    if (!response.ok) {
-      const errorData = await response.json();
-      console.error('Server error:', errorData);
-      throw new Error(`AI service error: ${response.status}`);
-    }
+    if (!response.ok) throw new Error(`AI service error: ${response.status}`);
 
     const data = await response.json();
     let recommendation = data.recommendation;
 
-    const urlRegex = /(https?:\/\/[^\s]+)/g;
-    recommendation = recommendation.replace(urlRegex, (url) => {
-      return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color: #4F46E5; text-decoration: underline; word-break: break-all;">${url}</a>`;
-    });
+    // Конвертуємо URL в посилання
+    recommendation = recommendation.replace(
+      /(https?:\/\/[^\s]+)/g,
+      (url) => `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color:#4F46E5;text-decoration:underline;word-break:break-all;">${url}</a>`
+    );
 
     return recommendation;
   } catch (error) {

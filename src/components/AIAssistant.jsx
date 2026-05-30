@@ -38,6 +38,39 @@ const AIAssistant = () => {
   const messagesEndRef = useRef(null);
   const textareaRef = useRef(null);
   const { getAIRecommendation } = useJobs();
+  const [shownJobIds, setShownJobIds] = useState([]);
+const [lastSearchQuery, setLastSearchQuery] = useState('');
+
+const normalizeQuery = (text) => {
+  const t = text.toLowerCase().trim();
+  
+  // Патерни "покажи ще / інші варіанти"
+  const morePatterns = [
+    /^(є|є ще|ще|інші|інші варіанти|покажи ще|покажи інші|давай ще|ще варіанти|наступні|більше)[\s\?!.]*$/,
+    /^(show more|next|more options)[\s\?!.]*$/i,
+    /(ще (варіанти|вакансії|роботи)|інші (варіанти|вакансії)|наступні (варіанти|вакансії))/,
+  ];
+  
+  if (morePatterns.some(p => p.test(t))) {
+    return { type: 'more', query: lastSearchQuery };
+  }
+  
+  // Патерни підтвердження / загального запиту
+  const confirmPatterns = [
+    /^(є|є варіанти|варіанти є|є щось|є робота)[\s\?!.]*$/,
+    /^(так|ок|добре|клас|супер|зрозуміло)[\s\?!.]*$/,
+  ];
+  
+  if (confirmPatterns.some(p => p.test(t))) {
+    // Якщо є попередній запит — повторюємо пошук
+    if (lastSearchQuery) {
+      return { type: 'search', query: lastSearchQuery };
+    }
+  }
+  
+  return { type: 'search', query: text };
+};
+
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -75,28 +108,63 @@ const AIAssistant = () => {
   };
 
   const handleSendMessage = async (overrideText) => {
-    const text = typeof overrideText === 'string' ? overrideText : inputValue;
-    if (!text.trim() || isLoading) return;
-    const userMessage = text.trim();
-    setInputValue('');
-    if (textareaRef.current) textareaRef.current.style.height = 'auto';
-    setMessages((prev) => [...prev, { role: 'user', content: userMessage }]);
-    setIsLoading(true);
-    try {
-      const recommendation = await getAIRecommendation(userMessage);
-      setMessages((prev) => [
-        ...prev,
-        { role: 'assistant', content: recommendation },
-      ]);
-    } catch {
-      setMessages((prev) => [
-        ...prev,
-        { role: 'assistant', content: '😔 Виникла помилка. Спробуй ще раз.' },
-      ]);
-    } finally {
-      setIsLoading(false);
+  const text = typeof overrideText === 'string' ? overrideText : inputValue;
+  if (!text.trim() || isLoading) return;
+
+  const userMessage = text.trim();
+  setInputValue('');
+  if (textareaRef.current) textareaRef.current.style.height = 'auto';
+  setMessages(prev => [...prev, { role: 'user', content: userMessage }]);
+  setIsLoading(true);
+
+  try {
+    const normalized = normalizeQuery(userMessage);
+    const queryToUse = normalized.query || userMessage;
+    
+    // Зберігаємо поточний запит для "ще" наступного разу
+    if (normalized.type === 'search') {
+      setLastSearchQuery(queryToUse);
     }
-  };
+    
+    // Якщо "ще" — передаємо вже показані ID
+    const idsToExclude = normalized.type === 'more' ? shownJobIds : [];
+    
+    // Якщо "ще" але немає попереднього запиту
+    if (normalized.type === 'more' && !lastSearchQuery) {
+      setMessages(prev => [...prev, {
+        role: 'assistant',
+        content: '🤔 Уточни, будь ласка, яку саме роботу шукаєш? Наприклад: "робота на складі в Празі"',
+      }]);
+      setIsLoading(false);
+      return;
+    }
+
+    const recommendation = await getAIRecommendation(queryToUse, null, idsToExclude);
+    
+    // Витягуємо ID показаних вакансій з відповіді (з посилань)
+    const urlRegex = /\/job\/([a-f0-9-]{36})\//g;
+    const newIds = [];
+    let match;
+    while ((match = urlRegex.exec(recommendation)) !== null) {
+      if (!shownJobIds.includes(match[1])) {
+        newIds.push(match[1]);
+      }
+    }
+    
+    if (newIds.length > 0) {
+      setShownJobIds(prev => [...prev, ...newIds]);
+    }
+
+    setMessages(prev => [...prev, { role: 'assistant', content: recommendation }]);
+  } catch {
+    setMessages(prev => [...prev, {
+      role: 'assistant',
+      content: '😔 Виникла помилка. Спробуй ще раз.',
+    }]);
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -831,6 +899,21 @@ const AIAssistant = () => {
               )}
               <div ref={messagesEndRef} />
             </div>
+
+            {/* Кнопка "показати ще" після відповіді */}
+{messages.length > 1 && lastSearchQuery && !isLoading && (
+  <div style={{ padding: '4px 14px 8px', background: '#fff' }}>
+    <button
+      className="ai-chip"
+      onClick={() => handleSendMessage('ще')}
+      type="button"
+      style={{ width: '100%', justifyContent: 'center' }}
+    >
+      <i className="ti ti-refresh" aria-hidden="true" />
+      Показати ще варіанти
+    </button>
+  </div>
+)}
 
             {/* Quick chips */}
             <div className="ai-chips">
