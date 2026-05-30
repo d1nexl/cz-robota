@@ -1,5 +1,5 @@
 // src/components/AIAssistant.jsx
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useJobs } from './contexts/JobsContext';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -40,6 +40,8 @@ const AIAssistant = () => {
   const { getAIRecommendation } = useJobs();
   const [shownJobIds, setShownJobIds] = useState([]);
 const [lastSearchQuery, setLastSearchQuery] = useState('');
+
+const [originalBodyStyle, setOriginalBodyStyle] = useState({});
 
 const normalizeQuery = (text) => {
   const t = text.toLowerCase().trim();
@@ -83,22 +85,43 @@ const normalizeQuery = (text) => {
   // ✅ ФІКС 1: Блокуємо скрол при відкритій модалці
   useEffect(() => {
     if (isOpen) {
+      // Зберігаємо поточний скрол
       const scrollY = window.scrollY;
+      
+      // Запам'ятовуємо оригінальні стилі
+      setOriginalBodyStyle({
+        overflow: document.body.style.overflow,
+        position: document.body.style.position,
+        top: document.body.style.top,
+        width: document.body.style.width,
+      });
+      
+      // Блокуємо скрол
       document.body.style.overflow = 'hidden';
       document.body.style.position = 'fixed';
       document.body.style.width = '100%';
       document.body.style.top = `-${scrollY}px`;
-
-      return () => {
-        document.body.style.overflow = '';
-        document.body.style.position = '';
-        document.body.style.width = '';
-        const scrollY = document.body.style.top;
-        document.body.style.top = '';
-        window.scrollTo(0, parseInt(scrollY || '0') * -1);
-      };
     }
   }, [isOpen]);
+
+  const restoreScroll = useCallback(() => {
+    const scrollY = document.body.style.top;
+    const currentTop = scrollY ? parseInt(scrollY, 10) * -1 : 0;
+    
+    // Відновлюємо оригінальні стилі (або видаляємо)
+    document.body.style.overflow = originalBodyStyle.overflow || '';
+    document.body.style.position = originalBodyStyle.position || '';
+    document.body.style.width = originalBodyStyle.width || '';
+    document.body.style.top = originalBodyStyle.top || '';
+    
+    // Плавно повертаємо скрол на місце
+    window.scrollTo({
+      top: currentTop,
+      behavior: 'instant' // використовуємо instant замість smooth для уникнення перерендеру
+    });
+  }, [originalBodyStyle]);
+
+
 
   const autoResize = () => {
     const el = textareaRef.current;
@@ -182,11 +205,24 @@ const normalizeQuery = (text) => {
   };
 
   // ✅ ФІКС 2: Правильне закриття без перезавантаження
-  const handleClose = (e) => {
+  const handleClose = useCallback((e) => {
     e.preventDefault();
     e.stopPropagation();
+    
+    restoreScroll();
     setIsOpen(false);
-  };
+  }, [restoreScroll]);
+
+   useEffect(() => {
+    const handleEscape = (e) => {
+      if (e.key === 'Escape' && isOpen) {
+        handleClose(e);
+      }
+    };
+    
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [isOpen, handleClose]);
 
   return (
     <>
@@ -738,7 +774,7 @@ const normalizeQuery = (text) => {
       `}</style>
 
       {/* FAB */}
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {!isOpen && (
           <motion.button
             key="fab"
@@ -764,7 +800,7 @@ const normalizeQuery = (text) => {
       </AnimatePresence>
 
       {/* Chat window */}
-      <AnimatePresence>
+       <AnimatePresence mode="wait">
         {isOpen && (
           <motion.div
             key="window"
