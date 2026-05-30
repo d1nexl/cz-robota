@@ -98,9 +98,9 @@ const normalizeQuery = (text) => {
       
       // Блокуємо скрол
       document.body.style.overflow = 'hidden';
-      document.body.style.position = 'fixed';
-      document.body.style.width = '100%';
-      document.body.style.top = `-${scrollY}px`;
+      // document.body.style.position = 'fixed';
+      // document.body.style.width = '100%';
+      // document.body.style.top = `-${scrollY}px`;
     }
   }, [isOpen]);
 
@@ -115,10 +115,7 @@ const normalizeQuery = (text) => {
     document.body.style.top = originalBodyStyle.top || '';
     
     // Плавно повертаємо скрол на місце
-    window.scrollTo({
-      top: currentTop,
-      behavior: 'instant' // використовуємо instant замість smooth для уникнення перерендеру
-    });
+    window.scrollTo(0, currentTop);
   }, [originalBodyStyle]);
 
 
