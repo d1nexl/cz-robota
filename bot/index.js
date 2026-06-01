@@ -61,6 +61,13 @@ const ADMIN_USERS_PAGE_SIZE = 8;
 const ADMIN_SUBS_PAGE_SIZE = 8;
 
 function isAdminChat(chatId) {
+  console.log('🔍 isAdminChat check:', {
+    receivedChatId: chatId,
+    receivedChatIdType: typeof chatId,
+    receivedChatIdAsNumber: Number(chatId),
+    adminSet: [...ADMIN_CHAT_IDS],
+    isAdmin: ADMIN_CHAT_IDS.has(Number(chatId))
+  });
   return ADMIN_CHAT_IDS.has(Number(chatId));
 }
 
@@ -931,8 +938,15 @@ bot.onText(/\/admin_user (.+)/, async (msg, match) => {
 bot.onText(/\/admin/, async (msg) => {
   const chatId = msg.chat.id;
 
-  console.log('ADMIN CHECK => chatId:', chatId);
-  console.log('ADMIN CHECK => ADMIN_CHAT_IDS:', [...ADMIN_CHAT_IDS]);
+  console.log('=================================');
+  console.log('📌 /admin COMMAND RECEIVED');
+  console.log('chatId from message:', chatId);
+  console.log('chatId type:', typeof chatId);
+  console.log('ADMIN_CHAT_IDS raw from env:', process.env.ADMIN_CHAT_IDS);
+  console.log('ADMIN_CHAT_IDS parsed Set:', [...ADMIN_CHAT_IDS]);
+  console.log('ADMIN_CHAT_IDS size:', ADMIN_CHAT_IDS.size);
+  console.log('Is admin?', isAdminChat(chatId));
+  console.log('=================================');
 
   if (!isAdminChat(chatId)) {
     await bot.sendMessage(chatId, `⛔ Немає доступу.\nchatId: ${chatId}`);
