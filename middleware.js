@@ -1,5 +1,3 @@
-import { next } from '@vercel/edge';
-
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY;
 
@@ -19,11 +17,11 @@ export default async function middleware(request) {
   const url = new URL(request.url);
   const pathname = url.pathname;
 
-  // Тільки для ботів і тільки для сторінок вакансій
-  if (!isBot(ua)) return next();
-  
   const jobMatch = pathname.match(/^\/job\/([a-f0-9-]{36})/);
-  if (!jobMatch) return next();
+
+  if (!isBot(ua) || !jobMatch) {
+    return new Response(null, { headers: { 'x-middleware-next': '1' } });
+  }
 
   const jobId = jobMatch[1];
 
@@ -39,7 +37,10 @@ export default async function middleware(request) {
     );
 
     const [job] = await res.json();
-    if (!job) return next();
+
+    if (!job) {
+      return new Response(null, { headers: { 'x-middleware-next': '1' } });
+    }
 
     const title = `${job.title} — робота в ${job.city} для українців | Robota-CZ`;
     const description = `Вакансія: ${job.title} в ${job.city}. Зарплата: ${job.salary || 'за домовленістю'}. Роботодавець: ${job.company || 'прямий роботодавець'}. Знайди роботу в Чехії на Robota-CZ.`;
@@ -70,7 +71,7 @@ export default async function middleware(request) {
     });
 
   } catch {
-    return next();
+    return new Response(null, { headers: { 'x-middleware-next': '1' } });
   }
 }
 
