@@ -1095,71 +1095,52 @@ before:animate-[shine_7s_linear_infinite]
                       <div className="mt-4">
                         <div className="grid gap-3 sm:grid-cols-3">
                           <label className="grid gap-1.5">
-                            <span className="text-xs font-bold text-slate-500">
-                              Ставка за годину
-                            </span>
-                            <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2">
-                              <input
-                                type="number"
-                                min="0"
-                                value={calcRate}
-                                onChange={(e) => setCalcRate(e.target.value)}
-                                placeholder="180"
-                                className="w-full bg-transparent text-base font-black text-slate-900 outline-none"
-                              />
-                              <b className="text-xs text-emerald-700">Kč</b>
-                            </div>
-                          </label>
+  <span className="text-xs font-bold text-slate-500">
+    Ставка за годину
+  </span>
+  <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2">
+    <input
+      type="number"
+      value={calcRate}
+      onChange={(e) => setCalcRate(e.target.value)}
+      placeholder="180"
+      className="w-full bg-transparent text-base font-black text-slate-900 outline-none"
+    />
+    <b className="text-xs text-emerald-700">Kč</b>
+  </div>
+</label>
 
                           <label className="grid gap-1.5">
-                            <span className="text-xs font-bold text-slate-500">
-                              Годин на день
-                            </span>
-                            <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2">
-                              <input
-                                type="number"
-                                min="1"
-                                max="24"
-                                value={calcHours}
-                                onChange={(e) =>
-                                  setCalcHours(
-                                    Math.min(
-                                      24,
-                                      Math.max(1, Number(e.target.value)),
-                                    ),
-                                  )
-                                }
-                                placeholder="8"
-                                className="w-full bg-transparent text-base font-black text-slate-900 outline-none"
-                              />
-                              <b className="text-xs text-emerald-700">год</b>
-                            </div>
-                          </label>
+  <span className="text-xs font-bold text-slate-500">
+    Годин на день
+  </span>
+  <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2">
+    <input
+      type="number"
+      value={calcHours}
+      onChange={(e) => setCalcHours(e.target.value)}
+      placeholder="8"
+      className="w-full bg-transparent text-base font-black text-slate-900 outline-none"
+    />
+    <b className="text-xs text-emerald-700">год</b>
+  </div>
+</label>
 
-                          <label className="grid gap-1.5">
-                            <span className="text-xs font-bold text-slate-500">
-                              Днів на тиждень
-                            </span>
-                            <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2">
-                              <input
-                                type="number"
-                                min="1"
-                                max="7"
-                                value={calcDays}
-                                onChange={(e) =>
-                                  setCalcDays(
-                                    Math.min(
-                                      7,
-                                      Math.max(1, Number(e.target.value)),
-                                    ),
-                                  )
-                                }
-                                placeholder="5"
-                                className="w-full bg-transparent text-base font-black text-slate-900 outline-none"
-                              />
-                              <b className="text-xs text-emerald-700">днів</b>
-                            </div>
-                          </label>
+<label className="grid gap-1.5">
+  <span className="text-xs font-bold text-slate-500">
+    Днів на тиждень
+  </span>
+  <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2">
+    <input
+      type="number"
+      value={calcDays}
+      onChange={(e) => setCalcDays(e.target.value)}
+      placeholder="5"
+      className="w-full bg-transparent text-base font-black text-slate-900 outline-none"
+    />
+    <b className="text-xs text-emerald-700">днів</b>
+  </div>
+</label>
                         </div>
 
                         <div className="mt-4 flex flex-col gap-1 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between">
