@@ -21,6 +21,7 @@ import {
   BriefcaseBusiness,
   CircleHelp,
   ShieldCheck,
+  Zap,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useNavigate } from 'react-router-dom';
@@ -421,6 +422,11 @@ function Header({
             <BriefcaseBusiness size={16} />
             <span>Вакансії</span>
           </button>
+
+          <button className={navBtn(activeLink === 'gigs')} onClick={() => handleNavigate('gigs', 'gigs')}>
+  <Zap size={16} />
+  <span>Фушки</span>
+</button>
 
           <button className={addPostBtn} onClick={handleAddPost}>
             <PlusCircle size={16} />

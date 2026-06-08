@@ -1304,11 +1304,12 @@ function MobileFilterButton({ onClick, activeFiltersCount }) {
   return (
     <button
       type="button"
-      className="relative flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white/80 px-3 text-sm font-black text-slate-900 shadow-sm backdrop-blur-xl transition active:scale-[0.98] max-[380px]:min-h-11 max-[380px]:text-[13px]"
+      className="relative flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white/80 px-4 text-[15px] font-black text-slate-900 shadow-sm backdrop-blur-xl transition active:scale-[0.98]"
       onClick={onClick}
     >
       <SlidersHorizontal size={18} className="shrink-0" />
-      <span className="truncate">Фільтри</span>
+      <span>Фільтри</span>
+
       {activeFiltersCount > 0 && (
         <span className="absolute -right-1.5 -top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-2 text-[11px] font-black text-white shadow-[0_8px_18px_rgba(16,185,129,0.28)]">
           {activeFiltersCount}
@@ -1320,13 +1321,13 @@ function MobileFilterButton({ onClick, activeFiltersCount }) {
 
 function MobileListingTypeSwitch({ listingType, onListingTypeChange }) {
   return (
-    <div className="grid flex-[1.45] grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-slate-50/90 p-1 shadow-inner max-[380px]:flex-[1.25]">
+    <div className="grid w-full grid-cols-3 gap-1 rounded-2xl border border-slate-200 bg-slate-50/90 p-1 shadow-inner">
       <button
         type="button"
         className={`min-h-12 rounded-xl px-2 text-sm font-black transition max-[380px]:min-h-11 max-[380px]:text-[12px] ${
           listingType === 'vacancy'
             ? 'bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-100'
-            : 'text-slate-500'
+            : 'text-slate-500 hover:bg-white/50 hover:text-slate-800'
         }`}
         onClick={() => onListingTypeChange('vacancy')}
       >
@@ -1336,9 +1337,21 @@ function MobileListingTypeSwitch({ listingType, onListingTypeChange }) {
       <button
         type="button"
         className={`min-h-12 rounded-xl px-2 text-sm font-black transition max-[380px]:min-h-11 max-[380px]:text-[12px] ${
+          listingType === 'gigs'
+            ? 'bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-100'
+            : 'text-slate-500 hover:bg-white/50 hover:text-slate-800'
+        }`}
+        onClick={() => onListingTypeChange('gigs')}
+      >
+        Фушки
+      </button>
+
+      <button
+        type="button"
+        className={`min-h-12 rounded-xl px-2 text-sm font-black transition max-[380px]:min-h-11 max-[380px]:text-[12px] ${
           listingType === 'resume'
             ? 'bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-100'
-            : 'text-slate-500'
+            : 'text-slate-500 hover:bg-white/50 hover:text-slate-800'
         }`}
         onClick={() => onListingTypeChange('resume')}
       >
@@ -2418,17 +2431,21 @@ function Filters({
         />
       </aside>
 
-      <div className="mb-3 flex w-full gap-2 rounded-[24px] border border-slate-200/80 bg-white/80 p-2 shadow-[0_14px_34px_rgba(15,23,42,0.06)] backdrop-blur-xl lg:hidden max-[380px]:rounded-[20px] max-[380px]:p-1.5">
-        <MobileListingTypeSwitch
-          listingType={listingType}
-          onListingTypeChange={onListingTypeChange}
-        />
+     <div className="mb-3 flex w-full flex-col items-center gap-3 rounded-[24px] border border-slate-200/80 bg-white/80 p-3 shadow-[0_14px_34px_rgba(15,23,42,0.06)] backdrop-blur-xl lg:hidden max-[380px]:rounded-[20px]">
+  <div className="w-full max-w-[520px]">
+    <MobileListingTypeSwitch
+      listingType={listingType}
+      onListingTypeChange={onListingTypeChange}
+    />
+  </div>
 
-        <MobileFilterButton
-          onClick={() => setIsMobileFilterOpen(true)}
-          activeFiltersCount={activeFiltersCount}
-        />
-      </div>
+  <div className="w-full max-w-[520px]">
+    <MobileFilterButton
+      onClick={() => setIsMobileFilterOpen(true)}
+      activeFiltersCount={activeFiltersCount}
+    />
+  </div>
+</div>
 
       <MobileFilterModal
         isOpen={isMobileFilterOpen}

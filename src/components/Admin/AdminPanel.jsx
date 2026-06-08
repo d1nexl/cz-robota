@@ -82,6 +82,7 @@ const tabs = [
   { id: 'dashboard', label: 'Огляд', Icon: BarChart3 },
   { id: 'users', label: 'Користувачі', Icon: Users },
   { id: 'posts', label: 'Оголошення', Icon: Briefcase },
+  { id: 'gigs', label: 'Фушки', Icon: Zap },
   { id: 'support', label: 'Підтримка', Icon: MessageSquare },
   { id: 'campaigns', label: 'Реклама', Icon: MousePointerClick },
   { id: 'reports', label: 'Скарги', Icon: AlertCircle },
@@ -138,6 +139,7 @@ function AdminPanel() {
   const [users, setUsers] = useState([]);
   const [jobs, setJobs] = useState([]);
   const [resumes, setResumes] = useState([]);
+  const [gigs, setGigs] = useState([]);
   const [reports, setReports] = useState([]);
   const [supportTickets, setSupportTickets] = useState([]);
   const [selectedTicket, setSelectedTicket] = useState(null);
@@ -268,6 +270,7 @@ function AdminPanel() {
             fetchStats(),
             fetchUsers(),
             fetchJobsAndResumes(),
+            fetchGigs(),
             fetchLogs(),
             fetchSettings(),
             fetchSupportTickets(),
@@ -433,6 +436,21 @@ function AdminPanel() {
       setIsLoadingPosts(false);
     }
   };
+
+  const fetchGigs = async () => {
+  try {
+    const { data, error } = await supabase
+      .from('gigs')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    setGigs(data || []);
+  } catch (error) {
+    console.error('Error fetching gigs:', error);
+    showToast('Помилка завантаження фушок', 'error');
+  }
+};
 
   const fetchLogs = async () => {
     try {
@@ -687,19 +705,20 @@ function AdminPanel() {
     }
   };
 
-  const refreshAll = async () => {
-    await Promise.allSettled([
-      fetchStats(),
-      fetchUsers(),
-      fetchJobsAndResumes(),
-      fetchLogs(),
-      fetchSupportTickets(),
-      fetchReports(),
-      fetchCampaignStats(),
-    ]);
+ const refreshAll = async () => {
+  await Promise.allSettled([
+    fetchStats(),
+    fetchUsers(),
+    fetchJobsAndResumes(),
+    fetchGigs(),
+    fetchLogs(),
+    fetchSupportTickets(),
+    fetchReports(),
+    fetchCampaignStats(),
+  ]);
 
-    showToast('Дані оновлено', 'success');
-  };
+  showToast('Дані оновлено', 'success');
+};
 
   const updateUserRole = async (userId, nextRole) => {
     try {
@@ -791,6 +810,33 @@ function AdminPanel() {
     }
   };
 
+  const deleteGig = async (id) => {
+  if (!id) {
+    showToast('Немає ID фушки', 'error');
+    return;
+  }
+
+  if (!confirm(`Видалити фушку з ID: ${id}?`)) return;
+
+  try {
+    const { error } = await supabase
+      .from('gigs')
+      .delete()
+      .eq('id', id);
+
+    if (error) throw error;
+
+    await logAdminAction(`Видалення фушки ${id}`, 'gig', id);
+    showToast('Фушку видалено', 'success');
+
+    fetchGigs();
+    fetchStats();
+  } catch (error) {
+    console.error('Error deleting gig:', error);
+    showToast(error.message || 'Помилка видалення', 'error');
+  }
+};
+
   const toggleTopStatus = async (job) => {
     if (!job?.id) return;
 
@@ -825,6 +871,40 @@ function AdminPanel() {
       showToast('Не вдалося змінити ТОП-статус', 'error');
     }
   };
+
+  const toggleGigTopStatus = async (gig) => {
+  if (!gig?.id) return;
+
+  try {
+    const nextValue = !gig.is_top;
+    const { error } = await supabase
+      .from('gigs')
+      .update({ is_top: nextValue, top_at: nextValue ? new Date().toISOString() : null })
+      .eq('id', gig.id);
+
+    if (error) throw error;
+
+    await logAdminAction(
+      nextValue ? 'Піднято фушку в ТОП' : 'Знято фушку з ТОП',
+      'gig',
+      gig.id,
+    );
+
+    setGigs((prev) =>
+      prev.map((item) =>
+        item.id === gig.id ? { ...item, is_top: nextValue } : item,
+      ),
+    );
+
+    showToast(
+      nextValue ? 'Фушку піднято в ТОП' : 'Фушку знято з ТОП',
+      'success',
+    );
+  } catch (error) {
+    console.error('Error toggling gig top:', error);
+    showToast('Не вдалося змінити ТОП-статус', 'error');
+  }
+};
 
   const updateTicketStatus = async (ticketId, status) => {
     try {
@@ -932,18 +1012,23 @@ function AdminPanel() {
     }
   };
 
-  const handleViewPost = (item) => {
-    const id = item.target_id || item.id;
+ const handleViewPost = (item) => {
+  const id = item.target_id || item.id;
 
-    if (!id) return;
+  if (!id) return;
 
-    if (item.target_type === 'resume' || item.type === 'resume') {
-      navigate(`/resume/${id}`);
-      return;
-    }
+  if (item.target_type === 'resume' || item.type === 'resume') {
+    navigate(`/resume/${id}`);
+    return;
+  }
 
-    navigate(`/job/${id}`);
-  };
+  if (item.target_type === 'gig' || item.type === 'gig') {
+    navigate(`/gig/${id}`);
+    return;
+  }
+
+  navigate(`/job/${id}`);
+};
 
   const copyText = async (value) => {
     try {
@@ -1201,6 +1286,18 @@ function AdminPanel() {
               onToggleTop={toggleTopStatus}
             />
           )}
+
+          {activeTab === 'gigs' && (
+  <GigsTab
+    gigs={gigs}
+    isLoading={isLoadingPosts}
+    search={search}
+    setSearch={setSearch}
+    onDelete={deleteGig}
+    onView={handleViewPost}
+    onToggleTop={toggleGigTopStatus}
+  />
+)}
 
           {activeTab === 'support' && (
             <SupportTab
@@ -1873,6 +1970,142 @@ function PostsTab({
                   <button
                     className={dangerButtonClass}
                     onClick={() => onDelete(item.id, item.type)}
+                  >
+                    <Trash2 size={16} />
+                    Видалити
+                  </button>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function GigsTab({
+  gigs,
+  isLoading,
+  search,
+  setSearch,
+  onDelete,
+  onView,
+  onToggleTop,
+}) {
+  const filteredGigs = useMemo(() => {
+    const q = search.toLowerCase().trim();
+    if (!q) return gigs;
+
+    return gigs.filter((item) =>
+      [item.title, item.company, item.city, item.id]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(q)),
+    );
+  }, [gigs, search]);
+
+  return (
+    <section className={`${glassCardClass} overflow-hidden`}>
+      <TableHeader
+        Icon={Zap}
+        title="Фушки (підробітки)"
+        subtitle="Модерація фушок, ТОП і видалення"
+      >
+        <SearchBox
+          value={search}
+          onChange={setSearch}
+          placeholder="Пошук по назві, місту, ID..."
+        />
+      </TableHeader>
+
+      {isLoading ? (
+        <LoadingBlock text="Завантаження фушок..." />
+      ) : filteredGigs.length === 0 ? (
+        <EmptyBlock
+          Icon={Zap}
+          title="Фушок не знайдено"
+          text="Спробуйте інший пошук."
+        />
+      ) : (
+        <div className="grid gap-3 p-3">
+          {filteredGigs.map((gig) => (
+            <article
+              key={gig.id}
+              className="group rounded-[24px] border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-[0_18px_45px_rgba(15,23,42,0.08)]"
+            >
+              <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+                <button
+                  type="button"
+                  className="min-w-0 text-left"
+                  onClick={() => onView(gig)}
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <TypeBadge type="gig" />
+                    {gig.is_top && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-100 bg-amber-50 px-3 py-1 text-[11px] font-black text-amber-700">
+                        <Sparkles size={12} />
+                        TOP
+                      </span>
+                    )}
+                    <span className="text-xs font-bold text-slate-400">
+                      {formatDate(gig.created_at)}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-2 line-clamp-2 text-lg font-black tracking-[-0.03em] text-slate-950">
+                    {gig.title || 'Без назви'}
+                  </h3>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-500">
+                    <span>{gig.company || 'Роботодавець'}</span>
+                    {gig.city && (
+                      <>
+                        <span className="text-slate-300">•</span>
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin size={14} />
+                          {gig.city}
+                        </span>
+                      </>
+                    )}
+                    {gig.views !== undefined && (
+                      <>
+                        <span className="text-slate-300">•</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Eye size={14} />
+                          {gig.views || 0}
+                        </span>
+                      </>
+                    )}
+                    {gig.start_date && gig.end_date && (
+                      <>
+                        <span className="text-slate-300">•</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Calendar size={14} />
+                          {new Date(gig.start_date).toLocaleDateString('uk-UA')} - {new Date(gig.end_date).toLocaleDateString('uk-UA')}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </button>
+
+                <div className="grid gap-2 sm:flex lg:justify-end">
+                  <button
+                    className={gig.is_top ? softButtonClass : primaryButtonClass}
+                    onClick={() => onToggleTop(gig)}
+                  >
+                    <Sparkles size={16} />
+                    {gig.is_top ? 'Зняти TOP' : 'У TOP'}
+                  </button>
+                  <button
+                    className={softButtonClass}
+                    onClick={() => onView(gig)}
+                  >
+                    <Eye size={16} />
+                    Відкрити
+                  </button>
+                  <button
+                    className={dangerButtonClass}
+                    onClick={() => onDelete(gig.id)}
                   >
                     <Trash2 size={16} />
                     Видалити
@@ -2630,10 +2863,12 @@ function TypeBadge({ type }) {
       className={`inline-flex rounded-full px-3 py-1 text-xs font-black ring-1 ${
         type === 'job'
           ? 'bg-blue-50 text-blue-700 ring-blue-100'
-          : 'bg-amber-50 text-amber-700 ring-amber-100'
+          : type === 'resume'
+            ? 'bg-amber-50 text-amber-700 ring-amber-100'
+            : 'bg-purple-50 text-purple-700 ring-purple-100'
       }`}
     >
-      {type === 'job' ? 'Вакансія' : 'Резюме'}
+      {type === 'job' ? 'Вакансія' : type === 'resume' ? 'Резюме' : 'Фушка'}
     </span>
   );
 }

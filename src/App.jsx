@@ -47,6 +47,10 @@ import CityPage from './components/CityPage';
 import CategoryPage from './components/CategoryPage';
 import JobsListingPage from './components/JobsListingPage';
 import AIAssistant from './components/AIAssistant';
+import GigList from './components/GigList';
+import GigDetail from './components/GigDetail';
+import GigPostModal from './components/GigPostModal';
+import { GigsProvider } from './components/contexts/GigsContext';
 
 // Компонент завантаження
 function LoadingScreen() {
@@ -195,6 +199,7 @@ function AppContent() {
 
   const { showToast } = useToast();
   const [listingType, setListingType] = useState('vacancy');
+  const [isGigPostModalOpen, setIsGigPostModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [resetTrigger, setResetTrigger] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -527,7 +532,11 @@ function AppContent() {
     } else if (page === 'insights') {
       // ✅ ДОДАТИ ЦЕЙ РЯДОК
       navigate('/insights');
-    }
+    } else if (page === 'gigs') {
+  setListingType('gigs');
+  navigate('/');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
   };
 
   const isHomePage = location.pathname === '/';
@@ -564,31 +573,40 @@ function AppContent() {
                 onAddListing={() => setIsPostModalOpen(true)}
               />
               <main className="main">
-                <Filters
-                  listingType={listingType}
-                  onListingTypeChange={setListingType}
-                  onFilterChange={handleFilterChange}
-                  resetTrigger={resetTrigger}
-                  currentFilters={filters}
-                />
-                {listingType === 'vacancy' ? (
-                  <JobList
-                    filters={filters}
-                    searchQuery={searchQuery}
-                    refreshKey={refreshKey}
-                    onAddPostClick={() => setIsPostModalOpen(true)}
-                    onLoginClick={() => setIsLoginOpen(true)}
-                  />
-                ) : (
-                  <ResumeList
-                    filters={filters}
-                    searchQuery={searchQuery}
-                    refreshKey={refreshKey}
-                    onLoginClick={() => setIsLoginOpen(true)}
-                    onAddPostClick={() => setIsPostModalOpen(true)}
-                  />
-                )}
-              </main>
+  <Filters
+    listingType={listingType}
+    onListingTypeChange={setListingType}
+    onFilterChange={handleFilterChange}
+    resetTrigger={resetTrigger}
+    currentFilters={filters}
+  />
+  {listingType === 'vacancy' && (
+    <JobList
+      filters={filters}
+      searchQuery={searchQuery}
+      refreshKey={refreshKey}
+      onAddPostClick={() => setIsPostModalOpen(true)}
+      onLoginClick={() => setIsLoginOpen(true)}
+    />
+  )}
+  {listingType === 'resume' && (
+    <ResumeList
+      filters={filters}
+      searchQuery={searchQuery}
+      refreshKey={refreshKey}
+      onLoginClick={() => setIsLoginOpen(true)}
+      onAddPostClick={() => setIsPostModalOpen(true)}
+    />
+  )}
+  {listingType === 'gigs' && (
+    <GigList
+      filters={filters}
+      searchQuery={searchQuery}
+      onAddPostClick={() => setIsGigPostModalOpen(true)}
+      onLoginClick={() => setIsLoginOpen(true)}
+    />
+  )}
+</main>
               <SEOText />
             </>
           }
@@ -688,6 +706,8 @@ function AppContent() {
         <Route path="/applications/my" element={<MyApplications />} />
         <Route path="/my-jobs" element={<MyJobs />} />
         <Route path="/admin" element={<AdminPanel />} />
+
+        <Route path="/gig/:id/:slug?" element={<GigDetail onLoginClick={() => setIsLoginOpen(true)} />} />
       </Routes>
 
       <PostModal
@@ -711,6 +731,15 @@ function AppContent() {
         onProfileUpdate={handleProfileUpdate}
       />
 
+      <GigPostModal
+  isOpen={isGigPostModalOpen}
+  onClose={() => setIsGigPostModalOpen(false)}
+  onSuccess={() => {
+    setRefreshKey(prev => prev + 1);
+    setListingType('gigs');
+  }}
+/>
+
       <AIAssistant />
     </div>
   );
@@ -732,9 +761,11 @@ function AppGate() {
     <SavedJobsProvider>
       <JobsProvider>
         <ResumesProvider>
-          <ToastProvider>
-            <AppContent />
-          </ToastProvider>
+          <GigsProvider>
+            <ToastProvider>
+              <AppContent />
+            </ToastProvider>
+          </GigsProvider>
         </ResumesProvider>
       </JobsProvider>
     </SavedJobsProvider>
