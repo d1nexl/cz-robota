@@ -701,7 +701,7 @@ const handleContactTypeChange = (e) => {
                     name="startDate"
                     value={formData.startDate}
                     onChange={handleInputChange}
-                    className={errors.startDate ? 'error' : ''}
+                    className={`${errors.startDate ? 'error' : ''} w-full min-w-0 appearance-none`}
                   />
                   {errors.startDate && <div className={smallErrorClass}>{errors.startDate}</div>}
                 </div>
@@ -713,7 +713,7 @@ const handleContactTypeChange = (e) => {
                     name="endDate"
                     value={formData.endDate}
                     onChange={handleInputChange}
-                    className={errors.endDate ? 'error' : ''}
+                    className={`${errors.endDate ? 'error' : ''} w-full min-w-0 appearance-none`}
                   />
                   {errors.endDate && <div className={smallErrorClass}>{errors.endDate}</div>}
                 </div>
