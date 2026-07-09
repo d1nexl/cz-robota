@@ -41,6 +41,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import SEOText from './components/SEOText';
 import MyApplications from './components/MyApplications';
 import MarketInsights from './components/MarketInsights';
+import Partners from './components/Partners';
 import './App.css';
 import ResetPasswordPage from './components/ResetPasswordPage';
 import CityPage from './components/CityPage';
@@ -572,6 +573,7 @@ function AppContent() {
                 hasActiveFilters={hasActiveFilters}
                 onAddListing={() => setIsPostModalOpen(true)}
               />
+              <Partners />
               <main className="main">
   <Filters
     listingType={listingType}
