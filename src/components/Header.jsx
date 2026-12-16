@@ -24,7 +24,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import NotificationBell from './NotificationBell';
 
 import logo from '../img/logo3.png';
@@ -366,6 +366,14 @@ function Header({
     setIsProfileMenuOpen(false);
   };
 
+  // Звичайний клік — наша логіка (SPA-навігація, скрол, вкладки),
+  // Ctrl/Cmd/Shift/середня кнопка — стандартна поведінка посилання (нова вкладка).
+  const linkClick = (handler) => (e) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    handler();
+  };
+
   const handleVacanciesClick = () => {
     setActiveLink('vacancies');
     onNavigate('home', 'vacancies');
@@ -395,9 +403,9 @@ function Header({
           'px-3 sm:px-4 lg:px-5',
         ].join(' ')}
       >
-        <button
-          type="button"
-          onClick={handleLogoClick}
+        <Link
+          to="/"
+          onClick={linkClick(handleLogoClick)}
           className="group flex min-w-0 items-center gap-2.5 transition hover:-translate-y-0.5 sm:gap-3"
           aria-label="Robota-CZ головна"
         >
@@ -412,47 +420,58 @@ function Header({
           <span className="truncate text-[16px] font-black tracking-[-0.055em] text-slate-950 min-[360px]:text-[21px] sm:text-[28px]">
             Robota<span className="text-emerald-600">-CZ</span>
           </span>
-        </button>
+        </Link>
 
         <nav className="hidden items-center gap-1.5 rounded-full border border-white/70 bg-white/75 p-1.5 shadow-[0_10px_40px_rgba(15,23,42,0.06)] backdrop-blur-xl lg:flex">
-          <button
+          <Link
+            to="/"
             className={navBtn(activeLink === 'vacancies')}
-            onClick={handleVacanciesClick}
+            onClick={linkClick(handleVacanciesClick)}
           >
             <BriefcaseBusiness size={16} />
             <span>Вакансії</span>
-          </button>
+          </Link>
 
-          <button className={navBtn(activeLink === 'gigs')} onClick={() => handleNavigate('gigs', 'gigs')}>
-  <Zap size={16} />
-  <span>Фушки</span>
-</button>
+          <Link
+            to="/"
+            className={navBtn(activeLink === 'gigs')}
+            onClick={linkClick(() => handleNavigate('gigs', 'gigs'))}
+          >
+            <Zap size={16} />
+            <span>Фушки</span>
+          </Link>
 
           <button className={addPostBtn} onClick={handleAddPost}>
             <PlusCircle size={16} />
             <span>Дати оголошення</span>
           </button>
 
-          <button className={navBtn(activeLink === 'faq')} onClick={handleFaq}>
+          <Link
+            to="/faq"
+            className={navBtn(activeLink === 'faq')}
+            onClick={linkClick(handleFaq)}
+          >
             <CircleHelp size={16} />
             <span>FAQ</span>
-          </button>
+          </Link>
 
-          <button
+          <Link
+            to="/terms"
             className={navBtn(activeLink === 'terms')}
-            onClick={() => handleNavigate('terms', 'terms')}
+            onClick={linkClick(() => handleNavigate('terms', 'terms'))}
           >
             <ShieldCheck size={16} />
             <span>Правила</span>
-          </button>
+          </Link>
 
-          <button
+          <Link
+            to="/insights"
             className={navBtn(activeLink === 'insights')}
-            onClick={handleAnalytics}
+            onClick={linkClick(handleAnalytics)}
           >
             <BarChart3 size={16} />
             <span>Аналітика</span>
-          </button>
+          </Link>
         </nav>
 
         <div className="flex items-center gap-1.5 sm:gap-2.5">
@@ -675,10 +694,10 @@ function Header({
         <div className="flex min-h-[100dvh] flex-col p-4 pb-[calc(18px+env(safe-area-inset-bottom))]">
           <div className="mb-5 rounded-[28px] border border-slate-200/90 bg-gradient-to-br from-white to-slate-50 p-4 shadow-sm">
             <div className="flex items-center justify-between gap-3">
-              <button
-                type="button"
+              <Link
+                to="/"
                 className="flex min-w-0 items-center gap-2.5"
-                onClick={handleLogoClick}
+                onClick={linkClick(handleLogoClick)}
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-emerald-50 ring-1 ring-emerald-100">
                   <img
@@ -691,7 +710,7 @@ function Header({
                 <span className="truncate text-xl font-black tracking-[-0.04em] text-slate-950">
                   Robota<span className="text-emerald-600">-CZ</span>
                 </span>
-              </button>
+              </Link>
 
               <button
                 type="button"
@@ -731,13 +750,14 @@ function Header({
               </div>
 
               <div className="space-y-2">
-                <button
+                <Link
+                  to="/"
                   className={mobileItem(activeLink === 'vacancies')}
-                  onClick={handleVacanciesClick}
+                  onClick={linkClick(handleVacanciesClick)}
                 >
                   <Briefcase size={20} />
                   <span>Вакансії</span>
-                </button>
+                </Link>
 
                 {user && (
                   <button
@@ -847,39 +867,43 @@ function Header({
               </div>
 
               <div className="space-y-2">
-                <button
+                <Link
+                  to="/insights"
                   className={mobileItem(activeLink === 'insights')}
-                  onClick={handleAnalytics}
+                  onClick={linkClick(handleAnalytics)}
                 >
                   <TrendingUp size={20} />
                   <span>Аналітика</span>
-                </button>
+                </Link>
 
-                <button
+                <Link
+                  to="/rules"
                   className={mobileItem(
                     activeLink === 'rules' || activeLink === 'terms',
                   )}
-                  onClick={handleRules}
+                  onClick={linkClick(handleRules)}
                 >
                   <Shield size={20} />
                   <span>Правила</span>
-                </button>
+                </Link>
 
-                <button
+                <Link
+                  to="/faq"
                   className={mobileItem(activeLink === 'faq')}
-                  onClick={handleFaq}
+                  onClick={linkClick(handleFaq)}
                 >
                   <HelpCircle size={20} />
                   <span>FAQ</span>
-                </button>
+                </Link>
 
-                <button
+                <Link
+                  to="/support"
                   className={mobileItem(activeLink === 'support')}
-                  onClick={handleSupport}
+                  onClick={linkClick(handleSupport)}
                 >
                   <MessageSquare size={20} />
                   <span>Техпідтримка</span>
-                </button>
+                </Link>
               </div>
             </div>
           </nav>
