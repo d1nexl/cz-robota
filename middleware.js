@@ -282,9 +282,10 @@ function notFound() {
 
 // index.html кешуємо в межах інстансу (він однаковий для всього деплою)
 let shellCache = { html: null, at: 0 };
-async function getShell(origin) {
+async function getShell(origin, cookie) {
   if (shellCache.html && Date.now() - shellCache.at < 5 * 60 * 1000) return shellCache.html;
-  const res = await fetch(`${origin}/index.html`);
+  // cookie потрібен лише для захищених preview-деплоїв Vercel
+  const res = await fetch(`${origin}/index.html`, cookie ? { headers: { cookie } } : undefined);
   if (!res.ok) throw new Error(`shell ${res.status}`);
   const html = await res.text();
   if (!html.includes('<!--seo:start-->')) throw new Error('shell without seo markers');
@@ -313,7 +314,7 @@ export default async function middleware(request) {
     const page = await resolvePage(pathname);
     if (!page) return next();
 
-    const shell = await getShell(url.origin);
+    const shell = await getShell(url.origin, request.headers.get('cookie'));
     const start = shell.indexOf('<!--seo:start-->');
     const end = shell.indexOf('<!--seo:end-->') + '<!--seo:end-->'.length;
     let html = `${shell.slice(0, start)}${headTags(page.head)}${shell.slice(end)}`;
