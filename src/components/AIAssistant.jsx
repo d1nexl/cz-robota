@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useJobs } from './contexts/JobsContext';
 import { motion, AnimatePresence } from 'framer-motion';
+import { RefreshCw } from 'lucide-react';
 
 const quickQuestions = [
   {
@@ -916,7 +917,7 @@ const normalizeQuery = (text) => {
       type="button"
       style={{ width: '100%', justifyContent: 'center' }}
     >
-      <i className="ti ti-refresh" aria-hidden="true" />
+      <RefreshCw size={14} aria-hidden="true" />
       Показати ще варіанти
     </button>
   </div>

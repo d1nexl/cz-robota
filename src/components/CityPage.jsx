@@ -1,70 +1,22 @@
 // src/components/CityPage.jsx
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { MapPin, ArrowLeft } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import JobCard from './JobCard';
+import SEO from './SEO';
+import NotFound from './NotFound';
+import {
+  CITIES,
+  PROFESSIONS,
+  FILTERS,
+  cityMeta,
+  applyListingQuery,
+  listingPath,
+} from '../seo/config';
 
-const CITY_NAMES = {
-  praha: {
-    name: 'Прага',
-    nameCs: 'Praha',
-    description: 'столиця Чехії з найбільшою кількістю вакансій для українців',
-  },
-  brno: {
-    name: 'Брно',
-    nameCs: 'Brno',
-    description: 'друге найбільше місто Чехії, великий промисловий центр',
-  },
-  plzen: {
-    name: 'Плзень',
-    nameCs: 'Plzeň',
-    description: 'центр пивоваріння та машинобудування',
-  },
-  ostrava: {
-    name: 'Острава',
-    nameCs: 'Ostrava',
-    description: 'індустріальне серце Чехії',
-  },
-  liberec: {
-    name: 'Ліберець',
-    nameCs: 'Liberec',
-    description: 'текстильний та машинобудівний центр',
-  },
-  hradec: {
-    name: 'Градець-Кралове',
-    nameCs: 'Hradec Králové',
-    description: 'освітній та логістичний центр',
-  },
-  olomouc: {
-    name: 'Оломоуц',
-    nameCs: 'Olomouc',
-    description: 'історичне місто з розвиненою економікою',
-  },
-  ceske: {
-    name: 'Чеське Будейовіце',
-    nameCs: 'České Budějovice',
-    description: 'пивний та промисловий центр півдня Чехії',
-  },
-  mlada: {
-    name: 'Млада Болеслав',
-    nameCs: 'Mladá Boleslav',
-    description: 'автомобільна столиця (Škoda Auto)',
-  },
-};
-
-const CITY_SLUGS = [
-  'praha',
-  'brno',
-  'plzen',
-  'ostrava',
-  'liberec',
-  'hradec',
-  'olomouc',
-  'ceske',
-  'mlada',
-];
+const chip =
+  'rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700';
 
 function CityPage() {
   const { citySlug } = useParams();
@@ -73,63 +25,66 @@ function CityPage() {
   const [loading, setLoading] = useState(true);
   const [totalCount, setTotalCount] = useState(0);
 
-  const cityInfo = CITY_NAMES[citySlug];
-  const isValidCity = CITY_SLUGS.includes(citySlug);
+  const city = CITIES[citySlug];
 
-  // Перевірка валідності міста
   useEffect(() => {
-    if (!isValidCity) {
-      navigate('/', { replace: true });
-    }
-  }, [isValidCity, navigate]);
-
-  // Завантаження вакансій
-  useEffect(() => {
-    if (!isValidCity || !cityInfo) return;
+    if (!city) return undefined;
+    let isMounted = true;
 
     const fetchCityJobs = async () => {
       setLoading(true);
       try {
-        const { data, error, count } = await supabase
-          .from('jobs')
-          .select('*', { count: 'exact' })
-          .or(
-            `normalized_city.ilike.%${cityInfo.nameCs}%,city.ilike.%${cityInfo.name}%`,
-          )
+        const { data, error, count } = await applyListingQuery(
+          supabase.from('jobs').select('*', { count: 'exact' }),
+          { city: citySlug },
+        )
           .order('is_vip', { ascending: false })
           .order('created_at', { ascending: false })
           .limit(50);
 
-        if (!error && data) {
+        if (!error && data && isMounted) {
           setJobs(data);
           setTotalCount(count || 0);
         }
       } catch (error) {
         console.error('Error fetching city jobs:', error);
       } finally {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       }
     };
 
     fetchCityJobs();
-  }, [citySlug, cityInfo, isValidCity]);
+    return () => {
+      isMounted = false;
+    };
+  }, [citySlug, city]);
 
-  // Якщо місто невалідне — нічого не рендеримо (редирект)
-  if (!isValidCity || !cityInfo) {
-    return null;
-  }
+  if (!city) return <NotFound />;
 
-  // Формуємо заголовок без undefined
-  const pageTitle = `Робота в ${cityInfo.name} — ${totalCount}+ вакансій для українців | Robota-CZ`;
-  const pageDescription = `Актуальна робота в ${cityInfo.name} (${cityInfo.nameCs}) для українців. ${totalCount}+ вакансій: склади, заводи, будівництво, логістика. З житлом та без. Офіційне працевлаштування.`;
+  const meta = cityMeta(citySlug, loading ? 0 : totalCount);
+  const breadcrumbs = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Головна', item: 'https://robota-cz.cz/' },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: `Робота в ${city.nameLoc}`,
+        item: `https://robota-cz.cz/city/${citySlug}`,
+      },
+    ],
+  };
 
   return (
     <>
-      <Helmet>
-        <title>{pageTitle}</title>
-        <meta name="description" content={pageDescription} />
-        <link rel="canonical" href={`https://robota-cz.cz/city/${citySlug}`} />
-      </Helmet>
+      <SEO
+        title={meta.title}
+        description={meta.description}
+        path={`/city/${citySlug}`}
+        noindex={!loading && totalCount === 0}
+        jsonLd={breadcrumbs}
+      />
 
       <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.06),transparent_28%)] px-2 pb-12 pt-24 sm:px-4 sm:pt-28">
         <div className="mx-auto max-w-7xl">
@@ -142,19 +97,20 @@ function CityPage() {
           </button>
 
           <div className="rounded-[28px] border border-slate-200/80 bg-white/90 p-6 shadow-[0_20px_50px_rgba(15,23,42,0.08)] backdrop-blur-sm">
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-black uppercase text-emerald-600">
-                  <MapPin size={12} />
-                  Вакансії в регіоні
-                </div>
-                <h1 className="text-3xl font-black tracking-[-0.04em] text-slate-950 sm:text-4xl">
-                  Робота в {cityInfo.name}
-                </h1>
-                <p className="mt-2 text-slate-500">
-                  {cityInfo.description} — {totalCount} актуальних вакансій
-                </p>
+            <div className="mb-6">
+              <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-black uppercase text-emerald-600">
+                <MapPin size={12} />
+                Вакансії в регіоні · {city.nameCs}
               </div>
+              <h1 className="text-3xl font-black tracking-[-0.04em] text-slate-950 sm:text-4xl">
+                {meta.h1}
+              </h1>
+              <p className="mt-2 max-w-3xl text-slate-500">
+                {city.nameCs} — {city.desc}.{' '}
+                {loading
+                  ? 'Завантаження вакансій…'
+                  : `${totalCount} актуальних вакансій від роботодавців, які беруть українців: склади, заводи, будівництво, прибирання, з житлом і без знання чеської.`}
+              </p>
             </div>
 
             {loading ? (
@@ -164,7 +120,10 @@ function CityPage() {
             ) : jobs.length === 0 ? (
               <div className="py-12 text-center">
                 <p className="text-slate-500">
-                  Наразі немає активних вакансій в {cityInfo.name}
+                  Наразі немає активних вакансій в {city.nameLoc}.{' '}
+                  <Link to="/" className="font-bold text-emerald-700 underline">
+                    Переглянути всі вакансії
+                  </Link>
                 </p>
               </div>
             ) : (
@@ -174,6 +133,45 @@ function CityPage() {
                 ))}
               </div>
             )}
+
+            <nav aria-label="Категорії в місті" className="mt-8 space-y-6 border-t border-slate-100 pt-6">
+              <div>
+                <h2 className="mb-3 text-sm font-bold text-slate-700">
+                  Робота в {city.nameLoc} за професіями
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  {Object.entries(PROFESSIONS).map(([slug, p]) => (
+                    <Link key={slug} to={listingPath({ profession: slug, city: citySlug })} className={chip}>
+                      {p.name} в {city.nameLoc}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <h2 className="mb-3 text-sm font-bold text-slate-700">
+                  Робота в {city.nameLoc} за умовами
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  {Object.entries(FILTERS).map(([slug, f]) => (
+                    <Link key={slug} to={listingPath({ filter: slug, city: citySlug })} className={chip}>
+                      {f.title} в {city.nameLoc}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <h2 className="mb-3 text-sm font-bold text-slate-700">Інші міста</h2>
+                <div className="flex flex-wrap gap-2">
+                  {Object.entries(CITIES)
+                    .filter(([slug]) => slug !== citySlug)
+                    .map(([slug, c]) => (
+                      <Link key={slug} to={`/city/${slug}`} className={chip}>
+                        Робота в {c.nameLoc}
+                      </Link>
+                    ))}
+                </div>
+              </div>
+            </nav>
           </div>
         </div>
       </main>

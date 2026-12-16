@@ -1,0 +1,334 @@
+// middleware.js — Vercel Routing Middleware.
+// Для кожної HTML-сторінки віддає той самий index.html, але з правильними
+// <title>, description, canonical, robots і JSON-LD у вихідному HTML,
+// стартовим вмістом у #root (той самий, що потім рендерить React)
+// і правильним HTTP-статусом (404 для неіснуючих сторінок).
+// Однаково для людей і для ботів (це не клоакінг).
+import {
+  SITE_URL,
+  SITE_NAME,
+  DEFAULT_OG_IMAGE,
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY,
+  CITIES,
+  PROFESSIONS,
+  FILTERS,
+  STATIC_PAGES,
+  LEGACY_REDIRECTS,
+  parseListingParams,
+  listingPath,
+  listingMeta,
+  cityMeta,
+  listingRestParams,
+  shouldIndexListing,
+  isNoindexPath,
+  jobMeta,
+  buildJobPosting,
+  cleanCity,
+} from './src/seo/config.js';
+
+export const config = {
+  matcher: ['/((?!api/|assets/|_vercel/).*)'],
+};
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const JOB_LIST_FIELDS = 'id,title,city,salary,company';
+
+// Маршрути SPA, які існують (усе інше — 404)
+const SPA_PREFIXES = [
+  '/job/',
+  '/jobs/',
+  '/city/',
+  '/gig/',
+  '/resume/',
+  '/profile',
+  '/applications/inbox',
+  '/applications/my',
+  '/saved',
+  '/my-jobs',
+  '/admin',
+  '/auth/callback',
+  '/reset-password',
+  '/tg',
+  '/tg-outjob',
+  '/vinegret',
+  '/prace',
+  '/gromada',
+];
+
+const next = () => new Response(null, { headers: { 'x-middleware-next': '1' } });
+
+const esc = (s) =>
+  String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+const jsonLd = (obj) => JSON.stringify(obj).replace(/</g, '\\u003c');
+
+// ---------- Supabase REST ----------
+async function rest(path, { count = false } = {}) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      ...(count ? { Prefer: 'count=exact' } : {}),
+    },
+  });
+  if (!res.ok) throw new Error(`Supabase ${res.status}`);
+  const data = await res.json();
+  let total = Array.isArray(data) ? data.length : 0;
+  const range = res.headers.get('content-range');
+  if (count && range && range.includes('/')) {
+    const n = parseInt(range.split('/')[1], 10);
+    if (!Number.isNaN(n)) total = n;
+  }
+  return { data, total };
+}
+
+async function fetchJobList(sel, limit = 30) {
+  const filters = listingRestParams(sel);
+  const q = `jobs?select=${JOB_LIST_FIELDS}${filters ? `&${filters}` : ''}&order=created_at.desc&limit=${limit}`;
+  return rest(q, { count: true });
+}
+
+// ---------- HTML-фрагменти ----------
+function headTags({ title, description, canonical, noindex, image, ld = [] }) {
+  const url = canonical ? `${SITE_URL}${canonical}` : null;
+  const img = image || DEFAULT_OG_IMAGE;
+  const t = [];
+  t.push(`<title>${esc(title)}</title>`);
+  if (description) t.push(`<meta data-rh="true" name="description" content="${esc(description)}" />`);
+  t.push(
+    `<meta data-rh="true" name="robots" content="${noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'}" />`,
+  );
+  if (!noindex && url) t.push(`<link data-rh="true" rel="canonical" href="${esc(url)}" />`);
+  t.push(`<meta data-rh="true" property="og:site_name" content="${SITE_NAME}" />`);
+  t.push('<meta data-rh="true" property="og:locale" content="uk_UA" />');
+  t.push('<meta data-rh="true" property="og:type" content="website" />');
+  t.push(`<meta data-rh="true" property="og:title" content="${esc(title)}" />`);
+  if (description) t.push(`<meta data-rh="true" property="og:description" content="${esc(description)}" />`);
+  if (url) t.push(`<meta data-rh="true" property="og:url" content="${esc(url)}" />`);
+  t.push(`<meta data-rh="true" property="og:image" content="${esc(img)}" />`);
+  t.push('<meta data-rh="true" name="twitter:card" content="summary_large_image" />');
+  t.push(`<meta data-rh="true" name="twitter:title" content="${esc(title)}" />`);
+  if (description) t.push(`<meta data-rh="true" name="twitter:description" content="${esc(description)}" />`);
+  t.push(`<meta data-rh="true" name="twitter:image" content="${esc(img)}" />`);
+  for (const item of ld.filter(Boolean)) {
+    t.push(`<script data-rh="true" type="application/ld+json">${jsonLd(item)}</script>`);
+  }
+  return t.join('\n    ');
+}
+
+function breadcrumb(name, path) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Головна', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name, item: `${SITE_URL}${path}` },
+    ],
+  };
+}
+
+function jobLinksHtml(jobs) {
+  if (!jobs?.length) return '';
+  return `<ul>${jobs
+    .map(
+      (j) =>
+        `<li><a href="/job/${esc(j.id)}">${esc(j.title)}</a>${j.city ? ` — ${esc(cleanCity(j.city))}` : ''}${j.salary ? `, ${esc(j.salary)}` : ''}</li>`,
+    )
+    .join('')}</ul>`;
+}
+
+function navLinksHtml() {
+  const cities = Object.entries(CITIES)
+    .map(([slug, c]) => `<a href="/city/${slug}">Робота в ${esc(c.nameLoc)}</a>`)
+    .join(' · ');
+  const profs = Object.entries(PROFESSIONS)
+    .map(([slug, p]) => `<a href="/jobs/${slug}">Робота ${esc(p.nameIn)}</a>`)
+    .join(' · ');
+  const filters = Object.entries(FILTERS)
+    .map(([slug, f]) => `<a href="/jobs/${slug}">${esc(f.title)}</a>`)
+    .join(' · ');
+  return `<nav><p>${cities}</p><p>${profs}</p><p>${filters}</p></nav>`;
+}
+
+const wrapBody = (inner) =>
+  `<div style="max-width:1100px;margin:0 auto;padding:110px 16px 40px;font-family:system-ui,sans-serif;color:#334155;line-height:1.6">${inner}</div>`;
+
+// ---------- Визначення сторінки ----------
+async function resolvePage(pathname) {
+  // Головна
+  if (pathname === '/') {
+    const page = STATIC_PAGES['/'];
+    const { data } = await fetchJobList({}, 30).catch(() => ({ data: [] }));
+    return {
+      status: 200,
+      head: { title: page.title, description: page.description, canonical: '/' },
+      body: wrapBody(
+        `<h1>Робота в Чехії для українців</h1><p>${esc(page.description)}</p><h2>Свіжі вакансії</h2>${jobLinksHtml(data)}${navLinksHtml()}`,
+      ),
+    };
+  }
+
+  // Статичні сторінки
+  if (STATIC_PAGES[pathname]) {
+    const page = STATIC_PAGES[pathname];
+    return {
+      status: 200,
+      head: { title: page.title, description: page.description, canonical: pathname },
+      body: '',
+    };
+  }
+
+  // Вакансія
+  const jobMatch = pathname.match(/^\/job\/([^/]+)(?:\/[^/]*)?$/);
+  if (jobMatch) {
+    const id = jobMatch[1];
+    if (!UUID_RE.test(id)) return null; // старі короткі id — нехай обробляє SPA
+    const { data } = await rest(`jobs?id=eq.${id}&select=*&limit=1`);
+    const job = data?.[0];
+    if (!job) {
+      return {
+        status: 404,
+        head: { title: `Вакансію не знайдено | ${SITE_NAME}`, noindex: true },
+        body: wrapBody('<h1>Вакансію не знайдено</h1><p>Можливо, її було видалено або термін дії минув.</p>' + navLinksHtml()),
+      };
+    }
+    const meta = jobMeta(job);
+    const path = `/job/${job.id}`;
+    const desc = String(job.description || '').slice(0, 2000);
+    return {
+      status: 200,
+      head: {
+        title: meta.title,
+        description: meta.description,
+        canonical: path,
+        image: job.image_url || undefined,
+        ld: [buildJobPosting(job), breadcrumb(job.title, path)],
+      },
+      body: wrapBody(
+        `<h1>${esc(meta.h1)}</h1><p>${[job.company, cleanCity(job.city), job.salary, job.schedule]
+          .filter(Boolean)
+          .map(esc)
+          .join(' · ')}</p><div style="white-space:pre-line">${esc(desc)}</div><p><a href="/">Усі вакансії в Чехії</a></p>`,
+      ),
+    };
+  }
+
+  // Місто
+  const cityMatch = pathname.match(/^\/city\/([^/]+)$/);
+  if (cityMatch) {
+    const slug = cityMatch[1];
+    if (!CITIES[slug]) return notFound();
+    const { data, total } = await fetchJobList({ city: slug });
+    const meta = cityMeta(slug, total);
+    return {
+      status: 200,
+      head: {
+        title: meta.title,
+        description: meta.description,
+        canonical: `/city/${slug}`,
+        noindex: total === 0,
+        ld: [breadcrumb(`Робота в ${CITIES[slug].nameLoc}`, `/city/${slug}`)],
+      },
+      body: wrapBody(`<h1>${esc(meta.h1)}</h1><p>${esc(meta.description)}</p>${jobLinksHtml(data)}${navLinksHtml()}`),
+    };
+  }
+
+  // Категорії /jobs/...
+  const listMatch = pathname.match(/^\/jobs\/([^/]+)(?:\/([^/]+))?(?:\/([^/]+))?$/);
+  if (listMatch) {
+    const sel = parseListingParams(listMatch[1], listMatch[2], listMatch[3]);
+    if (!sel.valid) return notFound();
+    const { data, total } = await fetchJobList(sel);
+    const meta = listingMeta(sel, total);
+    const path = listingPath(sel);
+    return {
+      status: 200,
+      head: {
+        title: meta.title,
+        description: meta.description,
+        canonical: path,
+        noindex: !shouldIndexListing(sel, total),
+        ld: [breadcrumb(meta.h1, path)],
+      },
+      body: wrapBody(`<h1>${esc(meta.h1)}</h1><p>${esc(meta.description)}</p>${jobLinksHtml(data)}${navLinksHtml()}`),
+    };
+  }
+
+  // Приватні / службові сторінки
+  if (isNoindexPath(pathname)) {
+    return { status: 200, head: { title: `${SITE_NAME} — робота в Чехії для українців`, noindex: true }, body: '' };
+  }
+
+  // Інші сторінки SPA (наприклад /gig/:id) — без змін
+  if (SPA_PREFIXES.some((p) => pathname === p || pathname.startsWith(p.endsWith('/') ? p : `${p}/`))) {
+    return null;
+  }
+
+  return notFound();
+}
+
+function notFound() {
+  return {
+    status: 404,
+    head: { title: `Сторінку не знайдено | ${SITE_NAME}`, noindex: true },
+    body: wrapBody(`<h1>Сторінку не знайдено</h1><p><a href="/">Перейти до вакансій</a></p>${navLinksHtml()}`),
+  };
+}
+
+// index.html кешуємо в межах інстансу (він однаковий для всього деплою)
+let shellCache = { html: null, at: 0 };
+async function getShell(origin) {
+  if (shellCache.html && Date.now() - shellCache.at < 5 * 60 * 1000) return shellCache.html;
+  const res = await fetch(`${origin}/index.html`);
+  if (!res.ok) throw new Error(`shell ${res.status}`);
+  const html = await res.text();
+  if (!html.includes('<!--seo:start-->')) throw new Error('shell without seo markers');
+  shellCache = { html, at: Date.now() };
+  return html;
+}
+
+export default async function middleware(request) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return next();
+
+  const url = new URL(request.url);
+  const { pathname } = url;
+
+  // файли (sitemap.xml, robots.txt, іконки, sw.js …) — без змін
+  if (/\.[a-z0-9]+$/i.test(pathname)) return next();
+
+  // старі адреси → нові (301)
+  if (LEGACY_REDIRECTS[pathname]) {
+    return Response.redirect(new URL(LEGACY_REDIRECTS[pathname], url.origin), 301);
+  }
+  if (pathname.startsWith('/category/')) {
+    return Response.redirect(new URL('/', url.origin), 301);
+  }
+
+  try {
+    const page = await resolvePage(pathname);
+    if (!page) return next();
+
+    const shell = await getShell(url.origin);
+    const start = shell.indexOf('<!--seo:start-->');
+    const end = shell.indexOf('<!--seo:end-->') + '<!--seo:end-->'.length;
+    let html = `${shell.slice(0, start)}${headTags(page.head)}${shell.slice(end)}`;
+    if (page.body) html = html.replace('<!--seo:body-->', page.body);
+
+    return new Response(request.method === 'HEAD' ? null : html, {
+      status: page.status,
+      headers: {
+        'content-type': 'text/html; charset=utf-8',
+        'cache-control': 'public, max-age=0, must-revalidate',
+        'x-robots-tag': page.head.noindex ? 'noindex' : 'all',
+      },
+    });
+  } catch (error) {
+    console.error('SEO middleware error:', error);
+    return next();
+  }
+}

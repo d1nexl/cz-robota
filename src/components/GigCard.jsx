@@ -1,10 +1,9 @@
 // src/components/Gigs/GigCard.jsx
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useToast } from './ToastContainer';
 import { useAuth } from './contexts/AuthContext';
 import { formatRelativeDate } from '../utils/dateUtils';
-import { generateSlug } from '../components/utils/slugify';
 import {
   MapPin,
   Calendar,
@@ -65,15 +64,13 @@ const isHotGig = (gig.views || 0) >= 350;
 const isVipGig = gig.is_vip === true;
 
   const handleCardClick = (e) => {
-    if (e.target.closest('[data-card-action="true"]')) return;
-    const slug = generateSlug(gig.title, gig.city, gig.id);
-    navigate(`/gig/${gig.id}/${slug}`);
+    if (e.target.closest('[data-card-action="true"]') || e.target.closest('a')) return;
+    navigate(`/gig/${gig.id}`);
   };
 
   const handleDetailsClick = (e) => {
     e.stopPropagation();
-    const slug = generateSlug(gig.title, gig.city, gig.id);
-    navigate(`/gig/${gig.id}/${slug}`);
+    navigate(`/gig/${gig.id}`);
   };
 
   const handleShowContacts = (e) => {
@@ -271,7 +268,12 @@ const isVipGig = gig.is_vip === true;
                 isVipGig ? 'text-amber-900 group-hover:text-amber-700' : 'text-slate-950 group-hover:text-emerald-700'
               }`}
             >
-              {gig.title}
+              <Link
+                to={`/gig/${gig.id}`}
+                className="text-inherit no-underline outline-none focus-visible:underline"
+              >
+                {gig.title}
+              </Link>
             </h2>
 
             <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] font-semibold text-slate-500 max-[380px]:text-[12px]">

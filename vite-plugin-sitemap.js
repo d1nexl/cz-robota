@@ -1,179 +1,97 @@
 // vite-plugin-sitemap.js
+// Генерує public/sitemap.xml під час збірки.
+// Принципи:
+//  - лише канонічні адреси на https://robota-cz.cz (без www, без slug);
+//  - лише ті комбіновані сторінки, де реально є вакансії;
+//  - вакансії — тільки актуальні (JOB_FRESH_DAYS), з реальним lastmod.
 import { createClient } from '@supabase/supabase-js';
 import { writeFileSync } from 'fs';
 import { resolve } from 'path';
+import {
+  SITE_URL,
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY,
+  PROFESSIONS,
+  CITIES,
+  FILTERS,
+  STATIC_PAGES,
+  jobMatches,
+  listingPath,
+  shouldIndexListing,
+  isJobFresh,
+  jobPath,
+} from './src/seo/config.js';
 
-const BASE_URL = 'https://robota-cz.cz';
+const JOB_FIELDS =
+  'id, title, city, normalized_city, industry, housing, language, couples, gender_audience, contract_type, experience, advances, medical_insurance, created_at, updated_at';
 
-// ========== ДАНІ ДЛЯ SEO СТОРІНОК (дублюємо тут, щоб не залежати від src) ==========
-const PROFESSIONS = {
-  sklad: 'Склад',
-  zavod: 'Завод',
-  budivnytstvo: 'Будівництво',
-  logistika: 'Логістика',
-  virobnictvo: 'Виробництво',
-  prybylnyky: 'Прибиральники',
-  kuhnia: 'Кухня',
-  vodiy: 'Водії',
-  office: 'Офіс',
-};
-
-const CITIES = {
-  praha: 'Прага',
-  brno: 'Брно',
-  plzen: 'Плзень',
-  ostrava: 'Острава',
-  liberec: 'Ліберець',
-  hradec: 'Градець-Кралове',
-  olomouc: 'Оломоуц',
-  ceske: 'Чеське Будейовіце',
-  mlada: 'Млада Болеслав',
-  pardubice: 'Пардубиці',
-  usti: 'Усті-над-Лабем',
-};
-
-const FILTERS = {
-  ubytovani: 'з житлом',
-  'bez-znalosti-ceskogo': 'без чеської',
-  'bazova-ceska': 'базова чеська',
-  'dlya-par': 'для пар',
-  'dlya-cholovikiv': 'для чоловіків',
-  'dlya-zhinok': 'для жінок',
-  'oficiyne-pracevlashtuvannya': 'офіційне працевлаштування',
-  'bez-dosvidu': 'без досвіду',
-  'ye-avansy': 'є аванси',
-  medstrahovka: 'медстраховка',
-  'vip-vakansiyi': 'VIP вакансії',
-};
-
-function generateSlug(title, city, id) {
-  if (!title) return id;
-
-  const translitMap = {
-    а: 'a',
-    б: 'b',
-    в: 'v',
-    г: 'h',
-    ґ: 'g',
-    д: 'd',
-    е: 'e',
-    є: 'ie',
-    ж: 'zh',
-    з: 'z',
-    и: 'y',
-    і: 'i',
-    ї: 'i',
-    й: 'i',
-    к: 'k',
-    л: 'l',
-    м: 'm',
-    н: 'n',
-    о: 'o',
-    п: 'p',
-    р: 'r',
-    с: 's',
-    т: 't',
-    у: 'u',
-    ф: 'f',
-    х: 'kh',
-    ц: 'ts',
-    ч: 'ch',
-    ш: 'sh',
-    щ: 'shch',
-    ь: '',
-    ю: 'iu',
-    я: 'ia',
-    ' ': '-',
-    ',': '',
-    '?': '',
-    '!': '',
-    ';': '',
-    ':': '',
-    '\\': '',
-    '/': '',
-    '&': 'and',
-    '"': '',
-    "'": '',
-    '`': '',
-    '(': '',
-    ')': '',
-    '[': '',
-    ']': '',
-    '{': '',
-    '}': '',
-  };
-
-  let slug = title.toLowerCase();
-  for (let [uk, lat] of Object.entries(translitMap)) {
-    slug = slug.split(uk).join(lat);
+async function fetchAllJobs(supabase) {
+  const all = [];
+  const pageSize = 1000;
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await supabase
+      .from('jobs')
+      .select(JOB_FIELDS)
+      .order('created_at', { ascending: false })
+      .range(from, from + pageSize - 1);
+    if (error) throw error;
+    all.push(...(data || []));
+    if (!data || data.length < pageSize) break;
   }
-
-  slug = slug.replace(/[^a-z0-9-]/g, '-');
-  slug = slug.replace(/-+/g, '-');
-  slug = slug.replace(/^-|-$/g, '');
-
-  if (city) {
-    let citySlug = city.toLowerCase();
-    for (let [uk, lat] of Object.entries(translitMap)) {
-      citySlug = citySlug.split(uk).join(lat);
-    }
-    citySlug = citySlug.replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-');
-    slug = `${slug}-${citySlug}`;
-  }
-
-  if (slug.length > 60) slug = slug.slice(0, 60);
-  const shortId = id?.slice(0, 8) || id;
-  return `${slug}-${shortId}`;
+  return all;
 }
 
-// Генерація всіх SEO-комбінацій
-function generateSEOCombinations() {
-  const combinations = [];
+const latest = (jobs) =>
+  jobs.reduce((max, j) => {
+    const t = j.created_at || '';
+    return t > max ? t : max;
+  }, '');
 
-  // 1. Фільтри
-  for (const slug of Object.keys(FILTERS)) {
-    combinations.push({
-      loc: `/jobs/${slug}`,
-      priority: 0.85,
+function listingEntries(jobs) {
+  const entries = [];
+  const add = (sel, priority) => {
+    const matched = jobs.filter((j) => jobMatches(j, sel));
+    if (!shouldIndexListing(sel, matched.length)) return;
+    entries.push({
+      loc: listingPath(sel),
+      lastmod: latest(matched),
       changefreq: 'daily',
+      priority,
     });
-  }
+  };
 
-  // 2. Професії
-  for (const slug of Object.keys(PROFESSIONS)) {
-    combinations.push({
-      loc: `/jobs/${slug}`,
-      priority: 0.85,
-      changefreq: 'daily',
-    });
-  }
+  for (const city of Object.keys(CITIES)) add({ city }, 0.9);
+  for (const profession of Object.keys(PROFESSIONS)) add({ profession }, 0.8);
+  for (const filter of Object.keys(FILTERS)) add({ filter }, 0.8);
+  for (const profession of Object.keys(PROFESSIONS))
+    for (const city of Object.keys(CITIES)) add({ profession, city }, 0.7);
+  for (const filter of Object.keys(FILTERS))
+    for (const city of Object.keys(CITIES)) add({ filter, city }, 0.7);
+  for (const profession of Object.keys(PROFESSIONS))
+    for (const city of Object.keys(CITIES))
+      for (const filter of Object.keys(FILTERS)) add({ profession, city, filter }, 0.5);
 
-  // 3. Професія + Місто
-  for (const profSlug of Object.keys(PROFESSIONS)) {
-    for (const citySlug of Object.keys(CITIES)) {
-      combinations.push({
-        loc: `/jobs/${profSlug}/${citySlug}`,
-        priority: 0.8,
-        changefreq: 'daily',
-      });
-    }
-  }
+  return entries;
+}
 
-  // 4. Професія + Місто + Фільтр
-  for (const profSlug of Object.keys(PROFESSIONS)) {
-    for (const citySlug of Object.keys(CITIES)) {
-      for (const filterSlug of Object.keys(FILTERS)) {
-        combinations.push({
-          loc: `/jobs/${profSlug}/${citySlug}/${filterSlug}`,
-          priority: 0.7,
-          changefreq: 'daily',
-        });
-      }
-    }
-  }
+const xmlEscape = (s) =>
+  String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-  console.log(`📊 Generated ${combinations.length} SEO combinations`);
-  return combinations;
+function toXml(urls) {
+  const body = urls
+    .map((u) => {
+      const lines = [`    <loc>${xmlEscape(`${SITE_URL}${u.loc}`)}</loc>`];
+      if (u.lastmod) lines.push(`    <lastmod>${new Date(u.lastmod).toISOString()}</lastmod>`);
+      if (u.changefreq) lines.push(`    <changefreq>${u.changefreq}</changefreq>`);
+      if (u.priority !== undefined) lines.push(`    <priority>${u.priority.toFixed(1)}</priority>`);
+      return `  <url>\n${lines.join('\n')}\n  </url>`;
+    })
+    .join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${body}
+</urlset>
+`;
 }
 
 export default function sitemapPlugin() {
@@ -181,124 +99,40 @@ export default function sitemapPlugin() {
     name: 'vite-plugin-sitemap',
     async buildStart() {
       console.log('🔄 Generating sitemap...');
+      const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-      const supabase = createClient(
-        'https://grvsddlatmilvljurfsa.supabase.co',
-        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdydnNkZGxhdG1pbHZsanVyZnNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU0NjY1NjksImV4cCI6MjA5MTA0MjU2OX0.AK3dwbtGM7Mn1DZqeF6Cr6397DbV6hwhC-AGjOWyTOc',
-      );
-
-      // Отримуємо всі вакансії (БЕЗ is_active, бо такої колонки немає)
-      const { data: jobs, error } = await supabase
-        .from('jobs')
-        .select('id, title, city, updated_at, created_at');
-
-      if (error) {
-        console.error('❌ Error fetching jobs:', error);
+      let jobs;
+      try {
+        jobs = await fetchAllJobs(supabase);
+      } catch (error) {
+        console.error('❌ Sitemap: error fetching jobs, keeping existing sitemap.xml', error);
         return;
       }
+      console.log(`📝 Sitemap: ${jobs.length} jobs`);
 
-      console.log(`📝 Found ${jobs?.length || 0} jobs`);
+      const newest = latest(jobs);
+      const urls = Object.entries(STATIC_PAGES).map(([loc, p]) => ({
+        loc,
+        changefreq: p.changefreq,
+        priority: p.priority,
+        lastmod: loc === '/' ? newest : undefined,
+      }));
 
-      // Міста для старих маршрутів
-      const cities = [
-        'praha',
-        'brno',
-        'plzen',
-        'ostrava',
-        'liberec',
-        'hradec',
-        'olomouc',
-        'ceske',
-        'mlada',
-      ];
+      urls.push(...listingEntries(jobs));
 
-      // Категорії
-      const categories = [
-        'sklady',
-        'zavody',
-        'budivnytstvo',
-        'dlya_par',
-        'z_zhytlom',
-      ];
-
-      // Статичні сторінки
-      const staticPages = [
-        { loc: '/', priority: 1.0, changefreq: 'daily' },
-        { loc: '/faq', priority: 0.5, changefreq: 'weekly' },
-        { loc: '/support', priority: 0.5, changefreq: 'weekly' },
-        { loc: '/terms', priority: 0.3, changefreq: 'monthly' },
-        { loc: '/privacy', priority: 0.3, changefreq: 'monthly' },
-        { loc: '/cookies', priority: 0.3, changefreq: 'monthly' },
-        { loc: '/rules', priority: 0.3, changefreq: 'monthly' },
-        { loc: '/insights', priority: 0.6, changefreq: 'weekly' },
-      ];
-
-      let urls = [];
-
-      // Додаємо статичні сторінки
-      for (const page of staticPages) {
-        urls.push(page);
-      }
-
-      // Додаємо міста (старі маршрути)
-      for (const city of cities) {
-        urls.push({ loc: `/city/${city}`, priority: 0.8, changefreq: 'daily' });
-      }
-
-      // Додаємо категорії (старі маршрути)
-      for (const cat of categories) {
+      for (const job of jobs) {
+        if (!isJobFresh(job)) continue;
         urls.push({
-          loc: `/category/${cat}`,
-          priority: 0.8,
-          changefreq: 'daily',
+          loc: jobPath(job),
+          lastmod: job.updated_at || job.created_at,
+          changefreq: 'weekly',
+          priority: 0.6,
         });
       }
 
-      // Додаємо SEO комбінації (НОВІ СТОРІНКИ!)
-      const seoCombinations = generateSEOCombinations();
-      for (const comb of seoCombinations) {
-        urls.push({
-          loc: comb.loc,
-          priority: comb.priority,
-          changefreq: comb.changefreq,
-          lastmod: new Date().toISOString(),
-        });
-      }
-
-      // Додаємо вакансії
-      for (const job of jobs || []) {
-        const slug = generateSlug(job.title, job.city, job.id);
-        urls.push({
-          loc: `/job/${job.id}/${slug}`,
-          priority: 0.9,
-          changefreq: 'daily',
-          lastmod: job.updated_at || job.created_at || new Date().toISOString(),
-        });
-      }
-
-      // Генеруємо XML
-      const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:news="http://www.google.com/schemas/sitemap-news/0.9"
-        xmlns:xhtml="http://www.w3.org/1999/xhtml"
-        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
-        xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
-${urls
-  .map(
-    (url) => `  <url>
-    <loc>${BASE_URL}${url.loc}</loc>${url.lastmod ? `\n    <lastmod>${new Date(url.lastmod).toISOString()}</lastmod>` : ''}
-    <changefreq>${url.changefreq}</changefreq>
-    <priority>${url.priority}</priority>
-  </url>`,
-  )
-  .join('\n')}
-</urlset>`;
-
-      // Зберігаємо в public папку
       const outputPath = resolve(process.cwd(), 'public', 'sitemap.xml');
-      writeFileSync(outputPath, xml);
-      console.log(`✅ Sitemap saved to ${outputPath}`);
-      console.log(`📊 Total URLs: ${urls.length}`);
+      writeFileSync(outputPath, toXml(urls));
+      console.log(`✅ Sitemap saved: ${urls.length} URLs → ${outputPath}`);
     },
   };
 }

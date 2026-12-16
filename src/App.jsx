@@ -45,13 +45,36 @@ import Partners from './components/Partners';
 import './App.css';
 import ResetPasswordPage from './components/ResetPasswordPage';
 import CityPage from './components/CityPage';
-import CategoryPage from './components/CategoryPage';
+import NotFound from './components/NotFound';
+import SEO from './components/SEO';
+import { STATIC_PAGES, LEGACY_REDIRECTS, isNoindexPath } from './seo/config';
 import JobsListingPage from './components/JobsListingPage';
 import AIAssistant from './components/AIAssistant';
 import GigList from './components/GigList';
 import GigDetail from './components/GigDetail';
 import GigPostModal from './components/GigPostModal';
 import { GigsProvider } from './components/contexts/GigsContext';
+
+// Базові SEO-теги для кожного маршруту.
+// Сторінки з власним <SEO> (головна, вакансії, міста, категорії) перевизначають їх.
+function RouteSEO() {
+  const { pathname } = useLocation();
+  const page = pathname !== '/' ? STATIC_PAGES[pathname] : null;
+  if (page) {
+    return <SEO title={page.title} description={page.description} path={pathname} />;
+  }
+  if (isNoindexPath(pathname)) {
+    return <SEO title="Robota-CZ — робота в Чехії для українців" noindex />;
+  }
+  return <SEO />;
+}
+
+// Старі адреси /category/* → нові сторінки /jobs/*
+function LegacyRedirect() {
+  const { pathname } = useLocation();
+  const target = LEGACY_REDIRECTS[pathname];
+  return target ? <Navigate to={target} replace /> : <NotFound />;
+}
 
 // Компонент завантаження
 function LoadingScreen() {
@@ -562,6 +585,8 @@ function AppContent() {
 
       <TelegramChannelBlockedPopup />
 
+      <RouteSEO />
+
       <Routes>
         <Route
           path="/"
@@ -674,7 +699,7 @@ function AppContent() {
         />
 
         <Route path="/city/:citySlug" element={<CityPage />} />
-        <Route path="/category/:categorySlug" element={<CategoryPage />} />
+        <Route path="/category/:categorySlug" element={<LegacyRedirect />} />
 
         <Route
           path="/resume/:id"
@@ -710,6 +735,8 @@ function AppContent() {
         <Route path="/admin" element={<AdminPanel />} />
 
         <Route path="/gig/:id/:slug?" element={<GigDetail onLoginClick={() => setIsLoginOpen(true)} />} />
+
+        <Route path="*" element={<NotFound />} />
       </Routes>
 
       <PostModal

@@ -1,106 +1,84 @@
 // src/components/SEOLinks.jsx
+// Блок внутрішніх посилань для пошукових систем і людей:
+// міста, професії, умови та популярні комбінації.
 import { Link } from 'react-router-dom';
-import { PROFESSIONS, CITIES, FILTERS } from '../utils/seoFilters';
+import { PROFESSIONS, CITIES, FILTERS, listingPath } from '../seo/config';
 
-function SEOLinks({ type = 'all', className = '' }) {
-  const renderProfessionLinks = () => {
-    return (
-      <div className="mb-6">
-        <h3 className="text-sm font-semibold text-slate-700 mb-3">
-          Вакансії за професіями
-        </h3>
-        <div className="flex flex-wrap gap-2">
-          {Object.entries(PROFESSIONS).map(([slug, prof]) => (
-            <Link
-              key={slug}
-              to={`/jobs/${slug}`}
-              className="px-3 py-1.5 text-sm bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 rounded-full transition border border-slate-200"
-            >
-              {prof.name}
-            </Link>
-          ))}
-        </div>
-      </div>
-    );
-  };
+const chip =
+  'rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700';
 
-  const renderCityLinks = () => {
-    return (
-      <div className="mb-6">
-        <h3 className="text-sm font-semibold text-slate-700 mb-3">
-          Вакансії за містами
-        </h3>
-        <div className="flex flex-wrap gap-2">
-          {Object.entries(CITIES).map(([slug, city]) => (
-            <Link
-              key={slug}
-              to={`/city/${slug}`}
-              className="px-3 py-1.5 text-sm bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 rounded-full transition border border-slate-200"
-            >
-              {city.name}
-            </Link>
-          ))}
-        </div>
-      </div>
-    );
-  };
+const TOP_CITIES = ['praha', 'brno', 'plzen', 'mlada', 'liberec', 'ostrava'];
+const TOP_PROFESSIONS = ['sklad', 'zavod', 'budivnytstvo', 'kuhnia'];
 
-  const renderFilterLinks = () => {
-    return (
-      <div className="mb-6">
-        <h3 className="text-sm font-semibold text-slate-700 mb-3">
-          Популярні фільтри
-        </h3>
-        <div className="flex flex-wrap gap-2">
-          {Object.entries(FILTERS).map(([slug, filter]) => (
-            <Link
-              key={slug}
-              to={`/jobs/${slug}`}
-              className="px-3 py-1.5 text-sm bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 rounded-full transition border border-slate-200"
-            >
-              {filter.name}
-            </Link>
-          ))}
-        </div>
-      </div>
-    );
-  };
-
-  const renderCityProfessionLinks = () => {
-    // Показуємо топ-3 професії для топ-3 міст
-    const topCities = Object.entries(CITIES).slice(0, 5);
-    const topProfessions = Object.entries(PROFESSIONS).slice(0, 5);
-
-    return (
-      <div className="mb-6">
-        <h3 className="text-sm font-semibold text-slate-700 mb-3">
-          Популярні комбінації
-        </h3>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-          {topCities.map(([citySlug, city]) =>
-            topProfessions.map(([profSlug, prof]) => (
-              <Link
-                key={`${citySlug}-${profSlug}`}
-                to={`/jobs/${profSlug}/${citySlug}`}
-                className="px-3 py-1.5 text-xs bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 rounded-lg transition border border-slate-200 text-center"
-              >
-                {prof.name} в {city.name}
-              </Link>
-            )),
-          )}
-        </div>
-      </div>
-    );
-  };
-
+function Group({ title, children }) {
   return (
-    <div className={`seo-links-container ${className}`}>
-      {(type === 'all' || type === 'professions') && renderProfessionLinks()}
-      {(type === 'all' || type === 'cities') && renderCityLinks()}
-      {(type === 'all' || type === 'filters') && renderFilterLinks()}
-      {(type === 'all' || type === 'combinations') &&
-        renderCityProfessionLinks()}
+    <div>
+      <h2 className="mb-3 text-base font-black tracking-tight text-slate-900">{title}</h2>
+      <div className="flex flex-wrap gap-2">{children}</div>
     </div>
+  );
+}
+
+function SEOLinks({ className = '' }) {
+  return (
+    <nav
+      aria-label="Пошук роботи за категоріями"
+      className={`mx-auto w-full max-w-7xl space-y-6 px-4 py-8 ${className}`}
+    >
+      <Group title="Робота по містах Чехії">
+        {Object.entries(CITIES).map(([slug, c]) => (
+          <Link key={slug} to={`/city/${slug}`} className={chip}>
+            Робота в {c.nameLoc}
+          </Link>
+        ))}
+      </Group>
+
+      <Group title="Вакансії за професіями">
+        {Object.entries(PROFESSIONS).map(([slug, p]) => (
+          <Link key={slug} to={`/jobs/${slug}`} className={chip}>
+            Робота {p.nameIn}
+          </Link>
+        ))}
+      </Group>
+
+      <Group title="Робота за умовами">
+        {Object.entries(FILTERS).map(([slug, f]) => (
+          <Link key={slug} to={`/jobs/${slug}`} className={chip}>
+            {f.title}
+          </Link>
+        ))}
+      </Group>
+
+      <Group title="Популярні пошуки">
+        {TOP_CITIES.flatMap((citySlug) =>
+          TOP_PROFESSIONS.map((profSlug) => (
+            <Link
+              key={`${profSlug}-${citySlug}`}
+              to={listingPath({ profession: profSlug, city: citySlug })}
+              className={chip}
+            >
+              {PROFESSIONS[profSlug].name} в {CITIES[citySlug].nameLoc}
+            </Link>
+          )),
+        )}
+        {TOP_CITIES.slice(0, 3).map((citySlug) => (
+          <Link
+            key={`ubytovani-${citySlug}`}
+            to={listingPath({ filter: 'ubytovani', city: citySlug })}
+            className={chip}
+          >
+            Робота з житлом в {CITIES[citySlug].nameLoc}
+          </Link>
+        ))}
+      </Group>
+
+      <Group title="Корисне">
+        <Link to="/insights" className={chip}>Зарплати та ринок праці в Чехії</Link>
+        <Link to="/faq" className={chip}>Часті питання</Link>
+        <Link to="/rules" className={chip}>Правила розміщення</Link>
+        <Link to="/support" className={chip}>Підтримка</Link>
+      </Group>
+    </nav>
   );
 }
 

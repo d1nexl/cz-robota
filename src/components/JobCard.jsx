@@ -1,11 +1,10 @@
 // src/components/JobCard.jsx
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useSavedJobs } from '../components/contexts/SavedJobsContext';
 import { useToast } from './ToastContainer';
 import { useAuth } from '../components/contexts/AuthContext';
 import { formatRelativeDate } from '../utils/dateUtils';
-import { generateSlug } from '../components/utils/slugify';
 import {
   Heart,
   Building2,
@@ -154,14 +153,12 @@ function JobCard({ job, onLoginClick }) {
     ) {
       return;
     }
-    const slug = generateSlug(job.title, job.city, job.id);
-    navigate(`/job/${job.id}/${slug}`);
+    navigate(`/job/${job.id}`);
   };
 
   const handleDetailsClick = (e) => {
     e.stopPropagation();
-    const slug = generateSlug(job.title, job.city, job.id);
-    navigate(`/job/${job.id}/${slug}`);
+    navigate(`/job/${job.id}`);
   };
 
   const handleToggleSaved = (e) => {
@@ -419,7 +416,12 @@ function JobCard({ job, onLoginClick }) {
             <h2
               className={`line-clamp-2 text-[19px] font-black leading-tight tracking-[-0.035em] transition max-[380px]:text-[17px] sm:text-xl ${isVipJob ? 'text-amber-900 group-hover:text-amber-700' : 'text-slate-950 group-hover:text-emerald-700'}`}
             >
-              {job.title}
+              <Link
+                to={`/job/${job.id}`}
+                className="text-inherit no-underline outline-none focus-visible:underline"
+              >
+                {job.title}
+              </Link>
             </h2>
 
             <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-[13px] font-semibold text-slate-500 max-[380px]:text-[12px]">

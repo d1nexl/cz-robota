@@ -1,4 +1,57 @@
 {
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/category/sklady",
+      "destination": "/jobs/sklad",
+      "permanent": true
+    },
+    {
+      "source": "/category/zavody",
+      "destination": "/jobs/zavod",
+      "permanent": true
+    },
+    {
+      "source": "/category/budivnytstvo",
+      "destination": "/jobs/budivnytstvo",
+      "permanent": true
+    },
+    {
+      "source": "/category/dlya_par",
+      "destination": "/jobs/dlya-par",
+      "permanent": true
+    },
+    {
+      "source": "/category/z_zhytlom",
+      "destination": "/jobs/ubytovani",
+      "permanent": true
+    },
+    {
+      "source": "/jobs/z-zhytlom",
+      "destination": "/jobs/ubytovani",
+      "permanent": true
+    },
+    {
+      "source": "/jobs/virobnictvo",
+      "destination": "/jobs/zavod",
+      "permanent": true
+    },
+    {
+      "source": "/jobs/logistika",
+      "destination": "/jobs/sklad",
+      "permanent": true
+    },
+    {
+      "source": "/jobs/vip-vakansiyi",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/category/:slug",
+      "destination": "/",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",

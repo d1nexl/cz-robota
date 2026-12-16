@@ -22,7 +22,6 @@ import {
   Languages,
   Send,
   Share2,
-  AlertCircle,
   Award,
   Info,
   FileText,
@@ -50,7 +49,9 @@ import { extractIdFromSlug } from '../components/utils/slugify';
 import SimilarJobs from './SimilarJobs';
 import { getJobTags } from '../components/utils/getJobTags';
 import ReportModal from './ReportModal';
-import { Helmet } from 'react-helmet-async';
+import SEO from './SEO';
+import NotFound from './NotFound';
+import { jobMeta, buildJobPosting } from '../seo/config';
 import ShareModal from './ShareModal';
 import VerifiedBadge from './VerifiedBadge';
 
@@ -723,67 +724,6 @@ function JobDetail({ onLoginClick }) {
     });
   };
 
-  const generateJobSchema = () => {
-    if (!job) return null;
-
-    const salaryNumber = parseInt(job.salary?.replace(/[^0-9]/g, ''), 10) || 0;
-    const isHourly =
-      job.salary?.includes('год') || job.salary?.includes('Kč/год');
-
-    return {
-      '@context': 'https://schema.org/',
-      '@type': 'JobPosting',
-      title: job.title,
-      description: job.description?.substring(0, 5000) || '',
-      datePosted: job.created_at || new Date().toISOString(),
-      validThrough: new Date(
-        new Date(job.created_at || Date.now()).setMonth(
-          new Date(job.created_at || Date.now()).getMonth() + 3,
-        ),
-      ).toISOString(),
-      employmentType:
-        job.schedule === 'Повна зайнятість'
-          ? 'FULL_TIME'
-          : job.schedule === 'Часткова зайнятість'
-            ? 'PART_TIME'
-            : 'OTHER',
-      hiringOrganization: {
-        '@type': 'Organization',
-        name: job.company || 'Роботодавець',
-        sameAs: window.location.origin,
-      },
-      jobLocation: {
-        '@type': 'Place',
-        address: {
-          '@type': 'PostalAddress',
-          addressLocality: job.city,
-          addressCountry: 'CZ',
-        },
-      },
-      baseSalary: {
-        '@type': 'MonetaryAmount',
-        currency: 'CZK',
-        value: {
-          '@type': 'QuantitativeValue',
-          value: salaryNumber,
-          unitText: isHourly ? 'HOUR' : 'MONTH',
-        },
-      },
-      identifier: {
-        '@type': 'PropertyValue',
-        name: 'job_id',
-        value: job.id,
-      },
-      skills: Array.isArray(job.tags) ? job.tags.join(', ') : '',
-      industry: job.industry || '',
-    };
-  };
-
-  const generateMetaDescription = () => {
-    if (!job) return '';
-    return `Вакансія: ${job.title} в ${job.city}. Зарплата: ${job.salary}. ${job.schedule}. Роботодавець: ${job.company || 'Прямий роботодавець'}. ${job.experience ? `Досвід: ${getExperienceLabel(job.experience)}. ` : ''}${job.housing ? `Житло: ${getHousingLabel(job)}. ` : ''}`;
-  };
-
   if (loading) {
     return (
       <div className="flex min-h-[70dvh] flex-col items-center justify-center gap-4 bg-slate-50 px-4 text-center">
@@ -797,25 +737,10 @@ function JobDetail({ onLoginClick }) {
 
   if (!job) {
     return (
-      <div className="flex min-h-[70dvh] flex-col items-center justify-center gap-4 bg-slate-50 px-4 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-red-50 text-red-500 ring-1 ring-red-100">
-          <AlertCircle size={34} />
-        </div>
-        <h2 className="text-2xl font-black text-slate-950">
-          Вакансію не знайдено
-        </h2>
-        <p className="max-w-md text-sm leading-6 text-slate-500">
-          Можливо, її було видалено або термін дії минув
-        </p>
-        <button
-          type="button"
-          onClick={() => navigate('/')}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-5 text-sm font-black text-white shadow-[0_14px_30px_rgba(16,185,129,0.28)]"
-        >
-          <ArrowLeft size={16} />
-          Повернутись до списку
-        </button>
-      </div>
+      <NotFound
+        title="Вакансію не знайдено"
+        text="Можливо, її було видалено або термін дії минув. Перегляньте інші актуальні вакансії."
+      />
     );
   }
 
@@ -827,51 +752,27 @@ function JobDetail({ onLoginClick }) {
   const detailTags = getJobTags(job);
 
   const isVipJobDetail = job?.isVip === true || job?.is_vip === true;
+  const jobSeo = jobMeta(job);
 
   return (
     <>
-      <Helmet>
-        <title>
-          {job.title} — робота в {job.city} для українців | Robota-CZ
-        </title>
-        <meta name="description" content={generateMetaDescription()} />
-        <meta
-          name="keywords"
-          content={`робота в Чехії, ${job.city}, ${job.title}, вакансії, працевлаштування, робота для українців, ${job.company || ''}, ${job.schedule || ''}`}
-        />
-        <link rel="canonical" href={`https://robota-cz.cz/job/${job.id}`} />
-        <meta
-          property="og:title"
-          content={`${job.title} — робота в ${job.city} для українців | Robota-CZ`}
-        />
-        <meta
-          property="og:description"
-          content={generateMetaDescription().substring(0, 300)}
-        />
-        <meta property="og:type" content="website" />
-        <meta
-          property="og:url"
-          content={`https://robota-cz.cz/job/${job.id}`}
-        />
-        <meta property="og:site_name" content="Robota-CZ" />
-        {job.image_url && <meta property="og:image" content={job.image_url} />}
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta
-          name="twitter:title"
-          content={`${job.title} — робота в ${job.city} для українців`}
-        />
-        <meta
-          name="twitter:description"
-          content={generateMetaDescription().substring(0, 200)}
-        />
-        {job.image_url && <meta name="twitter:image" content={job.image_url} />}
-        <meta name="robots" content="index, follow" />
-        <meta name="language" content="ukrainian" />
-        <meta name="author" content={job.company || 'Robota-CZ'} />
-        <script type="application/ld+json">
-          {JSON.stringify(generateJobSchema())}
-        </script>
-      </Helmet>
+      <SEO
+        title={jobSeo.title}
+        description={jobSeo.description}
+        path={`/job/${job.id}`}
+        image={job.image_url || undefined}
+        jsonLd={[
+          buildJobPosting(job),
+          {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Головна', item: 'https://robota-cz.cz/' },
+              { '@type': 'ListItem', position: 2, name: job.title, item: `https://robota-cz.cz/job/${job.id}` },
+            ],
+          },
+        ]}
+      />
 
       <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.10),transparent_28%),linear-gradient(180deg,#f8fafc_0%,#f3f8f6_100%)] px-2 pb-8 pt-24 max-[380px]:px-1.5 sm:px-4 sm:pt-28">
         <div className="mx-auto w-full max-w-7xl">

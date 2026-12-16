@@ -43,7 +43,8 @@ import { getVisitorId } from '../utils/visitorId';
 import { extractIdFromSlug } from '../components/utils/slugify';
 import ReportModal from './ReportModal';
 import ShareModal from './ShareModal';
-import { Helmet } from 'react-helmet-async';
+import SEO from './SEO';
+import NotFound from './NotFound';
 
 function DetailCard({ children, className = '' }) {
   return (
@@ -444,21 +445,10 @@ const isVipGig = gig?.is_vip === true;
 
   if (!gig) {
     return (
-      <div className="flex min-h-[70dvh] flex-col items-center justify-center gap-4 bg-slate-50 px-4 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-red-50 text-red-500 ring-1 ring-red-100">
-          <AlertCircle size={34} />
-        </div>
-        <h2 className="text-2xl font-black text-slate-950">Фушку не знайдено</h2>
-        <p className="max-w-md text-sm leading-6 text-slate-500">Можливо, її було видалено або термін дії минув</p>
-        <button
-          type="button"
-          onClick={() => navigate('/')}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-5 text-sm font-black text-white shadow-[0_14px_30px_rgba(16,185,129,0.28)]"
-        >
-          <ArrowLeft size={16} />
-          Повернутись до списку
-        </button>
-      </div>
+      <NotFound
+        title="Фушку не знайдено"
+        text="Можливо, її було видалено або термін дії минув."
+      />
     );
   }
 
@@ -467,19 +457,11 @@ const isHotGig = (gig?.views || 0) >= 350;
 
   return (
     <>
-      <Helmet>
-        <title>{gig.title} — фушка (підробіток) в {gig.city} | Robota-CZ</title>
-        <meta name="description" content={generateMetaDescription()} />
-        <meta name="keywords" content={`фушка, підробіток, ${gig.city}, ${gig.title}, разова робота, підробіток в Чехії`} />
-        <link rel="canonical" href={`https://robota-cz.cz/gig/${gig.id}`} />
-        <meta property="og:title" content={`${gig.title} — фушка в ${gig.city} | Robota-CZ`} />
-        <meta property="og:description" content={generateMetaDescription().substring(0, 300)} />
-        <meta property="og:type" content="website" />
-        <meta property="og:url" content={`https://robota-cz.cz/gig/${gig.id}`} />
-        <meta property="og:site_name" content="Robota-CZ" />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="robots" content="index, follow" />
-      </Helmet>
+      <SEO
+        title={`${gig.title} — підробіток (фушка) в ${gig.city} | Robota-CZ`}
+        description={generateMetaDescription().replace(/\s+/g, ' ').slice(0, 200)}
+        path={`/gig/${gig.id}`}
+      />
 
       <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.10),transparent_28%),linear-gradient(180deg,#f8fafc_0%,#f3f8f6_100%)] px-2 pb-8 pt-24 max-[380px]:px-1.5 sm:px-4 sm:pt-28">
         <div className="mx-auto w-full max-w-7xl">

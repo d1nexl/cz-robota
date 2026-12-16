@@ -1,16 +1,8 @@
 User-agent: *
 Allow: /
 
-Disallow: /admin/
 Disallow: /api/
+Disallow: /admin
 Disallow: /auth/
-Disallow: /my-applications
-Disallow: /my-jobs
-Disallow: /settings
-Disallow: /profile/*/edit
-
-# Нові SEO-сторінки (дозволяємо індексувати)
-Allow: /city/
-Allow: /category/
 
 Sitemap: https://robota-cz.cz/sitemap.xml

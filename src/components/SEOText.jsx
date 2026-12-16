@@ -1,24 +1,22 @@
 // components/SEOText.jsx
-import { Helmet } from "react-helmet-async";
+import SEO from "./SEO";
+import SEOLinks from "./SEOLinks";
+import { STATIC_PAGES } from "../seo/config";
 
 function SEOText() {
   return (
     <>
-      <Helmet>
-        <title>Робота в Чехії для українців | Robota-CZ</title>
-        <meta
-          name="description"
-          content="Пошук роботи в Чехії для українців. Прямі роботодавці, актуальні вакансії в Празі, Брно, Остраві. Допомога з житлом, безкоштовне розміщення резюме."
-        />
-        <meta
-          name="keywords"
-          content="робота в Чехії, вакансії Чехія, робота для українців, працевлаштування в Чехії, робота в Празі"
-        />
-      </Helmet>
+      <SEO
+        title={STATIC_PAGES['/'].title}
+        description={STATIC_PAGES['/'].description}
+        path="/"
+      />
+
+      <SEOLinks />
 
       <div className="seo-text-section">
         <div className="seo-container">
-          <h1>Робота в Чехії для українців — швидкий пошук без посередників</h1>
+          <h2 className="seo-title">Робота в Чехії для українців — швидкий пошук без посередників</h2>
 
           <p>
             <strong>Robota-CZ</strong> — це сучасна платформа для пошуку роботи
