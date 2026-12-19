@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://robota-cz.cz/</loc>
-    <lastmod>2026-12-15T11:00:31.927Z</lastmod>
+    <lastmod>2026-12-16T23:01:36.899Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
@@ -61,7 +61,7 @@
   </url>
   <url>
     <loc>https://robota-cz.cz/city/ostrava</loc>
-    <lastmod>2026-11-05T13:03:59.226Z</lastmod>
+    <lastmod>2026-12-16T12:40:35.506Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
@@ -121,13 +121,13 @@
   </url>
   <url>
     <loc>https://robota-cz.cz/jobs/sklad</loc>
-    <lastmod>2026-12-14T09:32:53.641Z</lastmod>
+    <lastmod>2026-12-16T22:41:58.364Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/jobs/zavod</loc>
-    <lastmod>2026-12-04T07:41:24.340Z</lastmod>
+    <lastmod>2026-12-16T23:01:36.899Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
@@ -175,13 +175,13 @@
   </url>
   <url>
     <loc>https://robota-cz.cz/jobs/bazova-ceska</loc>
-    <lastmod>2026-12-15T11:00:31.927Z</lastmod>
+    <lastmod>2026-12-16T23:01:36.899Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/jobs/dlya-par</loc>
-    <lastmod>2026-12-09T10:34:38.847Z</lastmod>
+    <lastmod>2026-12-16T23:01:36.899Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
@@ -199,13 +199,13 @@
   </url>
   <url>
     <loc>https://robota-cz.cz/jobs/oficiyne-pracevlashtuvannya</loc>
-    <lastmod>2026-12-15T11:00:31.927Z</lastmod>
+    <lastmod>2026-12-16T23:01:36.899Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/jobs/bez-dosvidu</loc>
-    <lastmod>2026-12-09T10:34:38.847Z</lastmod>
+    <lastmod>2026-12-16T23:01:36.899Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
@@ -217,7 +217,7 @@
   </url>
   <url>
     <loc>https://robota-cz.cz/jobs/medstrahovka</loc>
-    <lastmod>2026-12-09T10:34:38.847Z</lastmod>
+    <lastmod>2026-12-16T23:01:36.899Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
@@ -277,7 +277,7 @@
   </url>
   <url>
     <loc>https://robota-cz.cz/jobs/zavod/ostrava</loc>
-    <lastmod>2026-05-17T11:57:25.403Z</lastmod>
+    <lastmod>2026-12-16T12:40:35.506Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
   </url>
@@ -468,6 +468,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://robota-cz.cz/jobs/bazova-ceska/ostrava</loc>
+    <lastmod>2026-12-16T12:40:35.506Z</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://robota-cz.cz/jobs/bazova-ceska/mlada</loc>
     <lastmod>2026-05-12T08:29:03.692Z</lastmod>
     <changefreq>daily</changefreq>
@@ -493,7 +499,7 @@
   </url>
   <url>
     <loc>https://robota-cz.cz/jobs/dlya-par/ostrava</loc>
-    <lastmod>2026-11-05T13:03:59.226Z</lastmod>
+    <lastmod>2026-12-16T12:40:35.506Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
   </url>
@@ -595,7 +601,7 @@
   </url>
   <url>
     <loc>https://robota-cz.cz/jobs/oficiyne-pracevlashtuvannya/ostrava</loc>
-    <lastmod>2026-10-19T19:11:35.860Z</lastmod>
+    <lastmod>2026-12-16T12:40:35.506Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
   </url>
@@ -661,7 +667,7 @@
   </url>
   <url>
     <loc>https://robota-cz.cz/jobs/bez-dosvidu/ostrava</loc>
-    <lastmod>2026-11-05T13:03:59.226Z</lastmod>
+    <lastmod>2026-12-16T12:40:35.506Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
   </url>
@@ -793,7 +799,7 @@
   </url>
   <url>
     <loc>https://robota-cz.cz/jobs/medstrahovka/ostrava</loc>
-    <lastmod>2026-10-19T19:11:35.860Z</lastmod>
+    <lastmod>2026-12-16T12:40:35.506Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
   </url>
@@ -1261,13 +1267,25 @@
   </url>
   <url>
     <loc>https://robota-cz.cz/jobs/zavod/ostrava/dlya-par</loc>
-    <lastmod>2026-05-17T11:57:25.403Z</lastmod>
+    <lastmod>2026-12-16T12:40:35.506Z</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://robota-cz.cz/jobs/zavod/ostrava/oficiyne-pracevlashtuvannya</loc>
+    <lastmod>2026-12-16T12:40:35.506Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/jobs/zavod/ostrava/bez-dosvidu</loc>
-    <lastmod>2026-05-17T11:57:25.403Z</lastmod>
+    <lastmod>2026-12-16T12:40:35.506Z</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://robota-cz.cz/jobs/zavod/ostrava/medstrahovka</loc>
+    <lastmod>2026-12-16T12:40:35.506Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.5</priority>
   </url>
@@ -1554,344 +1572,362 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://robota-cz.cz/job/7ec787d6-2574-4ac0-966f-a06ce363585b</loc>
+    <lastmod>2026-12-19T07:49:14.406Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://robota-cz.cz/job/17e92d5d-ce50-4676-a663-8efda15fb8a3</loc>
+    <lastmod>2026-12-19T10:54:34.395Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://robota-cz.cz/job/a50a63a2-1bc3-4ce1-a6c6-bbeb9d47ceae</loc>
+    <lastmod>2026-12-18T19:02:38.818Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://robota-cz.cz/job/011aae7e-d43c-4d54-b048-7e5ab0149bd0</loc>
+    <lastmod>2026-12-18T23:00:32.923Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://robota-cz.cz/job/b2578dea-69f0-48f6-845a-7e6afcb29b6c</loc>
+    <lastmod>2026-12-18T14:05:34.042Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://robota-cz.cz/job/f192d690-65f9-49a1-83cc-a518ba761d51</loc>
+    <lastmod>2026-12-19T04:53:28.421Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://robota-cz.cz/job/ec2c116c-8f6f-4d36-9de4-490004cfc2d2</loc>
+    <lastmod>2026-12-19T08:09:59.491Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://robota-cz.cz/job/0a5cf4d4-ce62-41c6-8a84-953737896a54</loc>
-    <lastmod>2026-12-16T09:04:23.661Z</lastmod>
+    <lastmod>2026-12-19T06:28:56.577Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/4cd9a1dc-05d7-4ee0-957d-16d564928de4</loc>
-    <lastmod>2026-12-15T12:14:33.156Z</lastmod>
+    <lastmod>2026-12-19T01:44:25.603Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/7c753b8e-6ebd-42ec-82c9-c1f9e99cd20e</loc>
-    <lastmod>2026-12-16T08:54:22.257Z</lastmod>
+    <lastmod>2026-12-19T10:50:02.340Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/b4520515-30a4-48d7-b311-bb94aba0556e</loc>
-    <lastmod>2026-12-15T11:15:16.971Z</lastmod>
+    <lastmod>2026-12-19T10:56:08.517Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/7dfb1e95-8fcd-400e-8dc4-88bcc0bbca47</loc>
-    <lastmod>2026-12-04T07:41:24.340Z</lastmod>
+    <lastmod>2026-12-19T01:37:02.482Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/931e6ff8-a446-4fbb-a2ee-fca5be90edf2</loc>
-    <lastmod>2026-12-16T08:35:45.535Z</lastmod>
+    <lastmod>2026-12-19T08:39:20.589Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/500c6778-4208-4db0-888b-d80b9381af50</loc>
-    <lastmod>2026-12-14T13:54:37.998Z</lastmod>
+    <lastmod>2026-12-19T01:43:26.008Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/fb427b5d-ec1c-4fb6-876d-8d7e94be4f75</loc>
-    <lastmod>2026-12-15T12:15:15.000Z</lastmod>
+    <lastmod>2026-12-19T01:24:45.775Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/d125e903-7ccd-429b-a128-fe7fdb20b1ca</loc>
-    <lastmod>2026-12-15T19:38:39.808Z</lastmod>
+    <lastmod>2026-12-19T10:39:33.624Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/cf507030-9367-46fb-8cda-cd45b0a3923c</loc>
-    <lastmod>2026-12-15T12:19:22.739Z</lastmod>
+    <lastmod>2026-12-19T01:29:40.272Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/e9c9cb6f-9775-490d-95df-6eafcbeedbe5</loc>
-    <lastmod>2026-12-15T12:16:24.259Z</lastmod>
+    <lastmod>2026-12-19T01:27:12.445Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/a3f1816a-f9fa-4312-9a24-867c00fd459b</loc>
-    <lastmod>2026-12-10T09:38:11.715Z</lastmod>
+    <lastmod>2026-12-19T01:33:35.915Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/21148f7e-aaea-4be6-afe8-ef91e79c07a7</loc>
-    <lastmod>2026-12-02T11:23:12.284Z</lastmod>
+    <lastmod>2026-12-19T01:47:51.931Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/625070e2-eade-413e-982a-cbdd9db94eb3</loc>
-    <lastmod>2026-12-12T12:58:48.246Z</lastmod>
+    <lastmod>2026-12-19T01:40:58.319Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/80ec203a-71d3-4121-a20d-0b57c034aa89</loc>
-    <lastmod>2026-12-16T08:04:31.063Z</lastmod>
+    <lastmod>2026-12-19T01:36:32.933Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/bd834c00-5690-4061-a532-7c30f5a2a23a</loc>
-    <lastmod>2026-12-15T15:35:51.222Z</lastmod>
+    <lastmod>2026-12-19T05:12:09.734Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/ed752fbc-e4a5-410a-90c4-8a2d645003c9</loc>
-    <lastmod>2026-12-07T16:17:42.822Z</lastmod>
+    <lastmod>2026-12-19T08:17:00.193Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/1fa4e969-c540-4710-9b78-cc233cb6195f</loc>
-    <lastmod>2026-12-09T19:44:26.534Z</lastmod>
+    <lastmod>2026-12-19T01:48:21.022Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/8cc3cbc1-1124-46d6-b7ef-9b62bd56863a</loc>
-    <lastmod>2026-12-12T21:57:54.243Z</lastmod>
+    <lastmod>2026-12-19T01:35:34.398Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/fd36a76c-b958-480d-ac4b-fcfd6fde4b9e</loc>
-    <lastmod>2026-12-15T12:39:12.566Z</lastmod>
+    <lastmod>2026-12-19T01:24:15.466Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/f8377055-bf6a-4576-ad98-5f0125ad4f82</loc>
-    <lastmod>2026-12-15T18:03:57.095Z</lastmod>
+    <lastmod>2026-12-19T01:25:44.130Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/57443c1c-f9fe-4a4e-9edb-d7907ecf9421</loc>
-    <lastmod>2026-11-26T11:48:16.590Z</lastmod>
+    <lastmod>2026-12-19T01:42:27.965Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/11179901-529b-4570-8491-32d8032e7016</loc>
-    <lastmod>2026-12-13T19:05:24.535Z</lastmod>
+    <lastmod>2026-12-19T01:49:20.328Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/b50e12c3-ce02-4a47-8b90-ffe6eb21e281</loc>
-    <lastmod>2026-11-20T11:23:11.141Z</lastmod>
+    <lastmod>2026-12-19T01:30:39.017Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/a7f852e7-8c02-4320-8aa8-ae3749282beb</loc>
-    <lastmod>2026-11-25T23:37:34.866Z</lastmod>
+    <lastmod>2026-12-19T09:28:26.244Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/87f5282a-52d6-4ee7-8478-ace927d9d8c3</loc>
-    <lastmod>2026-12-12T21:58:14.779Z</lastmod>
+    <lastmod>2026-12-19T01:36:03.632Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/f119c689-6dad-4d4d-9808-4a9ef5029094</loc>
-    <lastmod>2026-12-13T19:06:22.222Z</lastmod>
+    <lastmod>2026-12-19T01:26:13.994Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/41c80988-f2fd-4107-bae4-f24b0414ee65</loc>
-    <lastmod>2026-12-14T13:01:52.648Z</lastmod>
+    <lastmod>2026-12-19T11:18:14.417Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/f83b154d-2efd-46ff-8da0-903040ec2fe1</loc>
-    <lastmod>2026-12-16T02:47:56.829Z</lastmod>
+    <lastmod>2026-12-19T04:33:02.129Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/53287c1c-2ed3-4871-91a6-3ff64f230611</loc>
-    <lastmod>2026-12-15T15:59:10.667Z</lastmod>
+    <lastmod>2026-12-19T01:42:56.140Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/a6177b3a-b567-4443-987b-85e8fd5389a1</loc>
-    <lastmod>2026-12-15T15:57:34.898Z</lastmod>
+    <lastmod>2026-12-19T01:33:06.259Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/63c745ec-d136-4815-913c-451f664a4c9b</loc>
-    <lastmod>2026-12-13T19:06:54.372Z</lastmod>
+    <lastmod>2026-12-19T01:40:30.157Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/778cd71d-9437-43c4-9e00-0a1a4e095905</loc>
-    <lastmod>2026-12-16T08:33:34.585Z</lastmod>
+    <lastmod>2026-12-19T01:38:01.503Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/6c174283-d9e4-47c3-97b7-d6dd97787419</loc>
-    <lastmod>2026-12-15T16:49:26.437Z</lastmod>
+    <lastmod>2026-12-19T05:39:04.478Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/2a8124d0-eff7-42e5-965a-a75514e7511f</loc>
-    <lastmod>2026-12-12T21:59:36.436Z</lastmod>
+    <lastmod>2026-12-19T01:47:22.808Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/d43e0c90-022a-45c4-93e7-f5a0b7cf740b</loc>
-    <lastmod>2026-12-13T19:07:45.739Z</lastmod>
+    <lastmod>2026-12-19T10:29:17.071Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/6f02271f-4278-497e-a784-c46364110c80</loc>
-    <lastmod>2026-12-13T19:08:39.081Z</lastmod>
+    <lastmod>2026-12-19T01:39:00.470Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/063e9623-8fb3-4480-9a17-edf645f897e0</loc>
-    <lastmod>2026-12-10T05:31:39.535Z</lastmod>
+    <lastmod>2026-12-19T01:50:48.300Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/aec3ca34-0ff7-46d6-84de-e97d14c54edd</loc>
-    <lastmod>2026-12-04T00:08:23.363Z</lastmod>
+    <lastmod>2026-12-19T01:32:07.162Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/0ae49a52-473b-498f-a62a-bc65e8e29b02</loc>
-    <lastmod>2026-11-10T10:35:03.117Z</lastmod>
+    <lastmod>2026-12-19T01:49:49.801Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/4be3fc3e-5ca0-46a8-8098-3ffb751bb44e</loc>
-    <lastmod>2026-12-13T19:09:00.783Z</lastmod>
+    <lastmod>2026-12-19T07:05:24.829Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/930f871a-ec83-4eca-b9f6-385b5f69b9a5</loc>
-    <lastmod>2026-12-10T05:53:29.279Z</lastmod>
+    <lastmod>2026-12-19T08:49:11.268Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/4506caf4-5cb3-415d-acc2-7f1ae506bf20</loc>
-    <lastmod>2026-12-14T13:02:47.629Z</lastmod>
+    <lastmod>2026-12-19T01:45:25.631Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/3cbb228d-9162-4d89-ba03-f761442b6212</loc>
-    <lastmod>2026-12-15T18:06:08.686Z</lastmod>
+    <lastmod>2026-12-19T01:46:52.560Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/6b51852a-b82c-486e-b863-ba33f0e3f3fd</loc>
-    <lastmod>2026-12-10T05:32:17.229Z</lastmod>
+    <lastmod>2026-12-19T01:40:00.774Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/726a51b5-4738-470c-9ae6-57f76d258325</loc>
-    <lastmod>2026-12-14T13:03:59.377Z</lastmod>
+    <lastmod>2026-12-19T01:38:31.251Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/5e61d32c-1e93-46a2-b983-ad90bbe5e943</loc>
-    <lastmod>2026-12-08T21:41:11.645Z</lastmod>
+    <lastmod>2026-12-19T01:41:28.375Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/ffd69fe6-3d18-4b24-a8d4-fa5c294fbc2b</loc>
-    <lastmod>2026-12-13T21:40:03.505Z</lastmod>
+    <lastmod>2026-12-19T09:59:47.649Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/d046c49a-c534-4c57-a3de-c1acaa9dfa71</loc>
-    <lastmod>2026-11-19T08:32:12.391Z</lastmod>
+    <lastmod>2026-12-19T01:29:10.163Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/5d4c16d4-deb9-45de-bc7e-2d09946eb627</loc>
-    <lastmod>2026-12-01T23:49:47.135Z</lastmod>
+    <lastmod>2026-12-19T01:41:57.950Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/428ff46a-eda8-4396-96cf-8aa8f6e0d2a6</loc>
-    <lastmod>2026-11-16T16:17:52.847Z</lastmod>
+    <lastmod>2026-12-19T01:45:53.733Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/d79ce3d9-c442-4f55-8543-25b142c3df2f</loc>
-    <lastmod>2026-11-26T14:48:26.882Z</lastmod>
+    <lastmod>2026-12-19T01:27:41.997Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://robota-cz.cz/job/4e77d89f-8228-421c-9c1b-3e3d62391e96</loc>
-    <lastmod>2026-12-04T00:12:45.778Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://robota-cz.cz/job/0197915d-fe81-4dbc-848b-f3f23f7ce49a</loc>
-    <lastmod>2026-11-28T20:31:06.019Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://robota-cz.cz/job/17b6e31d-0724-47f0-93cb-c02d1cff9fa1</loc>
-    <lastmod>2026-12-12T22:00:35.495Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://robota-cz.cz/job/b3012a24-2d8b-4a73-bd69-8902618a8819</loc>
-    <lastmod>2026-11-26T11:51:03.663Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://robota-cz.cz/job/9121ad18-c4f6-4e27-b68b-6c93c2e5aaa0</loc>
-    <lastmod>2026-11-23T21:50:47.602Z</lastmod>
+    <lastmod>2026-12-19T01:43:55.376Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>

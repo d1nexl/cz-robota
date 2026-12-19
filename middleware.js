@@ -56,6 +56,39 @@ const SPA_PREFIXES = [
   '/gromada',
 ];
 
+// ---------- Стара адреса www ----------
+// Сайт раніше жив на www і залишив там service worker, який показує сторінки з кешу
+// й не доходить до редиректу. Скрипт service worker не може бути редиректом, тому
+// /sw.js на www віддаємо напряму (200): він чистить кеш, видаляє себе і
+// перезавантажує відкриті вкладки — далі спрацьовує звичайний редирект на SITE_URL.
+const WWW_HOST = `www.${new URL(SITE_URL).hostname}`;
+
+const WWW_CLEANUP_SW = `self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    await self.clients.claim();
+    const keys = await caches.keys();
+    await Promise.all(keys.map((key) => caches.delete(key)));
+    await self.registration.unregister();
+    const tabs = await self.clients.matchAll({ type: 'window' });
+    await Promise.all(tabs.map((tab) => tab.navigate(tab.url).catch(() => {})));
+  })());
+});
+`;
+
+const handleWww = (url) => {
+  if (url.pathname === '/sw.js') {
+    return new Response(WWW_CLEANUP_SW, {
+      headers: {
+        'content-type': 'application/javascript; charset=utf-8',
+        'cache-control': 'no-store',
+      },
+    });
+  }
+  // саме склеювання рядків: new URL('//host', …) повів би на чужий домен
+  return Response.redirect(`${SITE_URL}${url.pathname}${url.search}`, 308);
+};
+
 const next = () => new Response(null, { headers: { 'x-middleware-next': '1' } });
 
 const esc = (s) =>
@@ -298,6 +331,8 @@ export default async function middleware(request) {
 
   const url = new URL(request.url);
   const { pathname } = url;
+
+  if (url.hostname === WWW_HOST) return handleWww(url);
 
   // файли (sitemap.xml, robots.txt, іконки, sw.js …) — без змін
   if (/\.[a-z0-9]+$/i.test(pathname)) return next();
