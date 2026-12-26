@@ -1,7 +1,7 @@
 // src/seo/config.js
 // Єдине джерело SEO-даних. Використовується:
 //  - React-сторінками (JobsListingPage, CityPage, SEOLinks, JobDetail)
-//  - vite-plugin-sitemap.js (генерація sitemap під час збірки)
+//  - src/seo/sitemap.js (живий sitemap у middleware.js і копія під час збірки)
 //  - middleware.js (правильні <head>-теги та HTTP-статуси на Vercel)
 // Тут не можна використовувати React, import.meta чи window.
 

@@ -26,6 +26,7 @@ import {
   buildJobPosting,
   cleanCity,
 } from './src/seo/config.js';
+import { fetchSitemapJobs, buildSitemap } from './src/seo/sitemap.js';
 
 export const config = {
   matcher: ['/((?!api/|assets/|_vercel/).*)'],
@@ -326,6 +327,29 @@ async function getShell(origin, cookie) {
   return html;
 }
 
+// ---------- Живий sitemap.xml ----------
+const SITEMAP_TTL = 15 * 60 * 1000;
+let sitemapCache = { xml: null, at: 0 };
+
+async function sitemapResponse(request) {
+  if (!sitemapCache.xml || Date.now() - sitemapCache.at > SITEMAP_TTL) {
+    try {
+      sitemapCache = { xml: buildSitemap(await fetchSitemapJobs()).xml, at: Date.now() };
+    } catch (error) {
+      console.error('Sitemap error:', error);
+      // база недоступна: попередня версія або копія зі збірки (public/sitemap.xml)
+      if (!sitemapCache.xml) return next();
+    }
+  }
+  return new Response(request.method === 'HEAD' ? null : sitemapCache.xml, {
+    headers: {
+      'content-type': 'application/xml; charset=utf-8',
+      'cache-control': 'public, max-age=0, must-revalidate',
+      'x-sitemap': 'live',
+    },
+  });
+}
+
 export default async function middleware(request) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return next();
 
@@ -334,7 +358,9 @@ export default async function middleware(request) {
 
   if (url.hostname === WWW_HOST) return handleWww(url);
 
-  // файли (sitemap.xml, robots.txt, іконки, sw.js …) — без змін
+  if (pathname === '/sitemap.xml') return sitemapResponse(request);
+
+  // файли (robots.txt, іконки, sw.js …) — без змін
   if (/\.[a-z0-9]+$/i.test(pathname)) return next();
 
   // старі адреси → нові (301)
