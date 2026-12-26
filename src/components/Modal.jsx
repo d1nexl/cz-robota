@@ -2,12 +2,13 @@ import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
+import { lockScroll, restoreFocus } from '../utils/scrollLock';
 import { PHONE, useMediaQuery } from '../utils/useMediaQuery';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex="0"]';
 
-function Dialog({ onClose, title, text, icon: Icon, tone, width, footer, children }) {
+function Dialog({ onClose, title, text, icon: Icon, tone, width, above, bodyRef, footer, children }) {
   const titleId = useId();
   const ref = useRef(null);
   const closeRef = useRef(onClose);
@@ -19,12 +20,8 @@ function Dialog({ onClose, title, text, icon: Icon, tone, width, footer, childre
   useEffect(() => {
     const root = document.documentElement;
     const previousFocus = document.activeElement;
-    const previousOverflow = root.style.overflow;
-    const previousPadding = document.body.style.paddingRight;
-    const scrollbar = window.innerWidth - root.clientWidth;
-    root.style.overflow = 'hidden';
+    const unlock = lockScroll();
     root.dataset.modal = 'open';
-    if (scrollbar > 0) document.body.style.paddingRight = `${scrollbar}px`;
     ref.current?.focus({ preventScroll: true });
 
     const onKeyDown = (event) => {
@@ -53,10 +50,9 @@ function Dialog({ onClose, title, text, icon: Icon, tone, width, footer, childre
 
     return () => {
       document.removeEventListener('keydown', onKeyDown, true);
-      root.style.overflow = previousOverflow;
+      unlock();
       delete root.dataset.modal;
-      document.body.style.paddingRight = previousPadding;
-      previousFocus?.focus?.({ preventScroll: true });
+      restoreFocus(previousFocus);
     };
   }, []);
 
@@ -83,7 +79,7 @@ function Dialog({ onClose, title, text, icon: Icon, tone, width, footer, childre
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[32px] bg-white text-ink shadow-[0_40px_90px_-30px_rgba(2,44,36,0.7)] outline-none sm:max-h-[88dvh] sm:rounded-[32px] ${width}`}
+        className={`relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[32px] bg-white text-ink shadow-[0_40px_90px_-30px_rgba(2,44,36,0.7)] outline-none transition-[max-width] duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] sm:max-h-[88dvh] sm:rounded-[32px] ${width}`}
         initial={hidden}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ ...hidden, transition: { duration: 0.2, ease: 'easeIn' } }}
@@ -127,7 +123,11 @@ function Dialog({ onClose, title, text, icon: Icon, tone, width, footer, childre
             <X size={20} />
           </button>
         </header>
-        <div className="detail-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-1 sm:px-7">
+        {above && <div className="shrink-0 px-5 pb-4 sm:px-7">{above}</div>}
+        <div
+          ref={bodyRef}
+          className="detail-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-5 pb-6 pt-1 sm:px-7"
+        >
           {children}
         </div>
         {footer && (

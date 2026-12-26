@@ -432,7 +432,7 @@ function Header({
           </Link>
         </nav>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 lg:gap-2.5">
           <a
             href="https://t.me/robotaczcz_bot"
             target="_blank"

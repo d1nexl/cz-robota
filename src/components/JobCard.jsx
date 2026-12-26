@@ -1,10 +1,10 @@
 // src/components/JobCard.jsx
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import CardMeta from './CardMeta';
 import { useSavedJobs } from '../components/contexts/SavedJobsContext';
 import { useToast } from './ToastContainer';
 import { useAuth } from '../components/contexts/AuthContext';
-import { formatRelativeDate } from '../utils/dateUtils';
 import { salaryParts } from '../utils/salary';
 import { industryLook } from '../utils/industryLook';
 import { useDetailLink } from '../utils/useDetailLink';
@@ -15,7 +15,6 @@ import {
   Phone,
   Mail,
   MessageSquare,
-  Eye,
   ChevronRight,
   Send,
   Flame,
@@ -48,6 +47,10 @@ const getIndustryLabel = (industry) => {
     vodiy: 'Водій',
     driver: 'Водій',
     ridic: 'Водій',
+    office: 'Офіс',
+    it: 'IT',
+    med: 'Медицина',
+    education: 'Освіта',
   };
 
   if (!industry) return '';
@@ -347,15 +350,9 @@ function JobCard({ job }) {
         )}
       </div>
 
-      <div className="mt-auto flex items-center justify-between gap-2 text-[15px]">
-        <span className="flex min-w-0 items-center gap-3 text-sm text-[#48655C]">
-          <time>{formatRelativeDate(job.created_at || job.date)}</time>
-          <span className="flex items-center gap-1" title="Перегляди">
-            <Eye size={15} />
-            {job.views ?? 0}
-          </span>
-        </span>
-        <span className="flex shrink-0 items-center gap-4 font-semibold text-emerald-700">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 text-[15px]">
+        <CardMeta date={job.created_at || job.date} views={job.views ?? 0} />
+        <span className="ml-auto flex shrink-0 items-center gap-3 font-semibold text-emerald-700">
           <button
             type="button"
             data-card-action="true"
@@ -367,7 +364,7 @@ function JobCard({ job }) {
           </button>
           <Link
             to={jobPath}
-          state={linkState}
+            state={linkState}
             tabIndex={-1}
             aria-label={`Детальніше: ${job.title}`}
             className="arrow-btn grid h-11 w-11 place-items-center rounded-full bg-[#DDF7EC] text-emerald-800"

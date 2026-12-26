@@ -52,7 +52,6 @@ import JobsListingPage from './components/JobsListingPage';
 import AIAssistant from './components/AIAssistant';
 import GigList from './components/GigList';
 import GigDetail from './components/GigDetail';
-import GigPostModal from './components/GigPostModal';
 import { GigsProvider } from './components/contexts/GigsContext';
 import { AnimatePresence } from 'framer-motion';
 import DetailOverlay from './components/DetailOverlay';
@@ -229,7 +228,6 @@ function AppContent() {
 
   const { showToast } = useToast();
   const [listingType, setListingType] = useState('vacancy');
-  const [isGigPostModalOpen, setIsGigPostModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [resetTrigger, setResetTrigger] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -249,7 +247,8 @@ function AppContent() {
     remote: null,
   });
   const [isAdmin, setIsAdmin] = useState(false);
-  const [isPostModalOpen, setIsPostModalOpen] = useState(false);
+  // null: закрито, 'choose': вибір типу, 'gig': одразу форма фушки
+  const [postWindow, setPostWindow] = useState(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [profileData, setProfileData] = useState(null);
 
@@ -519,10 +518,9 @@ function AppContent() {
     navigate('/');
   };
 
-  const handlePostSuccess = () => {
+  const handlePublished = (type) => {
     setRefreshKey((prev) => prev + 1);
-    showToast('Оголошення успішно опубліковано!', 'success', 3000);
-    navigate('/');
+    setListingType({ job: 'vacancy', resume: 'resume', gig: 'gigs' }[type]);
   };
 
   const scrollToListing = () => {
@@ -599,7 +597,7 @@ function AppContent() {
         onLoginClick={() => setIsLoginOpen(true)}
         onRegisterClick={() => setIsRegisterOpen(true)}
         onLogout={handleLogout}
-        onAddPostClick={() => setIsPostModalOpen(true)}
+        onAddPostClick={() => setPostWindow('choose')}
         onSettingsClick={() => setIsSettingsOpen(true)}
         isAdmin={isAdmin}
         listingType={listingType}
@@ -645,14 +643,14 @@ function AppContent() {
       searchQuery={searchQuery}
       refreshKey={refreshKey}
       onLoginClick={() => setIsLoginOpen(true)}
-      onAddPostClick={() => setIsPostModalOpen(true)}
+      onAddPostClick={() => setPostWindow('choose')}
     />
   )}
   {listingType === 'gigs' && (
     <GigList
       filters={filters}
       searchQuery={searchQuery}
-      onAddPostClick={() => setIsGigPostModalOpen(true)}
+      onAddPostClick={() => setPostWindow('gig')}
       onLoginClick={() => setIsLoginOpen(true)}
     />
   )}
@@ -745,7 +743,7 @@ function AppContent() {
           element={
             <Profile
               onNavigate={handleNavigate}
-              onAddPostClick={() => setIsPostModalOpen(true)}
+              onAddPostClick={() => setPostWindow('choose')}
               onSettingsClick={() => setIsSettingsOpen(true)}
               profileData={profileData}
             />
@@ -789,9 +787,9 @@ function AppContent() {
       </AnimatePresence>
 
       <PostModal
-        isOpen={isPostModalOpen}
-        onClose={() => setIsPostModalOpen(false)}
-        onSuccess={handlePostSuccess}
+        open={postWindow}
+        onClose={() => setPostWindow(null)}
+        onPublished={handlePublished}
       />
       <LoginModal />
       <RegisterModal />
@@ -809,21 +807,12 @@ function AppContent() {
         onProfileUpdate={handleProfileUpdate}
       />
 
-      <GigPostModal
-  isOpen={isGigPostModalOpen}
-  onClose={() => setIsGigPostModalOpen(false)}
-  onSuccess={() => {
-    setRefreshKey(prev => prev + 1);
-    setListingType('gigs');
-  }}
-/>
-
       <MobileTabBar
         pathname={pageLocation.pathname}
         listingType={listingType}
         user={user}
         onNavigate={handleNavigate}
-        onAddPostClick={() => setIsPostModalOpen(true)}
+        onAddPostClick={() => setPostWindow('choose')}
         onLoginClick={() => setIsLoginOpen(true)}
       />
 

@@ -55,3 +55,19 @@ export function formatRelativeDateWithTime(dateString) {
   
   return `${date.toLocaleDateString('uk-UA')} о ${timeString}`
 }
+
+// Коротка дата для карток: «Сьогодні», «16 груд.», а для минулих років «16.12.25»
+export function shortDate(dateString) {
+  const date = new Date(dateString || NaN)
+  if (Number.isNaN(date.getTime())) return ''
+  const today = new Date()
+  const days = Math.round(
+    (new Date(today.getFullYear(), today.getMonth(), today.getDate()) -
+      new Date(date.getFullYear(), date.getMonth(), date.getDate())) / 86400000,
+  )
+  if (days === 0) return 'Сьогодні'
+  if (days === 1) return 'Вчора'
+  return date.getFullYear() === today.getFullYear()
+    ? date.toLocaleDateString('uk-UA', { day: 'numeric', month: 'short' })
+    : date.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: '2-digit' })
+}

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Eye } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import CardContacts from './CardContacts';
+import CardMeta from './CardMeta';
 import { useAuth } from './contexts/AuthContext';
 import { useToast } from './ToastContainer';
-import { formatRelativeDate } from '../utils/dateUtils';
 
 // Низ картки фушки й резюме: дата, перегляди, контакти, перехід
 function CardFooter({ date, views, contacts, to, linkState, title, whose }) {
@@ -23,17 +23,9 @@ function CardFooter({ date, views, contacts, to, linkState, title, whose }) {
 
   return (
     <>
-      <div className="mt-auto flex items-center justify-between gap-2 text-[15px]">
-        <span className="flex min-w-0 items-center gap-3 text-sm text-[#48655C]">
-          <time>{formatRelativeDate(date)}</time>
-          {views !== undefined && (
-            <span className="flex items-center gap-1" title="Перегляди">
-              <Eye size={15} />
-              {views}
-            </span>
-          )}
-        </span>
-        <span className="flex shrink-0 items-center gap-4 font-semibold text-emerald-700">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 text-[15px]">
+        <CardMeta date={date} views={views} />
+        <span className="ml-auto flex shrink-0 items-center gap-3 font-semibold text-emerald-700">
           <button
             type="button"
             data-card-action="true"

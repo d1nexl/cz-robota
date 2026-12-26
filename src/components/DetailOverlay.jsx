@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, X } from 'lucide-react';
+import { lockScroll, restoreFocus } from '../utils/scrollLock';
 
 const EASE = [0.22, 1, 0.36, 1];
 
@@ -21,17 +22,13 @@ function DetailOverlay({ location, onBack, onClose, children }) {
       : BACK_LABEL[location.state?.backgroundLocation?.pathname] || 'Назад';
 
   useEffect(() => {
-    const root = document.documentElement;
     const previousFocus = document.activeElement;
-    const scrollbar = window.innerWidth - root.clientWidth;
-    root.style.overflow = 'hidden';
-    if (scrollbar > 0) document.body.style.paddingRight = `${scrollbar}px`;
+    const unlock = lockScroll();
     panelRef.current?.focus({ preventScroll: true });
 
     return () => {
-      root.style.overflow = '';
-      document.body.style.paddingRight = '';
-      previousFocus?.focus?.({ preventScroll: true });
+      unlock();
+      restoreFocus(previousFocus);
     };
   }, []);
 
