@@ -1,12 +1,13 @@
 // src/components/JobCard.jsx
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useSavedJobs } from '../components/contexts/SavedJobsContext';
 import { useToast } from './ToastContainer';
 import { useAuth } from '../components/contexts/AuthContext';
 import { formatRelativeDate } from '../utils/dateUtils';
 import { salaryParts } from '../utils/salary';
 import { industryLook } from '../utils/industryLook';
+import { useDetailLink } from '../utils/useDetailLink';
 import {
   Heart,
   Home,
@@ -81,7 +82,8 @@ const pill =
   'inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-[7px] text-sm font-medium leading-none';
 
 function JobCard({ job }) {
-  const navigate = useNavigate();
+  const jobPath = `/job/${job.id}`;
+  const { state: linkState, open } = useDetailLink(jobPath);
   const { isSaved, toggleSaved } = useSavedJobs();
   const { showToast } = useToast();
   const { user } = useAuth();
@@ -105,7 +107,7 @@ function JobCard({ job }) {
     ) {
       return;
     }
-    navigate(`/job/${job.id}`);
+    open();
   };
 
   const handleToggleSaved = (e) => {
@@ -241,16 +243,16 @@ function JobCard({ job }) {
   return (
     <article
       onClick={handleCardClick}
-      className={`relative flex w-full min-w-0 cursor-pointer flex-col gap-3.5 rounded-[28px] p-5 text-ink transition duration-200 hover:-translate-y-1 sm:p-[22px] ${
+      className={`lift-card relative flex w-full min-w-0 cursor-pointer flex-col gap-3.5 rounded-[28px] p-5 text-ink sm:p-[22px] ${
         isVipJob
-          ? 'bg-[#FFF8E1] shadow-[0_14px_34px_-18px_rgba(146,94,0,0.5)] ring-2 ring-[#FFD75E]'
-          : 'bg-white shadow-[0_10px_30px_-18px_rgba(4,90,72,0.35)] hover:shadow-[0_22px_40px_-20px_rgba(4,90,72,0.45)]'
+          ? 'lift-card--vip bg-[#FFF8E1] ring-2 ring-[#FFD75E]'
+          : 'bg-white'
       }`}
     >
       <div className="flex items-center gap-3">
         <span
           title={getIndustryLabel(job.industry) || undefined}
-          className={`grid h-[50px] w-[50px] shrink-0 place-items-center rounded-2xl ${tone}`}
+          className={`card-tile grid h-[50px] w-[50px] shrink-0 place-items-center rounded-2xl ${tone}`}
         >
           <IndustryIcon size={26} strokeWidth={1.8} />
         </span>
@@ -266,7 +268,7 @@ function JobCard({ job }) {
           onClick={handleToggleSaved}
           aria-pressed={saved}
           aria-label={saved ? 'Видалити з обраного' : 'Додати в обране'}
-          className={`-mr-1.5 grid h-11 w-11 shrink-0 place-items-center rounded-full transition hover:bg-[#FCE4EC] hover:text-rose-600 ${
+          className={`heart-btn -mr-1.5 grid h-11 w-11 shrink-0 place-items-center rounded-full transition hover:bg-[#FCE4EC] hover:text-rose-600 ${
             saved ? 'text-rose-600' : 'text-[#48655C]'
           }`}
         >
@@ -298,8 +300,9 @@ function JobCard({ job }) {
 
       <h3 className="line-clamp-3 break-words text-[19px] font-semibold leading-[1.3]">
         <Link
-          to={`/job/${job.id}`}
-          className="text-inherit no-underline hover:text-emerald-700"
+          to={jobPath}
+          state={linkState}
+          className="card-title text-inherit no-underline"
         >
           {job.title}
         </Link>
@@ -307,7 +310,7 @@ function JobCard({ job }) {
 
       {amount && (
         <p className="flex flex-wrap items-baseline gap-x-2">
-          <span className="text-[25px] font-bold leading-tight tracking-[-0.03em] text-emerald-700">
+          <span className="text-[25px] font-bold leading-tight tracking-[-0.015em] text-emerald-700 [word-spacing:0.08em]">
             {amount}
           </span>
           <span className="text-[15px] text-[#48655C]">{period}</span>
@@ -358,15 +361,16 @@ function JobCard({ job }) {
             data-card-action="true"
             onClick={handleShowContacts}
             aria-expanded={showContacts}
-            className="min-h-11 font-semibold hover:text-emerald-900"
+            className="link-line min-h-11 font-semibold hover:text-emerald-900"
           >
             {showContacts ? 'Сховати' : 'Контакти'}
           </button>
           <Link
-            to={`/job/${job.id}`}
+            to={jobPath}
+          state={linkState}
             tabIndex={-1}
             aria-label={`Детальніше: ${job.title}`}
-            className="grid h-11 w-11 place-items-center rounded-full bg-[#DDF7EC] text-emerald-800 transition hover:bg-emerald-700 hover:text-white"
+            className="arrow-btn grid h-11 w-11 place-items-center rounded-full bg-[#DDF7EC] text-emerald-800"
           >
             <ChevronRight size={20} strokeWidth={2.2} />
           </Link>

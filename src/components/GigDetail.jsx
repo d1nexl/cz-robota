@@ -1,9 +1,8 @@
 // src/components/Gigs/GigDetail.jsx
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import {
   ArrowLeft,
-  Heart,
   MapPin,
   Calendar,
   Clock,
@@ -17,11 +16,8 @@ import {
   Truck,
   Flag,
   Share2,
-  AlertCircle,
   Lock,
   ChevronDown,
-  X,
-  Check,
   Briefcase,
   Users,
   Info,
@@ -31,13 +27,11 @@ import {
   ChevronUp,
   Flame,
   Crown,
-  Banknote,
   Calculator,
 } from 'lucide-react';
 import { useToast } from './ToastContainer';
 import { useAuth } from './contexts/AuthContext';
 import { useGigs } from './contexts/GigsContext';
-import { formatRelativeDate } from '../utils/dateUtils';
 import { supabase } from '../lib/supabase';
 import { getVisitorId } from '../utils/visitorId';
 import { extractIdFromSlug } from '../components/utils/slugify';
@@ -45,13 +39,15 @@ import ReportModal from './ReportModal';
 import ShareModal from './ShareModal';
 import SEO from './SEO';
 import NotFound from './NotFound';
+import DetailSkeleton from './DetailSkeleton';
+import { useGoBack } from '../utils/useDetailLink';
+import { gigPay } from '../utils/salary';
 
 function DetailCard({ children, className = '' }) {
   return (
     <section
-      className={`relative overflow-hidden rounded-[28px] border border-slate-200/80 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.09),transparent_30%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(255,255,255,0.94))] p-4 shadow-[0_18px_46px_rgba(15,23,42,0.07)] backdrop-blur-xl max-[380px]:rounded-[22px] max-[380px]:p-3.5 sm:p-6 ${className}`}
+      className={`relative overflow-hidden rounded-[28px] bg-white p-4 shadow-[0_10px_30px_-18px_rgba(4,90,72,0.35)] sm:p-7 ${className}`}
     >
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-300/70 to-transparent" />
       {children}
     </section>
   );
@@ -67,7 +63,7 @@ function IconPill({ icon: Icon, children, tone = 'slate', className = '' }) {
 
   return (
     <span
-      className={`inline-flex min-w-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold shadow-sm max-[380px]:px-2.5 max-[380px]:text-[11px] ${tones[tone]} ${className}`}
+      className={`inline-flex min-w-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium max-[380px]:px-2.5 max-[380px]:text-[11px] ${tones[tone]} ${className}`}
     >
       {Icon && <Icon size={14} className="shrink-0" />}
       <span className="min-w-0 break-normal leading-snug">{children}</span>
@@ -96,8 +92,8 @@ function ActionIconButton({ children, onClick, title, tone = 'slate' }) {
 
 function SectionTitle({ icon: Icon, children }) {
   return (
-    <div className="mb-4 flex items-center gap-2 text-[12px] font-black uppercase tracking-[0.12em] text-slate-500">
-      <span className="flex h-8 w-8 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100">
+    <div className="mb-4 flex items-center gap-2.5 text-xl font-semibold text-ink">
+      <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#DDF7EC] text-emerald-700">
         <Icon size={16} />
       </span>
       <span>{children}</span>
@@ -109,13 +105,13 @@ function InfoRow({ icon: Icon, label, value }) {
   if (!value) return null;
 
   return (
-    <div className="flex min-w-0 items-start gap-3 rounded-2xl border border-slate-200 bg-white/75 p-3 shadow-sm">
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100">
+    <div className="flex min-w-0 items-start gap-3 rounded-2xl bg-white p-3">
+      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#DDF7EC] text-emerald-700">
         <Icon size={16} />
       </span>
       <div className="min-w-0 leading-snug">
-        <div className="text-xs font-bold text-slate-400">{label}</div>
-        <div className="mt-0.5 break-words text-sm font-black text-slate-800">
+        <div className="text-sm text-[#48655C]">{label}</div>
+        <div className="mt-0.5 break-words text-base font-semibold text-ink">
           {value}
         </div>
       </div>
@@ -143,16 +139,19 @@ function ContactButton({ contact, onClick, getContactIcon, getContactLabel }) {
   );
 }
 
-function GigDetail({ onLoginClick }) {
+function GigDetail({ onLoginClick, inPanel = false }) {
   const { id, slug } = useParams();
-  const navigate = useNavigate();
+  const goBack = useGoBack();
   const actualId = extractIdFromSlug(id) || id;
-  const { getGigById } = useGigs();
+  const { gigs, getGigById } = useGigs();
   const { showToast } = useToast();
   const { user } = useAuth();
-  const [gig, setGig] = useState(null);
+  // Зі списку фушка вже завантажена, тому показуємо її одразу
+  const [gig, setGig] = useState(
+    () => gigs?.find((item) => item.id === actualId) || null,
+  );
   const [employer, setEmployer] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!gig);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [showContacts, setShowContacts] = useState(false);
@@ -350,15 +349,6 @@ function GigDetail({ onLoginClick }) {
     return map[transport] || transport;
   };
 
-  const getSalaryTypeLabel = (type) => {
-    const map = {
-      fixed: 'Фіксована',
-      hour: 'Погодинна',
-      day: 'Поденна',
-    };
-    return map[type] || type;
-  };
-
   const getContactLabel = (type) => {
     const labels = {
       phone: 'телефон',
@@ -419,26 +409,18 @@ function GigDetail({ onLoginClick }) {
     });
   };
 
-  const formatSalary = (salary) => {
-    if (!salary) return 'Не вказано';
-    const clean = String(salary).replace(/kč|kc/i, '').trim();
-    return `${clean} Kč`;
-  };
-
   const generateMetaDescription = () => {
     if (!gig) return '';
     return `Фушка (підробіток): ${gig.title} в ${gig.city}. Оплата: ${gig.salary}. Період: ${formatDateRange()}. ${gig.description?.substring(0, 150)}`;
   };
 
   const isTopGig = gig?.is_top === true;
-  console.log('🔍 GigDetail - isTopGig:', isTopGig, 'gig.is_top:', gig?.is_top, 'gig.id:', gig?.id);
-const isVipGig = gig?.is_vip === true;
+  const isVipGig = gig?.is_vip === true;
 
   if (loading) {
     return (
-      <div className="flex min-h-[70dvh] flex-col items-center justify-center gap-4 bg-slate-50 px-4 text-center">
-        <div className="h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-emerald-600" />
-        <p className="text-sm font-bold text-slate-500">Завантаження фушки...</p>
+      <div className={inPanel ? '' : 'min-h-screen pt-10'}>
+        <DetailSkeleton />
       </div>
     );
   }
@@ -452,8 +434,9 @@ const isVipGig = gig?.is_vip === true;
     );
   }
 
-  const isExpired = new Date(gig.end_date) < new Date();
-const isHotGig = (gig?.views || 0) >= 350;
+  const isHotGig = (gig.views || 0) >= 350;
+  const pay = gigPay(gig);
+  const Shell = inPanel ? 'div' : 'main';
 
   return (
     <>
@@ -463,16 +446,24 @@ const isHotGig = (gig?.views || 0) >= 350;
         path={`/gig/${gig.id}`}
       />
 
-      <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.10),transparent_28%),linear-gradient(180deg,#f8fafc_0%,#f3f8f6_100%)] px-2 pb-8 pt-24 max-[380px]:px-1.5 sm:px-4 sm:pt-28">
-        <div className="mx-auto w-full max-w-7xl">
-          <button
-            type="button"
-            onClick={() => navigate('/')}
-            className="mb-4 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-4 py-2 text-sm font-bold text-slate-500 shadow-sm backdrop-blur-xl transition hover:-translate-x-1 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
-          >
-            <ArrowLeft size={17} />
-            Назад до списку
-          </button>
+      <Shell
+        className={
+          inPanel
+            ? 'px-3 pb-10 pt-4 sm:px-6'
+            : 'under-header min-h-screen bg-[linear-gradient(180deg,#BDF3E0_0,#F2FAF7_420px)] px-3 pb-8 pt-24 sm:px-6 sm:pt-28'
+        }
+      >
+        <div className="mx-auto w-full max-w-[1200px]">
+          {!inPanel && (
+            <button
+              type="button"
+              onClick={goBack}
+              className="back-btn mb-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 text-[15px] font-semibold text-ink shadow-[0_6px_18px_-10px_rgba(4,90,72,0.5)] transition hover:text-emerald-700"
+            >
+              <ArrowLeft size={18} />
+              Назад
+            </button>
+          )}
 
           <div className="grid min-w-0 gap-4 lg:grid-cols-[1fr_360px] xl:gap-6">
             <div className="min-w-0">
@@ -480,7 +471,6 @@ const isHotGig = (gig?.views || 0) >= 350;
                 <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 flex-1">
                   <div className="mb-3 flex flex-wrap items-center gap-2">
-  {console.log('🎯 Render check - isTopGig:', isTopGig, 'isVipGig:', isVipGig, 'isExpired:', isExpired)}
   
   {isVipGig ? (
     <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/50 bg-white/70 px-4 py-2 backdrop-blur-xl shadow-[0_10px_30px_rgba(245,158,11,0.18)]">
@@ -511,7 +501,7 @@ const isHotGig = (gig?.views || 0) >= 350;
   )}
 </div>
 
-                    <h1 className="break-words text-[25px] font-black leading-tight tracking-[-0.045em] text-slate-950 max-[380px]:text-[22px] sm:text-4xl">
+                    <h1 className="break-words text-[25px] font-bold leading-tight tracking-[-0.03em] text-ink max-[380px]:text-[22px] sm:text-4xl">
                       {gig.title} в {gig.city}
                     </h1>
 
@@ -543,17 +533,12 @@ const isHotGig = (gig?.views || 0) >= 350;
                 </div>
 
                 <div className="mt-5 flex flex-col gap-4">
-                  <div className="inline-flex max-w-full flex-col items-start gap-1 rounded-[24px] border border-emerald-200 bg-emerald-50/80 p-4 shadow-[0_18px_40px_rgba(16,185,129,0.14)] sm:self-start">
-                    <div className="flex min-w-0 items-center gap-2 text-emerald-700">
-                      <Banknote size={21} className="shrink-0" />
-                      <span className="break-words text-xl font-black tracking-[-0.035em] max-[380px]:text-lg sm:text-2xl">
-                        {formatSalary(gig.salary)}
-                      </span>
-                    </div>
-                    <span className="text-xs font-bold tracking-wide text-emerald-700/70">
-                      Оплата: {getSalaryTypeLabel(gig.salary_type)}
+                  <p className="flex flex-wrap items-baseline gap-x-2.5">
+                    <span className="text-[32px] font-bold leading-tight tracking-[-0.015em] text-emerald-700 [word-spacing:0.08em] sm:text-[40px]">
+                      {pay.amount || 'Не вказано'}
                     </span>
-                  </div>
+                    <span className="text-lg text-[#48655C]">{pay.period}</span>
+                  </p>
 
                   {(gig.salary_type === 'hour' || calcRate > 0) && (
                     <div className="rounded-[24px] border border-emerald-200/80 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.12),transparent_34%),linear-gradient(180deg,#ffffff,#f8fafc)] p-4 shadow-[0_14px_34px_rgba(15,23,42,0.06)]">
@@ -608,7 +593,7 @@ const isHotGig = (gig?.views || 0) >= 350;
                   )}
                 </div>
 
-                <div className="mt-5 rounded-[24px] border border-slate-200 bg-slate-50/70 p-4">
+                <div className="mt-5 rounded-[24px] bg-[#F2FAF7] p-4 sm:p-5">
                   <SectionTitle icon={FileText}>Деталі фушки</SectionTitle>
 
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -630,13 +615,13 @@ const isHotGig = (gig?.views || 0) >= 350;
                   </div>
                 )}
 
-                <div className="mt-5 rounded-[24px] border border-slate-200 bg-slate-50/70 p-4">
+                <div className="mt-5 rounded-[24px] bg-[#F2FAF7] p-4 sm:p-5">
                   <SectionTitle icon={Info}>Опис</SectionTitle>
-                  <div className="prose prose-slate max-w-none prose-p:my-3 prose-p:text-sm prose-p:leading-7 prose-p:text-slate-600 prose-strong:text-slate-950">
+                  <div className="prose prose-slate max-w-none prose-p:my-3 prose-p:text-base prose-p:leading-7 prose-p:text-[#23463B] prose-strong:text-slate-950">
                     {gig.description ? (
                       gig.description.split('\n').map((line, i) => {
                         if (line.startsWith('•') || line.startsWith('-')) {
-                          return <li key={i} className="ml-5 text-sm leading-7 text-slate-600">{line.replace(/^[•-]\s*/, '').trim()}</li>;
+                          return <li key={i} className="ml-5 text-base leading-7 text-[#23463B]">{line.replace(/^[•-]\s*/, '').trim()}</li>;
                         }
                         if (line.trim() === '') return <br key={i} />;
                         return <p key={i}>{line}</p>;
@@ -649,7 +634,9 @@ const isHotGig = (gig?.views || 0) >= 350;
               </DetailCard>
             </div>
 
-            <aside className="grid gap-4 lg:sticky lg:top-24 lg:self-start">
+            <aside
+              className={`grid gap-4 lg:sticky lg:self-start ${inPanel ? 'lg:top-20' : 'lg:top-24'}`}
+            >
               <DetailCard>
                 <SectionTitle icon={Phone}>Контакти</SectionTitle>
 
@@ -662,7 +649,7 @@ const isHotGig = (gig?.views || 0) >= 350;
                     <p className="mx-auto mt-2 max-w-sm text-xs leading-5 text-amber-700">Увійдіть в акаунт, щоб побачити телефон та інші контакти автора</p>
                     <button
                       type="button"
-                      className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 text-sm font-black text-white shadow-[0_14px_30px_rgba(16,185,129,0.28)] transition hover:-translate-y-0.5"
+                      className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-2xl brand-gradient px-4 text-base font-semibold text-white transition hover:-translate-y-0.5"
                       onClick={() => { if (onLoginClick) onLoginClick(); else showToast('🔐 Будь ласка, увійдіть в акаунт', 'info', 3000); }}
                     >
                       Увійти в акаунт
@@ -719,7 +706,7 @@ const isHotGig = (gig?.views || 0) >= 350;
 
         <ReportModal isOpen={isReportModalOpen} onClose={() => setIsReportModalOpen(false)} targetType="gig" targetId={gig.id} targetTitle={gig.title} />
         <ShareModal isOpen={isShareModalOpen} onClose={() => setIsShareModalOpen(false)} title={gig?.title} description="Поділись фушкою або скопіюй посилання" modalTitle="Поділитися фушкою" url={gig?.id ? `https://robota-cz.cz/gig/${gig.id}` : window.location.href} />
-      </main>
+      </Shell>
     </>
   );
 }

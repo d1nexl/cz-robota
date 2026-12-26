@@ -54,6 +54,9 @@ import GigList from './components/GigList';
 import GigDetail from './components/GigDetail';
 import GigPostModal from './components/GigPostModal';
 import { GigsProvider } from './components/contexts/GigsContext';
+import { AnimatePresence } from 'framer-motion';
+import DetailOverlay from './components/DetailOverlay';
+import useCardGlow from './utils/useCardGlow';
 
 // Базові SEO-теги для кожного маршруту.
 // Сторінки з власним <SEO> (головна, вакансії, міста, категорії) перевизначають їх.
@@ -208,6 +211,10 @@ function AuthCallback() {
 function AppContent() {
   const navigate = useNavigate();
   const location = useLocation();
+  // Оголошення, відкрите зі списку, показуємо панеллю поверх сторінки зі списком
+  const background = location.state?.backgroundLocation;
+  const pageLocation = background || location;
+  useCardGlow();
   const {
     user,
     setIsLoginOpen,
@@ -423,7 +430,7 @@ function AppContent() {
   // Скрол вверх
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
-  }, [location.pathname]);
+  }, [pageLocation.pathname]);
 
   function handleSearch(query) {
     setSearchQuery(query);
@@ -572,7 +579,14 @@ function AppContent() {
     }
   };
 
-  const isHomePage = location.pathname === '/';
+  const isHomePage = pageLocation.pathname === '/';
+  const openLogin = useCallback(() => setIsLoginOpen(true), [setIsLoginOpen]);
+  const goBack = useCallback(() => navigate(-1), [navigate]);
+  const overlayDepth = location.state?.depth || 1;
+  const closeOverlay = useCallback(
+    () => navigate(-overlayDepth),
+    [navigate, overlayDepth],
+  );
 
   return (
     <div className="app">
@@ -580,7 +594,7 @@ function AppContent() {
 
       <Header
         onNavigate={handleNavigate}
-        currentPage={isHomePage ? 'home' : location.pathname.slice(1)}
+        currentPage={isHomePage ? 'home' : pageLocation.pathname.slice(1)}
         user={user}
         onLoginClick={() => setIsLoginOpen(true)}
         onRegisterClick={() => setIsRegisterOpen(true)}
@@ -597,7 +611,7 @@ function AppContent() {
 
       <RouteSEO />
 
-      <Routes>
+      <Routes location={pageLocation}>
         <Route
           path="/"
           element={
@@ -748,6 +762,32 @@ function AppContent() {
         <Route path="*" element={<NotFound />} />
       </Routes>
 
+      <AnimatePresence>
+        {background && (
+          <DetailOverlay
+            key="detail"
+            location={location}
+            onBack={goBack}
+            onClose={closeOverlay}
+          >
+            <Routes location={location} key={location.pathname}>
+              <Route
+                path="/job/:id/:slug?"
+                element={<JobDetail inPanel onLoginClick={openLogin} />}
+              />
+              <Route
+                path="/gig/:id/:slug?"
+                element={<GigDetail inPanel onLoginClick={openLogin} />}
+              />
+              <Route
+                path="/resume/:id"
+                element={<ResumeDetail inPanel onLoginClick={openLogin} />}
+              />
+            </Routes>
+          </DetailOverlay>
+        )}
+      </AnimatePresence>
+
       <PostModal
         isOpen={isPostModalOpen}
         onClose={() => setIsPostModalOpen(false)}
@@ -779,7 +819,7 @@ function AppContent() {
 />
 
       <MobileTabBar
-        pathname={location.pathname}
+        pathname={pageLocation.pathname}
         listingType={listingType}
         user={user}
         onNavigate={handleNavigate}

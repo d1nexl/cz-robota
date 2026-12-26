@@ -98,7 +98,7 @@ function CityPage() {
 
           <div className="px-1">
             <div className="mb-6">
-              <h1 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[40px]">
+              <h1 className="font-display text-[26px] font-bold leading-tight tracking-[-0.03em] text-ink sm:text-[40px]">
                 {meta.h1}
               </h1>
               <p className="mt-3 max-w-3xl text-[17px] leading-normal text-[#1E4A3E]">

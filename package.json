@@ -9,8 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource-variable/onest": "^6.0.0",
-    "@fontsource-variable/unbounded": "^6.0.0",
+    "@fontsource-variable/wix-madefor-display": "^6.0.0",
     "@supabase/supabase-js": "^2.101.1",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",

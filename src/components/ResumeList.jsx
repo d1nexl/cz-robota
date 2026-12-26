@@ -1,54 +1,14 @@
-import { useState, useMemo, useEffect, useRef } from "react";
-import {
-  LayoutList,
-  LayoutGrid,
-  TrendingUp,
-  DollarSign,
-  Search,
-  Plus,
-  ChevronDown,
-} from "lucide-react";
+import { useState, useMemo } from "react";
+import { Users } from "lucide-react";
 import ResumeCard from "./ResumeCard";
 import { useResumes } from "../components/contexts/ResumesContext";
-import "./ResumeList.css";
+import ListHeader from "./ListHeader";
+import ScrollToTop from "./ScrollToTop";
 
 function ResumeList({ filters, searchQuery = "", onAddPostClick }) {
-  const { resumes } = useResumes();
+  const { resumes, isLoading } = useResumes();
 
   const [sort, setSort] = useState("newest");
-  const [isSortOpen, setIsSortOpen] = useState(false);
-  const sortRef = useRef(null);
-
-  const [viewMode, setViewMode] = useState(() => {
-    const saved = localStorage.getItem("resumesViewMode");
-    return saved === "grid" ? "grid" : "list";
-  });
-
-  useEffect(() => {
-    localStorage.setItem("resumesViewMode", viewMode);
-  }, [viewMode]);
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (sortRef.current && !sortRef.current.contains(event.target)) {
-        setIsSortOpen(false);
-      }
-    };
-
-    const handleEscape = (event) => {
-      if (event.key === "Escape") {
-        setIsSortOpen(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleEscape);
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleEscape);
-    };
-  }, []);
 
   const isSearchMatch = (resume, searchQueryValue) => {
     if (!searchQueryValue || searchQueryValue.trim() === "") return true;
@@ -151,14 +111,8 @@ function ResumeList({ filters, searchQuery = "", onAddPostClick }) {
     const sorted = [...filteredResumes];
 
     if (sort === "newest") {
-      const order = {
-        Сьогодні: 1,
-        "1 день тому": 2,
-        "2 дні тому": 3,
-        "3 дні тому": 4,
-        "4 дні тому": 5,
-      };
-      sorted.sort((a, b) => (order[a?.date] || 99) - (order[b?.date] || 99));
+      const time = (item) => new Date(item?.created_at || 0).getTime() || 0;
+      sorted.sort((a, b) => time(b) - time(a));
     } else if (sort === "salary") {
       sorted.sort((a, b) => {
         const getNumber = (str) => parseInt(str?.replace(/[^0-9]/g, "")) || 0;
@@ -171,122 +125,41 @@ function ResumeList({ filters, searchQuery = "", onAddPostClick }) {
 
   const displayedResumes = getSortedResumes();
 
-  const sortOptions = [
-    {
-      value: "newest",
-      label: "Новіші спочатку",
-      icon: <TrendingUp size={14} />,
-    },
-    {
-      value: "salary",
-      label: "За зарплатою",
-      icon: <DollarSign size={14} />,
-    },
-  ];
-
-  const currentSort =
-    sortOptions.find((option) => option.value === sort) || sortOptions[0];
-
-  const handleSortSelect = (value) => {
-    setSort(value);
-    setIsSortOpen(false);
-  };
+  const total = displayedResumes.length;
 
   return (
-    <div className="resume-list">
-      <div className="resume-list-header">
-        <div className="resume-list-count">
-          <LayoutList size={14} />
-          Знайдено <strong>{displayedResumes.length}</strong> резюме
-        </div>
+    <div id="resumes-section" className="w-full min-w-0 pb-14">
+      <ListHeader
+        title={isLoading && total === 0 ? "Завантажуємо резюме" : `${total} резюме`}
+        sort={sort}
+        onSortChange={setSort}
+        salaryLabel="з вищою зарплатою"
+        addLabel="Додати резюме"
+        onAdd={onAddPostClick}
+      />
 
-        <div className="resume-list-controls">
-          <div className="resume-view-toggle" aria-label="Вигляд списку резюме">
-            <button
-              type="button"
-              className={`resume-view-toggle-btn ${viewMode === "list" ? "active" : ""}`}
-              onClick={() => setViewMode("list")}
-              title="Список"
-            >
-              <LayoutList size={16} />
-            </button>
-
-            <button
-              type="button"
-              className={`resume-view-toggle-btn ${viewMode === "grid" ? "active" : ""}`}
-              onClick={() => setViewMode("grid")}
-              title="Плитка"
-            >
-              <LayoutGrid size={16} />
-            </button>
-          </div>
-
-          <div
-            className={`resume-sort-wrapper ${isSortOpen ? "open" : ""}`}
-            ref={sortRef}
-          >
-            <button
-              type="button"
-              className="resume-sort-trigger"
-              onClick={() => setIsSortOpen((prev) => !prev)}
-              aria-expanded={isSortOpen}
-              aria-haspopup="menu"
-            >
-              <div className="resume-sort-icon">{currentSort.icon}</div>
-              <span className="resume-sort-text">{currentSort.label}</span>
-              <ChevronDown size={14} className="resume-sort-arrow" />
-            </button>
-
-            {isSortOpen && (
-              <div className="resume-sort-dropdown" role="menu">
-                {sortOptions.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    className={`resume-sort-option ${sort === option.value ? "active" : ""}`}
-                    onClick={() => handleSortSelect(option.value)}
-                    role="menuitem"
-                  >
-                    <span className="resume-sort-option-icon">
-                      {option.icon}
-                    </span>
-                    <span className="resume-sort-option-label">
-                      {option.label}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="list-add-cta">
-        <button className="list-add-btn" onClick={onAddPostClick}>
-          <span className="list-add-btn-icon">
-            <Plus size={16} />
+      {total === 0 && !isLoading ? (
+        <div className="flex flex-col items-start gap-6 rounded-[28px] bg-white p-7 sm:flex-row sm:items-center sm:p-9">
+          <span className="grid h-20 w-20 shrink-0 place-items-center rounded-3xl bg-[#DCEEFB] text-[#0B4A6F]">
+            <Users size={38} strokeWidth={1.7} />
           </span>
-          <span className="list-add-btn-text">Додати оголошення</span>
-        </button>
-      </div>
-
-      {displayedResumes.length === 0 ? (
-        <div className="resume-empty-state">
-          <div className="resume-empty-state-icon">
-            <Search size={48} strokeWidth={1.2} />
+          <div className="min-w-0">
+            <p className="text-xl font-semibold text-ink">
+              За цими умовами резюме немає
+            </p>
+            <p className="mt-1.5 text-[17px] leading-normal text-[#48655C]">
+              Змініть місто або приберіть одну з умов.
+            </p>
           </div>
-          <h3>Нічого не знайдено</h3>
-          <p>Спробуйте змінити параметри фільтрації або пошуку</p>
         </div>
       ) : (
-        <div
-          className={`resumes-list ${viewMode === "grid" ? "grid-view" : "list-view"}`}
-        >
+        <div className="grid grid-cols-1 gap-[18px] md:grid-cols-2 xl:grid-cols-3">
           {displayedResumes.map((resume) => (
             <ResumeCard key={resume.id} resume={resume} />
           ))}
         </div>
       )}
+      <ScrollToTop />
     </div>
   );
 }

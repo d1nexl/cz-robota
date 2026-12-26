@@ -1,8 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
-import '@fontsource-variable/onest';
-import '@fontsource-variable/unbounded';
+import '@fontsource-variable/wix-madefor-display';
 import './index.css';
 import 'flag-icons/css/flag-icons.css';
 
@@ -19,6 +18,12 @@ registerSW({
     console.log('Robota-CZ готовий працювати офлайн');
   },
 });
+
+// Після оновлення сторінки списку під панеллю вже немає,
+// тож оголошення відкриваємо звичайною сторінкою
+if (window.history.state?.usr?.backgroundLocation) {
+  window.history.replaceState({ ...window.history.state, usr: null }, '');
+}
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   // <React.StrictMode>

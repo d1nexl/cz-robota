@@ -6,7 +6,7 @@ function TelegramBanner() {
   return (
     <section className="deep-panel mx-auto my-14 flex w-full max-w-[1184px] flex-wrap items-center gap-x-14 gap-y-8 rounded-[36px] px-6 py-10 text-white sm:p-12">
       <div className="min-w-0 flex-[1_1_340px]">
-        <h2 className="font-display text-2xl font-semibold leading-tight tracking-[-0.03em] sm:text-[34px]">
+        <h2 className="font-display text-2xl font-bold leading-tight tracking-[-0.03em] sm:text-[34px]">
           Нові вакансії самі прийдуть у Telegram
         </h2>
         <p className="mb-7 mt-4 max-w-[440px] text-lg leading-normal text-[#D5F5EA]">

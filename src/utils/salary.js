@@ -32,8 +32,20 @@ export function parseSalary(salary) {
 export function salaryParts(salary) {
   const { raw, from, to, unit } = parseSalary(salary);
   if (from === null) return { amount: raw, period: '' };
+  // 30 000 Kč «за годину» це помилка в оголошенні: суму показуємо, період ні
+  const period = unit === 'month' ? 'за місяць' : from < 5000 ? 'за годину' : '';
   return {
     amount: `${group(from)}${to ? `–${group(to)}` : ''} Kč`,
-    period: unit === 'hour' ? 'за годину' : 'за місяць',
+    period,
   };
+}
+
+const GIG_PERIOD = { fixed: 'за всю роботу', hour: 'за годину', day: 'за день' };
+
+// Оплата фушки: період беремо з типу оплати, а не вгадуємо за сумою
+export function gigPay({ salary, salary_type: type }) {
+  const raw = String(salary ?? '').replace(/kč|kc/i, '').trim();
+  if (!raw) return { amount: '', period: '' };
+  const pretty = raw.replace(/\d{4,}/g, group).replace(/\s*[-–—]\s*/, '–');
+  return { amount: `${pretty} Kč`, period: GIG_PERIOD[type] || '' };
 }

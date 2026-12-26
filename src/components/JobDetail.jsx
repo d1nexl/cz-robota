@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import {
   ArrowLeft,
   Heart,
@@ -43,6 +43,8 @@ import { supabase } from '../lib/supabase';
 import { getVisitorId } from '../utils/visitorId';
 import { extractIdFromSlug } from '../components/utils/slugify';
 import SimilarJobs from './SimilarJobs';
+import DetailSkeleton from './DetailSkeleton';
+import { useGoBack } from '../utils/useDetailLink';
 import SalaryCalculator from './SalaryCalculator';
 import { parseSalary, salaryParts } from '../utils/salary';
 import { getJobTags } from '../components/utils/getJobTags';
@@ -211,17 +213,20 @@ function MethodButton({ active, onClick, children, method }) {
   );
 }
 
-function JobDetail({ onLoginClick }) {
+function JobDetail({ onLoginClick, inPanel = false }) {
   const { id, slug } = useParams();
-  const navigate = useNavigate();
+  const goBack = useGoBack();
   const actualId = extractIdFromSlug(id) || id;
   const { isSaved, toggleSaved } = useSavedJobs();
-  const { getJobById } = useJobs();
+  const { jobs, getJobById } = useJobs();
   const { showToast } = useToast();
   const { user } = useAuth();
-  const [job, setJob] = useState(null);
+  // Зі списку вакансія вже завантажена, тому показуємо її одразу
+  const [job, setJob] = useState(
+    () => jobs?.find((item) => item.id === actualId) || null,
+  );
   const [employer, setEmployer] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!job);
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [applyForm, setApplyForm] = useState({
     name: '',
@@ -636,11 +641,8 @@ function JobDetail({ onLoginClick }) {
 
   if (loading) {
     return (
-      <div className="flex min-h-[70dvh] flex-col items-center justify-center gap-4 bg-slate-50 px-4 text-center">
-        <div className="h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-emerald-600" />
-        <p className="text-sm font-bold text-slate-500">
-          Завантаження вакансії...
-        </p>
+      <div className={inPanel ? '' : 'min-h-screen pt-10'}>
+        <DetailSkeleton />
       </div>
     );
   }
@@ -659,6 +661,8 @@ function JobDetail({ onLoginClick }) {
     job?.is_top === true &&
     job?.top_at &&
     Date.now() - new Date(job.top_at).getTime() < TOP_DURATION;
+  // У панелі під оголошенням уже є <main> сторінки зі списком
+  const Shell = inPanel ? 'div' : 'main';
   const detailTags = getJobTags(job);
 
   const isVipJobDetail = job?.isVip === true || job?.is_vip === true;
@@ -699,16 +703,24 @@ function JobDetail({ onLoginClick }) {
         ]}
       />
 
-      <main className="under-header min-h-screen bg-[linear-gradient(180deg,#BDF3E0_0,#F2FAF7_420px)] px-3 pb-8 pt-24 sm:px-6 sm:pt-28">
+      <Shell
+        className={
+          inPanel
+            ? 'px-3 pb-10 pt-4 sm:px-6'
+            : 'under-header min-h-screen bg-[linear-gradient(180deg,#BDF3E0_0,#F2FAF7_420px)] px-3 pb-8 pt-24 sm:px-6 sm:pt-28'
+        }
+      >
         <div className="mx-auto w-full max-w-[1200px]">
-          <button
-            type="button"
-            onClick={() => navigate('/')}
-            className="mb-4 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-4 py-2 text-sm font-bold text-slate-500 shadow-sm backdrop-blur-xl transition hover:-translate-x-1 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
-          >
-            <ArrowLeft size={17} />
-            Назад до списку
-          </button>
+          {!inPanel && (
+            <button
+              type="button"
+              onClick={goBack}
+              className="back-btn mb-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 text-[15px] font-semibold text-ink shadow-[0_6px_18px_-10px_rgba(4,90,72,0.5)] transition hover:text-emerald-700"
+            >
+              <ArrowLeft size={18} />
+              Назад
+            </button>
+          )}
 
           <div className="grid min-w-0 gap-4 lg:grid-cols-[1fr_360px] xl:gap-6">
             <div className="min-w-0">
@@ -865,7 +877,7 @@ before:animate-[shine_7s_linear_infinite]
 
                 <div className="mt-6">
                   <p className="flex flex-wrap items-baseline gap-x-2.5">
-                    <span className="text-[32px] font-bold leading-tight tracking-[-0.03em] text-emerald-700 sm:text-[40px]">
+                    <span className="text-[32px] font-bold leading-tight tracking-[-0.015em] text-emerald-700 [word-spacing:0.08em] sm:text-[40px]">
                       {salary.amount || 'Не вказано'}
                     </span>
                     <span className="text-lg text-[#48655C]">{salary.period}</span>
@@ -1018,7 +1030,9 @@ before:animate-[shine_7s_linear_infinite]
               </DetailCard>
             </div>
 
-            <aside className="grid gap-4 lg:sticky lg:top-24 lg:self-start">
+            <aside
+              className={`grid gap-4 lg:sticky lg:self-start ${inPanel ? 'lg:top-20' : 'lg:top-24'}`}
+            >
               <DetailCard>
                 <SectionTitle icon={Phone}>Контакти</SectionTitle>
 
@@ -1306,7 +1320,7 @@ before:animate-[shine_7s_linear_infinite]
               : window.location.href
           }
         />
-      </main>
+      </Shell>
     </>
   );
 }

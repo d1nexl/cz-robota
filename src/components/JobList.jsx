@@ -421,7 +421,7 @@ function JobList({ filters, searchQuery = '', onReset }) {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <h2
           aria-live="polite"
-          className="font-display text-2xl font-semibold tracking-[-0.03em] text-ink sm:text-[30px]"
+          className="font-display text-2xl font-bold tracking-[-0.03em] text-ink sm:text-[30px]"
         >
           {isLoading && total === 0
             ? 'Завантажуємо вакансії'
@@ -432,7 +432,7 @@ function JobList({ filters, searchQuery = '', onReset }) {
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value)}
-            className="min-h-11 cursor-pointer bg-transparent font-semibold text-emerald-700 outline-none"
+            className="min-h-11 cursor-pointer bg-transparent font-semibold [field-sizing:content] text-emerald-700 outline-none"
           >
             <option value="newest">нові</option>
             <option value="salary">з вищою зарплатою</option>

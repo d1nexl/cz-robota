@@ -27,3 +27,5 @@ dist-ssr
 
 # Sitemap script with local keys
 scripts/generate-sitemap.js
+# Сцена Blender велика, відтворюється з design/prague_scene.py
+design/*.blend

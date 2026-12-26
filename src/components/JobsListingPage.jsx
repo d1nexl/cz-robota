@@ -183,7 +183,7 @@ function JobsListingPage() {
 
           <div className="px-1">
             <div className="mb-6">
-              <h1 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[40px]">
+              <h1 className="font-display text-[26px] font-bold leading-tight tracking-[-0.03em] text-ink sm:text-[40px]">
                 {meta.h1}
               </h1>
 

@@ -3,11 +3,11 @@ export default {
   theme: {
     extend: {
       colors: { ink: '#06281F' },
-      // Onest у вазі 800–900 надто важкий, тож старі font-black/extrabold м'якші
-      fontWeight: { bold: '600', extrabold: '650', black: '700' },
+      // Найважча вага шрифту 800, тож старі font-black/extrabold трохи м'якші
+      fontWeight: { bold: '700', extrabold: '700', black: '750' },
       fontFamily: {
-        sans: ['Onest Variable', 'system-ui', 'Segoe UI', 'sans-serif'],
-        display: ['Unbounded Variable', 'Onest Variable', 'system-ui', 'sans-serif'],
+        sans: ['Wix Madefor Display Variable', 'system-ui', 'Segoe UI', 'sans-serif'],
+        display: ['Wix Madefor Display Variable', 'system-ui', 'Segoe UI', 'sans-serif'],
       },
     },
   },

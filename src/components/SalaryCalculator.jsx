@@ -46,7 +46,7 @@ function SalaryCalculator({
         <h2 className="text-xl font-semibold leading-snug">
           Скільки залишиться за місяць?
         </h2>
-        <output className="mt-2 block whitespace-nowrap font-display text-[34px] font-semibold leading-tight tracking-[-0.045em] text-[#FFE08A] sm:text-[40px]">
+        <output className="mt-2 block whitespace-nowrap font-display text-[34px] font-bold leading-tight tracking-[-0.045em] text-[#FFE08A] sm:text-[40px]">
           {formatKc(left)}
         </output>
       </div>

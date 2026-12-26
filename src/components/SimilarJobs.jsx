@@ -6,7 +6,7 @@ function SimilarJobs({ jobs = [], currentJobId }) {
 
   return (
     <section className="mt-12">
-      <h2 className="mb-5 font-display text-2xl font-semibold tracking-[-0.03em] text-ink sm:text-[28px]">
+      <h2 className="mb-5 font-display text-2xl font-bold tracking-[-0.03em] text-ink sm:text-[28px]">
         Схожі вакансії
       </h2>
       <div className="grid grid-cols-1 gap-[18px] md:grid-cols-2 xl:grid-cols-4">
