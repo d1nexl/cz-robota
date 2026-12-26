@@ -3,6 +3,7 @@ import { ImagePlus, Plus, Trash2, X } from 'lucide-react';
 import { field } from '../detail/ApplyModal';
 import { contactType } from '../detail/contactTypes';
 import { CITIES, CONTACTS } from './options';
+import { splitSkills } from '../../utils/skills';
 
 const wrong = '!border-[#E5697D] !bg-[#FFF1F3]';
 
@@ -261,8 +262,8 @@ export function TagsField({ label, hint, value, onChange, placeholder, ideas }) 
   const [draft, setDraft] = useState('');
   const has = (tag) => value.some((item) => item.toLowerCase() === tag.toLowerCase());
   const add = (text) => {
-    const next = text.trim();
-    if (next && !has(next)) onChange([...value, next]);
+    const next = splitSkills(text).filter((tag) => !has(tag));
+    if (next.length) onChange([...value, ...next]);
     setDraft('');
   };
   const rest = ideas.filter((idea) => !has(idea));
@@ -274,7 +275,7 @@ export function TagsField({ label, hint, value, onChange, placeholder, ideas }) 
           {value.map((tag) => (
             <li
               key={tag}
-              className="inline-flex max-w-full items-center rounded-full bg-emerald-700 pl-4 text-[15px] font-semibold text-white"
+              className="inline-flex max-w-full items-center rounded-[22px] bg-emerald-700 pl-4 text-[15px] font-semibold text-white"
             >
               <span className="min-w-0 break-words py-2">{tag}</span>
               <button

@@ -1,981 +1,562 @@
-// src/components/AIAssistant.jsx
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ArrowUp, Check, ChevronDown, ChevronRight, RotateCcw, X } from 'lucide-react';
 import { useJobs } from './contexts/JobsContext';
-import { motion, AnimatePresence } from 'framer-motion';
-import { RefreshCw } from 'lucide-react';
+import Icon3D from './Icon3D';
+import Robot from './Robot';
+import { reply, searchReply } from '../utils/assistant';
+import { startQuery } from '../utils/jobSearch';
+import { QUESTIONS } from '../utils/jobAdvice';
+import { industryLook } from '../utils/industryLook';
+import { salaryParts } from '../utils/salary';
+import { lockScroll } from '../utils/scrollLock';
+import { useDetailLink } from '../utils/useDetailLink';
+import { PHONE, useMediaQuery } from '../utils/useMediaQuery';
 
-const quickQuestions = [
-  {
-    label: 'Склад у Празі',
-    icon: 'ti-building-warehouse',
-    query: 'Робота на складі в Празі',
-  },
-  {
-    label: 'З житлом',
-    icon: 'ti-home-check',
-    query: 'Робота з безкоштовним житлом',
-  },
-  {
-    label: 'Від 200 крон/год',
-    icon: 'ti-coins',
-    query: 'Робота від 200 крон на годину',
-  },
-  { label: 'Для пар', icon: 'ti-users', query: 'Робота для пар в Чехії' },
-  { label: 'Без досвіду', icon: 'ti-bolt', query: 'Робота без досвіду' },
-  { label: 'Вакансії в Брно', icon: 'ti-map-pin', query: 'Вакансії в Брно' },
+const STEP = 3;
+
+const IDEAS = [
+  { icon: 'sklad', tone: 'bg-[#DDF3FE]', label: 'Склад у Празі' },
+  { icon: 'home', tone: 'bg-[#DDF7EC]', label: 'Робота з житлом' },
+  { icon: 'heart', tone: 'bg-[#FDE8EF]', label: 'Для пари' },
+  { icon: 'coin', tone: 'bg-[#FFF1CC]', label: 'Від 200 Kč на годину' },
 ];
 
-const AIAssistant = () => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState([
-    {
-      role: 'assistant',
-      content:
-        '👋 Привіт! Я AI-помічник Robota-CZ AI.\n\nРозкажи, яку роботу шукаєш? Підберу найкращі вакансії для тебе.\n\n✦ «хочу роботу на складі в Празі»\n✦ «потрібна робота для жінок з житлом»\n✦ «висока зарплата, Брно»',
-    },
-  ]);
-  const [inputValue, setInputValue] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const messagesEndRef = useRef(null);
-  const textareaRef = useRef(null);
-  const { getAIRecommendation } = useJobs();
-  const [shownJobIds, setShownJobIds] = useState([]);
-const [lastSearchQuery, setLastSearchQuery] = useState('');
+const HOUSING = { provide: 'Є житло', help: 'Допоможуть з житлом' };
 
-const [originalBodyStyle, setOriginalBodyStyle] = useState({});
+function MiniJob({ job }) {
+  const path = `/job/${job.id}`;
+  const { state } = useDetailLink(path);
+  const { icon, tone } = industryLook(job.industry);
+  const { amount, period } = salaryParts(job.salary);
+  const housing =
+    job.housing === 'provide' && job.housing_payment_type === 'free' ? 'Житло безкоштовно' : HOUSING[job.housing];
 
-const normalizeQuery = (text) => {
-  const t = text.toLowerCase().trim();
-  
-  // Патерни "покажи ще / інші варіанти"
-  const morePatterns = [
-    /^(є|є ще|ще|інші|інші варіанти|покажи ще|покажи інші|давай ще|ще варіанти|наступні|більше)[\s\?!.]*$/,
-    /^(show more|next|more options)[\s\?!.]*$/i,
-    /(ще (варіанти|вакансії|роботи)|інші (варіанти|вакансії)|наступні (варіанти|вакансії))/,
-  ];
-  
-  if (morePatterns.some(p => p.test(t))) {
-    return { type: 'more', query: lastSearchQuery };
-  }
-  
-  // Патерни підтвердження / загального запиту
-  const confirmPatterns = [
-    /^(є|є варіанти|варіанти є|є щось|є робота)[\s\?!.]*$/,
-    /^(так|ок|добре|клас|супер|зрозуміло)[\s\?!.]*$/,
-  ];
-  
-  if (confirmPatterns.some(p => p.test(t))) {
-    // Якщо є попередній запит — повторюємо пошук
-    if (lastSearchQuery) {
-      return { type: 'search', query: lastSearchQuery };
-    }
-  }
-  
-  return { type: 'search', query: text };
-};
+  return (
+    <Link
+      to={path}
+      state={state}
+      className="press group flex min-w-0 items-center gap-3 rounded-[22px] bg-white p-2.5 pr-3 text-ink no-underline shadow-[0_10px_24px_-18px_rgba(4,70,58,0.7)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_30px_-18px_rgba(4,70,58,0.8)]"
+    >
+      <span className={`grid h-[58px] w-[58px] shrink-0 place-items-center self-start rounded-[17px] ${tone}`}>
+        <Icon3D name={icon} className="h-[50px] w-[50px]" />
+      </span>
+      <span className="min-w-0 flex-1 leading-snug">
+        <span className="line-clamp-2 break-words text-[15px] font-semibold">{job.title.trim()}</span>
+        {amount && (
+          <span className="mt-0.5 block text-[15px]">
+            <span className="font-bold text-emerald-700">{amount}</span>{' '}
+            <span className="text-sm text-[#48655C]">{period}</span>
+          </span>
+        )}
+        <span className="mt-0.5 block truncate text-sm text-[#48655C]">
+          {[job.city?.replace(/[\s.,]+$/, '') || 'Чехія', housing].filter(Boolean).join(', ')}
+        </span>
+      </span>
+      <ChevronRight
+        size={19}
+        className="shrink-0 text-emerald-700 transition-transform duration-300 group-hover:translate-x-1"
+      />
+    </Link>
+  );
+}
 
+const chip =
+  'press inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-3.5 text-[15px] font-semibold text-ink shadow-[0_8px_18px_-14px_rgba(4,70,58,0.8)] transition hover:bg-[#D5F6E9]';
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+// Договори показуємо картками, щоб їх було легко порівняти
+function Contract({ name, full, tone, lines }) {
+  return (
+    <section className="grid gap-2.5 rounded-[22px] bg-white p-3.5">
+      <h3 className="flex items-center gap-2.5 leading-tight">
+        <span className={`shrink-0 rounded-[13px] px-3 py-2 text-lg font-bold ${tone}`}>{name}</span>
+        <span className="min-w-0 text-sm text-[#48655C]">{full}</span>
+      </h3>
+      <ul className="grid gap-1.5 text-[15px] leading-snug">
+        {lines.map((line) => (
+          <li key={line} className="flex gap-2">
+            <Check size={17} strokeWidth={2.4} className="mt-0.5 shrink-0 text-emerald-700" />
+            {line}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Answer({ message, last, onMore, onRefine, onAction, onShowAll, onAsk }) {
+  const { text, jobs = [], shown = STEP, action, refine = [], filters, cards = [], asks = [], find } = message;
+  const left = jobs.length - shown;
+
+  return (
+    <div className="grid gap-2">
+      <p className="max-w-[88%] justify-self-start whitespace-pre-line break-words rounded-[22px] rounded-bl-md bg-white px-4 py-3 text-[15px] leading-relaxed">
+        {text}
+      </p>
+      {cards.map((card) => (
+        <Contract key={card.name} {...card} />
+      ))}
+      {jobs.slice(0, shown).map((job) => (
+        <MiniJob key={job.id} job={job} />
+      ))}
+      {(left > 0 || filters || action || (last && (refine.length > 0 || asks.length > 0 || find))) && (
+        <div className="flex flex-wrap gap-2 pt-0.5">
+          {left > 0 && (
+            <button type="button" onClick={onMore} className={chip}>
+              <ChevronDown size={18} className="text-emerald-700" />
+              Показати ще
+            </button>
+          )}
+          {last &&
+            refine.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => onRefine(item)}
+                className={`${chip} group !pl-2`}
+              >
+                <Icon3D name={item.icon} className="h-8 w-8" />
+                {item.label}
+              </button>
+            ))}
+          {filters && (
+            <button
+              type="button"
+              onClick={() => onShowAll(filters)}
+              className="link-line min-h-11 px-1 text-[15px] font-semibold text-emerald-700"
+            >
+              Відкрити всі на сайті
+            </button>
+          )}
+          {action && (
+            <button
+              type="button"
+              onClick={() => onAction(action.page)}
+              className="brand-gradient min-h-11 rounded-full px-5 text-[15px] font-semibold text-white"
+            >
+              {action.label}
+            </button>
+          )}
+          {last && find && (
+            <button type="button" onClick={() => onRefine({ label: find.label, find })} className={`${chip} group !pl-2`}>
+              <Icon3D name="lupa" className="h-8 w-8" />
+              {find.label}
+            </button>
+          )}
+          {last &&
+            asks.map((question) => (
+              <button key={question} type="button" onClick={() => onAsk(question)} className={`${chip} py-2 text-left leading-tight`}>
+                {question}
+              </button>
+            ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Typing() {
+  return (
+    <div className="flex w-fit gap-1.5 rounded-[22px] rounded-bl-md bg-white px-4 py-4" role="status">
+      <span className="sr-only">Робік шукає</span>
+      {[0, 1, 2].map((n) => (
+        <span key={n} className="typing-dot" style={{ animationDelay: `${n * 0.16}s` }} />
+      ))}
+    </div>
+  );
+}
+
+// Видима висота екрана: на телефоні клавіатура закриває частину вікна
+function useScreen(active) {
+  const [box, setBox] = useState(null);
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!active || !view) return undefined;
+    const update = () =>
+      setBox({ height: view.height, bottom: Math.max(0, window.innerHeight - view.height - view.offsetTop) });
+    update();
+    view.addEventListener('resize', update);
+    view.addEventListener('scroll', update);
+    return () => {
+      view.removeEventListener('resize', update);
+      view.removeEventListener('scroll', update);
+    };
+  }, [active]);
+  return active ? box : null;
+}
+
+function Chat({ messages, busy, onSend, onMore, onRefine, onAction, onShowAll, onReset, onClose }) {
+  const [draft, setDraft] = useState('');
+  const [greet, setGreet] = useState(1);
+  const calm = useReducedMotion();
+  const phone = useMediaQuery(PHONE);
+  const screen = useScreen(phone);
+  const panelRef = useRef(null);
+  const inputRef = useRef(null);
+  const listRef = useRef(null);
+  const count = messages.length;
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
+    // На телефоні клавіатура закрила б підказки, тому її відкриває сама людина
+    (phone ? panelRef : inputRef).current?.focus({ preventScroll: true });
+    return phone ? lockScroll() : undefined;
+  }, [phone]);
 
-  const restoreScroll = useCallback(() => {
-    const scrollY = document.body.style.top;
-    
-    // Відновлюємо оригінальні стилі (або видаляємо)
-    document.body.style.overflow = originalBodyStyle.overflow || '';
-    document.body.style.position = originalBodyStyle.position || '';
-    document.body.style.width = originalBodyStyle.width || '';
-    document.body.style.top = originalBodyStyle.top || '';
-  }, [originalBodyStyle]);
+  // Показуємо початок нової відповіді, а не її кінець
+  useEffect(() => {
+    const list = listRef.current;
+    const items = list?.querySelectorAll('[data-message]');
+    if (!items?.length) return;
+    const target = busy ? list.scrollHeight : items[items.length - 1].offsetTop - 76;
+    list.scrollTo({ top: target, behavior: calm ? 'auto' : 'smooth' });
+  }, [count, busy, calm]);
 
-
-
-  const autoResize = () => {
-    const el = textareaRef.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+  const send = (text) => {
+    const said = text.trim();
+    if (!said || busy) return;
+    setDraft('');
+    onSend(said);
   };
 
-  const handleSendMessage = async (overrideText) => {
-  const text = typeof overrideText === 'string' ? overrideText : inputValue;
-  if (!text.trim() || isLoading) return;
+  const hidden = calm ? { opacity: 0 } : phone ? { y: '100%' } : { opacity: 0, y: 30, scale: 0.9 };
 
-  const userMessage = text.trim();
-  setInputValue('');
-  if (textareaRef.current) textareaRef.current.style.height = 'auto';
-  setMessages(prev => [...prev, { role: 'user', content: userMessage }]);
-  setIsLoading(true);
+  return (
+    <div className="fixed inset-0 z-[1000] sm:pointer-events-none">
+      <motion.div
+        aria-hidden="true"
+        onClick={onClose}
+        className="absolute inset-0 bg-[#04332A]/55 backdrop-blur-[6px] sm:hidden"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+      />
+      <motion.section
+        ref={panelRef}
+        role="dialog"
+        aria-modal={phone || undefined}
+        aria-label="Помічник Робік"
+        tabIndex={-1}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.stopPropagation();
+            onClose();
+          }
+        }}
+        style={screen ? { bottom: screen.bottom, height: Math.min(screen.height - 12, 760) } : undefined}
+        className="pointer-events-auto absolute inset-x-0 bottom-0 flex h-[90dvh] origin-bottom-right flex-col rounded-t-[32px] bg-[#EAF7F1] text-ink shadow-[0_40px_90px_-24px_rgba(2,44,36,0.65)] outline-none sm:bottom-6 sm:left-auto sm:right-6 sm:h-[min(700px,calc(100dvh-124px))] sm:w-[430px] sm:rounded-[32px]"
+        initial={hidden}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ ...hidden, transition: { duration: 0.18, ease: 'easeIn' } }}
+        transition={calm ? { duration: 0.12 } : { type: 'spring', stiffness: 380, damping: 32 }}
+      >
+        <header className="account-head relative flex h-[92px] shrink-0 items-center gap-1 rounded-t-[32px] pl-[118px] pr-3">
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-hidden="true"
+            onClick={() => setGreet((n) => n + 1)}
+            onPointerEnter={(event) => event.pointerType === 'mouse' && setGreet((n) => n + 1)}
+            className="absolute bottom-0 left-1 h-[126px] w-[122px] overflow-hidden"
+          >
+            <Robot greet={greet} className="absolute -bottom-[22px] -left-1 h-[138px] w-[138px]" />
+          </button>
+          <div className="min-w-0 flex-1 leading-tight">
+            <h2 className="text-xl font-bold tracking-[-0.02em]">Робік</h2>
+            <p className="mt-0.5 text-[15px] text-[#28503F]">Робота, договори, поради</p>
+          </div>
+          {count > 0 && (
+            <button
+              type="button"
+              onClick={onReset}
+              aria-label="Почати спочатку"
+              title="Почати спочатку"
+              className="press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/70 transition-colors hover:bg-white"
+            >
+              <RotateCcw size={18} />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Закрити"
+            className="close-btn ml-1 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/70 transition-colors hover:bg-white"
+          >
+            <X size={20} />
+          </button>
+        </header>
 
-  try {
-    const normalized = normalizeQuery(userMessage);
-    const queryToUse = normalized.query || userMessage;
-    
-    // Зберігаємо поточний запит для "ще" наступного разу
-    if (normalized.type === 'search') {
-      setLastSearchQuery(queryToUse);
-    }
-    
-    // Якщо "ще" — передаємо вже показані ID
-    const idsToExclude = normalized.type === 'more' ? shownJobIds : [];
-    
-    // Якщо "ще" але немає попереднього запиту
-    if (normalized.type === 'more' && !lastSearchQuery) {
-      setMessages(prev => [...prev, {
-        role: 'assistant',
-        content: '🤔 Уточни, будь ласка, яку саме роботу шукаєш? Наприклад: "робота на складі в Празі"',
-      }]);
-      setIsLoading(false);
-      return;
-    }
+        <div
+          ref={listRef}
+          className="detail-scroll relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-4 py-4"
+        >
+          <div className="grid gap-3" aria-live="polite">
+            <p className="max-w-[88%] justify-self-start rounded-[22px] rounded-bl-md bg-white px-4 py-3 text-[15px] leading-relaxed">
+              Привіт! Напишіть своїми словами, яку роботу шукаєте, або спитайте про договір, зарплату чи права.
+            </p>
+            {count === 0 && (
+              <div className="grid grid-cols-2 gap-2.5">
+                {IDEAS.map(({ icon, tone, label }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => send(label)}
+                    className={`press group flex min-h-[116px] flex-col justify-between gap-2 rounded-[24px] p-3.5 text-left text-[15px] font-semibold leading-tight transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_28px_-18px_rgba(4,70,58,0.75)] ${tone}`}
+                  >
+                    <Icon3D name={icon} className="h-[50px] w-[50px]" />
+                    {label}
+                  </button>
+                ))}
+                <div className="col-span-2 flex flex-wrap gap-2">
+                  {QUESTIONS.map((question) => (
+                    <button
+                      key={question}
+                      type="button"
+                      onClick={() => send(question)}
+                      className={`${chip} py-2 text-left leading-tight`}
+                    >
+                      {question}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {messages.map((message, index) => (
+              <motion.div
+                key={message.id}
+                data-message=""
+                className="grid min-w-0"
+                initial={calm ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25 }}
+              >
+                {message.role === 'user' ? (
+                  <p className="max-w-[85%] justify-self-end break-words rounded-[22px] rounded-br-md bg-[#065F4F] px-4 py-3 text-[15px] leading-relaxed text-white">
+                    {message.text}
+                  </p>
+                ) : (
+                  <Answer
+                    message={message}
+                    last={index === count - 1 && !busy}
+                    onMore={() => onMore(message.id)}
+                    onRefine={onRefine}
+                    onAction={onAction}
+                    onShowAll={onShowAll}
+                    onAsk={send}
+                  />
+                )}
+              </motion.div>
+            ))}
+            {busy && <Typing />}
+          </div>
+        </div>
 
-    const recommendation = await getAIRecommendation(queryToUse, null, idsToExclude);
-    
-    // Витягуємо ID показаних вакансій з відповіді (з посилань)
-    const urlRegex = /\/job\/([a-f0-9-]{36})\//g;
-    const newIds = [];
-    let match;
-    while ((match = urlRegex.exec(recommendation)) !== null) {
-      if (!shownJobIds.includes(match[1])) {
-        newIds.push(match[1]);
-      }
-    }
-    
-    if (newIds.length > 0) {
-      setShownJobIds(prev => [...prev, ...newIds]);
-    }
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            send(draft);
+          }}
+          className="shrink-0 bg-white px-3 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 sm:rounded-b-[32px] sm:pb-3"
+        >
+          <div className="flex items-end gap-2 rounded-[24px] bg-[#EEF6F3] p-1.5 transition-shadow focus-within:shadow-[0_0_0_2px_#0b9a76]">
+            <textarea
+              ref={inputRef}
+              rows={1}
+              value={draft}
+              maxLength={300}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  send(draft);
+                }
+              }}
+              aria-label="Ваше повідомлення"
+              placeholder="Склад у Брно з житлом"
+              enterKeyHint="send"
+              className="chat-input min-h-11 min-w-0 flex-1 resize-none bg-transparent px-3 py-2.5 text-base leading-6 outline-none placeholder:text-[#5B756C]"
+            />
+            <button
+              type="submit"
+              disabled={!draft.trim() || busy}
+              aria-label="Надіслати"
+              className="brand-gradient grid h-11 w-11 shrink-0 place-items-center rounded-[18px] text-white transition disabled:opacity-40"
+            >
+              <ArrowUp size={21} strokeWidth={2.4} />
+            </button>
+          </div>
+        </form>
+      </motion.section>
+    </div>
+  );
+}
 
-    setMessages(prev => [...prev, { role: 'assistant', content: recommendation }]);
-  } catch {
-    setMessages(prev => [...prev, {
-      role: 'assistant',
-      content: '😔 Виникла помилка. Спробуй ще раз.',
-    }]);
-  } finally {
-    setIsLoading(false);
-  }
+let nextId = 0;
+const withId = (message) => {
+  nextId += 1;
+  return { id: nextId, ...message };
 };
 
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSendMessage();
+const HELLO = 'robik-hello';
+
+function AIAssistant({ onAddPost, onNavigate, onShowAll }) {
+  const { jobs, isLoading, error, refreshJobs } = useJobs();
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState([]);
+  const [waiting, setWaiting] = useState(null);
+  const [greet, setGreet] = useState(0);
+  const [hello, setHello] = useState(false);
+  const buttonRef = useRef(null);
+  const phone = useMediaQuery(PHONE);
+
+  // Один раз за візит робот махає і питає, чи допомогти
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(HELLO)) return undefined;
+      sessionStorage.setItem(HELLO, '1');
+    } catch {
+      return undefined;
     }
-  };
-
-  const renderMessage = (content) => {
-    return content.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-  };
-
-  const handleQuickQuestion = (query) => {
-    handleSendMessage(query);
-  };
-
-  // ✅ ФІКС 2: Правильне закриття без перезавантаження
-  const handleClose = useCallback((e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    
-    restoreScroll();
-    setIsOpen(false);
-  }, [restoreScroll]);
-
-   useEffect(() => {
-    const handleEscape = (e) => {
-      if (e.key === 'Escape' && isOpen) {
-        handleClose(e);
-      }
+    const start = setTimeout(() => {
+      setGreet((n) => n + 1);
+      setHello(true);
+    }, 6000);
+    const stop = setTimeout(() => setHello(false), 13000);
+    return () => {
+      clearTimeout(start);
+      clearTimeout(stop);
     };
-    
-    window.addEventListener('keydown', handleEscape);
-    return () => window.removeEventListener('keydown', handleEscape);
-  }, [isOpen, handleClose]);
+  }, []);
+
+  // Відповідаємо, щойно є список вакансій
+  useEffect(() => {
+    if (!waiting || isLoading) return undefined;
+    let live = true;
+    const started = Date.now();
+    const answers = messages.filter((message) => message.role === 'bot');
+    const last = [...answers].reverse().find((message) => message.query);
+
+    (async () => {
+      let answer;
+      if (error && !jobs.length) {
+        refreshJobs();
+        answer = { text: 'Не вдалося завантажити вакансії. Перевірте інтернет і напишіть ще раз.' };
+      } else if (waiting.query) {
+        answer = searchReply(jobs, waiting.query);
+      } else {
+        answer = await reply(waiting.text, { jobs, last }).catch((problem) => {
+          console.error('Assistant error:', problem);
+          return { text: 'Щось пішло не так. Спробуйте написати інакше.' };
+        });
+      }
+      await new Promise((resolve) => setTimeout(resolve, Math.max(0, 500 - (Date.now() - started))));
+      if (!live) return;
+      if (answer.more) {
+        const rest = last.jobs.slice(last.shown || STEP);
+        answer = rest.length
+          ? { ...last, id: undefined, text: 'Ось ще варіанти.', jobs: rest, shown: STEP }
+          : { text: 'Це все, що є за цим запитом. Спробуйте інше місто або професію.' };
+        delete answer.id;
+      }
+      setMessages((list) => [...list, withId({ role: 'bot', said: waiting.text, ...answer })]);
+      setWaiting(null);
+    })();
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waiting, isLoading]);
+
+  const say = (text, query) => {
+    setMessages((list) => [...list, withId({ role: 'user', text })]);
+    setWaiting({ text, query });
+  };
+
+  const close = () => {
+    setOpen(false);
+    setTimeout(() => buttonRef.current?.focus({ preventScroll: true }), 0);
+  };
+
+  const leave = (run) => {
+    if (phone) setOpen(false);
+    run();
+  };
 
   return (
     <>
-      <style>{`
-        /* ── FAB ─────────────────────────────────── */
-        .ai-fab {
-          position: fixed;
-          bottom: calc(92px + env(safe-area-inset-bottom));
-          right: 16px;
-          z-index: 9998;
-          width: 56px;
-          height: 56px;
-          border-radius: 50%;
-          background: linear-gradient(135deg, #047857 0%, #0B7285 100%);
-          border: none;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          box-shadow: 0 4px 20px rgba(4,120,87,0.38);
-          transition: box-shadow 0.2s, transform 0.15s;
-        }
-        .ai-fab:hover {
-          box-shadow: 0 6px 28px rgba(4,120,87,0.55);
-          transform: scale(1.06);
-        }
-        .ai-fab svg {
-          width: 26px;
-          height: 26px;
-          color: #fff;
-        }
-        .ai-fab-ping {
-          position: absolute;
-          inset: 0;
-          border-radius: 50%;
-          border: 2px solid rgba(4,120,87,0.45);
-          animation: aiFabPing 2s cubic-bezier(0, 0, 0.2, 1) infinite;
-          pointer-events: none;
-        }
-        @keyframes aiFabPing {
-          0% {
-            transform: scale(1);
-            opacity: 0.6;
-          }
-          100% {
-            transform: scale(1.8);
-            opacity: 0;
-          }
-        }
-
-        /* ── WINDOW (mobile first) ───────────────── */
-        .ai-window {
-          position: fixed;
-          bottom: 0;
-          left: 0;
-          right: 0;
-          z-index: 9999;
-          width: 100%;
-          background: #fff;
-          border-radius: 24px 24px 0 0;
-          overflow: hidden;
-          display: flex;
-          flex-direction: column;
-          box-shadow: 0 -4px 32px rgba(0, 0, 0, 0.14);
-          max-height: 88vh;
-        }
-        @media (prefers-color-scheme: dark) {
-          .ai-window {
-            background: #1a1a2e;
-            box-shadow: 0 -4px 32px rgba(0, 0, 0, 0.5);
-          }
-        }
-
-        /* ── WINDOW (desktop ≥ 640px) ────────────── */
-        @media (min-width: 640px) {
-          .ai-fab {
-            bottom: 120px;
-            right: 28px;
-          }
-          .ai-window {
-            bottom: 96px;
-            right: 28px;
-            left: auto;
-            width: 440px;
-            border-radius: 24px;
-            box-shadow:
-              0 0 0 0.5px rgba(0, 0, 0, 0.07),
-              0 12px 48px rgba(0, 0, 0, 0.13),
-              0 2px 10px rgba(4, 120, 87, 0.09);
-            max-height: calc(100vh - 120px);
-          }
-        }
-
-        /* ── DRAG HANDLE (mobile only) ───────────── */
-        .ai-handle {
-          display: flex;
-          justify-content: center;
-          padding: 10px 0 4px;
-          flex-shrink: 0;
-          background: #fff;
-        }
-        @media (prefers-color-scheme: dark) {
-          .ai-handle {
-            background: #1a1a2e;
-          }
-        }
-        .ai-handle-bar {
-          width: 36px;
-          height: 4px;
-          background: rgba(0, 0, 0, 0.12);
-          border-radius: 2px;
-        }
-        @media (prefers-color-scheme: dark) {
-          .ai-handle-bar {
-            background: rgba(255, 255, 255, 0.15);
-          }
-        }
-        @media (min-width: 640px) {
-          .ai-handle {
-            display: none;
-          }
-        }
-
-        /* ── HEADER ──────────────────────────────── */
-        .ai-header {
-          background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
-          padding: 13px 16px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          flex-shrink: 0;
-        }
-        .ai-header-left {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-        }
-        .ai-avatar {
-          width: 38px;
-          height: 38px;
-          background: rgba(255, 255, 255, 0.18);
-          border-radius: 50%;
-          border: 1.5px solid rgba(255, 255, 255, 0.3);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          position: relative;
-          flex-shrink: 0;
-        }
-        .ai-avatar svg {
-          width: 18px;
-          height: 18px;
-          color: #fff;
-        }
-        .ai-status-dot {
-          width: 10px;
-          height: 10px;
-          background: #34d399;
-          border-radius: 50%;
-          position: absolute;
-          bottom: -1px;
-          right: -1px;
-          border: 2px solid #5b4ae8;
-        }
-        .ai-title {
-          font-size: 14px;
-          font-weight: 600;
-          color: #fff;
-        }
-        .ai-subtitle {
-          font-size: 11px;
-          color: rgba(255, 255, 255, 0.7);
-          margin-top: 1px;
-        }
-        .ai-close {
-          width: 30px;
-          height: 30px;
-          background: rgba(255, 255, 255, 0.15);
-          border: none;
-          border-radius: 50%;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: background 0.15s;
-          flex-shrink: 0;
-        }
-        .ai-close:hover {
-          background: rgba(255, 255, 255, 0.28);
-        }
-        .ai-close svg {
-          width: 16px;
-          height: 16px;
-          color: #fff;
-          pointer-events: none;
-        }
-
-        /* ── MESSAGES ────────────────────────────── */
-        .ai-messages {
-          flex: 1;
-          overflow-y: auto;
-          padding: 14px 14px;
-          background: #f5f5f7;
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-          scrollbar-width: thin;
-          scrollbar-color: rgba(0, 0, 0, 0.1) transparent;
-          min-height: 180px;
-        }
-        @media (prefers-color-scheme: dark) {
-          .ai-messages {
-            background: #12122a;
-          }
-        }
-        .ai-messages::-webkit-scrollbar {
-          width: 4px;
-        }
-        .ai-messages::-webkit-scrollbar-thumb {
-          background: rgba(0, 0, 0, 0.1);
-          border-radius: 2px;
-        }
-
-        .ai-row {
-          display: flex;
-          align-items: flex-end;
-          gap: 8px;
-        }
-        .ai-row.user {
-          flex-direction: row-reverse;
-        }
-        .ai-msg-avatar {
-          width: 28px;
-          height: 28px;
-          border-radius: 50%;
-          flex-shrink: 0;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 12px;
-          font-weight: 600;
-        }
-        .ai-msg-avatar.bot {
-          background: linear-gradient(135deg, #4f46e5, #7c3aed);
-          color: #fff;
-        }
-        .ai-msg-avatar.user {
-          background: #eef2ff;
-          color: #4f46e5;
-        }
-        .ai-msg-avatar.bot svg {
-          width: 14px;
-          height: 14px;
-        }
-
-        .ai-bubble {
-          max-width: 76%;
-          padding: 10px 14px;
-          font-size: 13.5px;
-          line-height: 1.6;
-          border-radius: 18px;
-        }
-        .ai-bubble.bot {
-          background: #fff;
-          color: #1a1a2e;
-          border: 0.5px solid rgba(0, 0, 0, 0.07);
-          border-radius: 18px 18px 18px 4px;
-          box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
-        }
-        @media (prefers-color-scheme: dark) {
-          .ai-bubble.bot {
-            background: #1e1e38;
-            color: #e8e8f0;
-            border-color: rgba(255, 255, 255, 0.08);
-          }
-        }
-        .ai-bubble.user {
-          background: linear-gradient(135deg, #4f46e5, #7c3aed);
-          color: #fff;
-          border-radius: 18px 18px 4px 18px;
-        }
-        .ai-bubble a {
-          color: #4f46e5;
-          text-decoration: underline;
-          word-break: break-all;
-          font-weight: 500;
-        }
-        .ai-bubble a:hover {
-          opacity: 0.8;
-        }
-        .ai-bubble.user a {
-          color: #c7d2fe;
-        }
-        .ai-bubble strong {
-          font-weight: 600;
-        }
-        .ai-time {
-          font-size: 10px;
-          color: rgba(0, 0, 0, 0.3);
-          margin-top: 3px;
-        }
-        .ai-time.right {
-          text-align: right;
-        }
-        @media (prefers-color-scheme: dark) {
-          .ai-time {
-            color: rgba(255, 255, 255, 0.25);
-          }
-        }
-
-        /* ── TYPING ──────────────────────────────── */
-        .ai-typing {
-          display: flex;
-          align-items: flex-end;
-          gap: 8px;
-        }
-        .ai-typing-bubble {
-          background: #fff;
-          border: 0.5px solid rgba(0, 0, 0, 0.07);
-          border-radius: 18px 18px 18px 4px;
-          padding: 12px 14px;
-          display: flex;
-          gap: 4px;
-          align-items: center;
-        }
-        @media (prefers-color-scheme: dark) {
-          .ai-typing-bubble {
-            background: #1e1e38;
-            border-color: rgba(255, 255, 255, 0.08);
-          }
-        }
-        .ai-typing-dot {
-          width: 6px;
-          height: 6px;
-          background: #9ca3af;
-          border-radius: 50%;
-          animation: aiTyping 1.2s infinite;
-        }
-        .ai-typing-dot:nth-child(2) {
-          animation-delay: 0.2s;
-        }
-        .ai-typing-dot:nth-child(3) {
-          animation-delay: 0.4s;
-        }
-        @keyframes aiTyping {
-          0%,
-          80%,
-          100% {
-            transform: translateY(0);
-            opacity: 0.5;
-          }
-          40% {
-            transform: translateY(-5px);
-            opacity: 1;
-          }
-        }
-
-        /* ── CHIPS — mobile: horizontal scroll ───── */
-        .ai-chips {
-          padding: 8px 14px 10px;
-          background: #fff;
-          border-top: 0.5px solid rgba(0, 0, 0, 0.06);
-          display: flex;
-          gap: 6px;
-          overflow-x: auto;
-          flex-shrink: 0;
-          scrollbar-width: none;
-          -webkit-overflow-scrolling: touch;
-        }
-        .ai-chips::-webkit-scrollbar {
-          display: none;
-        }
-        @media (prefers-color-scheme: dark) {
-          .ai-chips {
-            background: #1a1a2e;
-            border-color: rgba(255, 255, 255, 0.07);
-          }
-        }
-
-        /* ── CHIPS — desktop: wrap grid ──────────── */
-        @media (min-width: 640px) {
-          .ai-chips {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            overflow-x: visible;
-            gap: 6px;
-            padding: 10px 14px 12px;
-          }
-        }
-
-        .ai-chip {
-          padding: 6px 12px;
-          background: #f3f4f6;
-          border: 0.5px solid rgba(0, 0, 0, 0.07);
-          border-radius: 20px;
-          font-size: 12px;
-          color: #374151;
-          white-space: nowrap;
-          cursor: pointer;
-          transition:
-            background 0.15s,
-            color 0.15s,
-            border-color 0.15s;
-          flex-shrink: 0;
-          font-family: inherit;
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-        }
-        @media (min-width: 640px) {
-          .ai-chip {
-            white-space: normal;
-            justify-content: flex-start;
-            border-radius: 12px;
-            padding: 7px 12px;
-          }
-        }
-        .ai-chip:hover {
-          background: #eef2ff;
-          color: #4f46e5;
-          border-color: rgba(4, 120, 87, 0.25);
-        }
-        @media (prefers-color-scheme: dark) {
-          .ai-chip {
-            background: rgba(255, 255, 255, 0.07);
-            color: #a0a0c0;
-            border-color: rgba(255, 255, 255, 0.1);
-          }
-          .ai-chip:hover {
-            background: rgba(4, 120, 87, 0.2);
-            color: #a5b4fc;
-          }
-        }
-        .ai-chip .ti {
-          font-size: 14px;
-          flex-shrink: 0;
-        }
-
-        /* ── INPUT ───────────────────────────────── */
-        .ai-input-area {
-          padding: 12px 14px 14px;
-          background: #fff;
-          border-top: 0.5px solid rgba(0, 0, 0, 0.06);
-          display: flex;
-          align-items: flex-end;
-          gap: 8px;
-          flex-shrink: 0;
-        }
-        @media (prefers-color-scheme: dark) {
-          .ai-input-area {
-            background: #1a1a2e;
-            border-color: rgba(255, 255, 255, 0.07);
-          }
-        }
-        .ai-input-inner {
-          flex: 1;
-          background: #f3f4f6;
-          border: 0.5px solid rgba(0, 0, 0, 0.1);
-          border-radius: 16px;
-          display: flex;
-          align-items: flex-end;
-          gap: 6px;
-          padding: 4px 8px 4px 14px;
-          transition:
-            border-color 0.15s,
-            background 0.15s;
-        }
-        .ai-input-inner:focus-within {
-          border-color: rgba(4, 120, 87, 0.4);
-          background: #fff;
-        }
-        @media (prefers-color-scheme: dark) {
-          .ai-input-inner {
-            background: rgba(255, 255, 255, 0.07);
-            border-color: rgba(255, 255, 255, 0.1);
-          }
-          .ai-input-inner:focus-within {
-            background: rgba(255, 255, 255, 0.1);
-            border-color: rgba(99, 102, 241, 0.4);
-          }
-        }
-        .ai-textarea {
-          flex: 1;
-          border: none;
-          background: transparent;
-          resize: none;
-          font-size: 13.5px;
-          line-height: 1.5;
-          color: #1a1a2e;
-          padding: 7px 0;
-          min-height: 36px;
-          max-height: 100px;
-          font-family: inherit;
-          outline: none;
-        }
-        @media (prefers-color-scheme: dark) {
-          .ai-textarea {
-            color: #e8e8f0;
-          }
-          .ai-textarea::placeholder {
-            color: rgba(255, 255, 255, 0.3);
-          }
-        }
-        .ai-textarea::placeholder {
-          color: #9ca3af;
-        }
-
-        /* ✅ ФІКС 3: Запобігаємо зуму на iPhone */
-        @media (max-width: 768px) {
-          .ai-textarea,
-          .ai-chip,
-          .ai-send,
-          .ai-fab {
-            font-size: 16px !important;
-          }
-          .ai-textarea:focus {
-            font-size: 16px !important;
-          }
-        }
-
-        .ai-send {
-          width: 34px;
-          height: 34px;
-          background: linear-gradient(135deg, #4f46e5, #7c3aed);
-          border: none;
-          border-radius: 50%;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition:
-            opacity 0.15s,
-            transform 0.15s;
-          flex-shrink: 0;
-          margin-bottom: 1px;
-        }
-        .ai-send:hover:not(:disabled) {
-          transform: scale(1.08);
-        }
-        .ai-send:disabled {
-          opacity: 0.4;
-          cursor: not-allowed;
-        }
-        .ai-send svg {
-          width: 16px;
-          height: 16px;
-          color: #fff;
-        }
-      `}</style>
-
-      {/* FAB */}
-      <AnimatePresence mode="wait">
-        {!isOpen && (
-          <motion.button
-            key="fab"
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 20 }}
-            className="ai-fab"
-            onClick={() => setIsOpen(true)}
-            aria-label="Відкрити AI помічника"
-          >
-            <div className="ai-fab-ping" />
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"
-              />
-            </svg>
-          </motion.button>
-        )}
-      </AnimatePresence>
-
-      {/* Chat window */}
-       <AnimatePresence mode="wait">
-        {isOpen && (
-          <motion.div
-            key="window"
-            initial={{ opacity: 0, y: 30, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 30, scale: 0.97 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 28 }}
-            className="ai-window"
-          >
-            {/* drag handle — mobile only */}
-            <div className="ai-handle">
-              <div className="ai-handle-bar" />
-            </div>
-
-            {/* Header */}
-            <div className="ai-header">
-              <div className="ai-header-left">
-                <div className="ai-avatar">
-                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"
-                    />
-                  </svg>
-                  <div className="ai-status-dot" />
-                </div>
-                <div>
-                  <div className="ai-title">AI Помічник</div>
-                  <div className="ai-subtitle">Robota-CZ AI · Онлайн</div>
-                </div>
-              </div>
-              <button
-                className="ai-close"
-                onClick={handleClose}
-                aria-label="Закрити"
-                type="button"
-              >
-                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-              </button>
-            </div>
-
-            {/* Messages */}
-            <div className="ai-messages">
-              {messages.map((msg, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i < 2 ? 0 : 0.05 }}
-                  className={`ai-row${msg.role === 'user' ? ' user' : ''}`}
-                >
-                  <div
-                    className={`ai-msg-avatar ${msg.role === 'user' ? 'user' : 'bot'}`}
-                  >
-                    {msg.role === 'user' ? (
-                      'В'
-                    ) : (
-                      <svg
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"
-                        />
-                      </svg>
-                    )}
-                  </div>
-                  <div>
-                    <div
-                      className={`ai-bubble ${msg.role === 'user' ? 'user' : 'bot'}`}
-                      style={{ whiteSpace: 'pre-wrap' }}
-                      dangerouslySetInnerHTML={{
-                        __html:
-                          msg.role === 'assistant'
-                            ? renderMessage(msg.content)
-                            : msg.content,
-                      }}
-                    />
-                    <div
-                      className={`ai-time${msg.role === 'user' ? ' right' : ''}`}
-                    >
-                      {new Date().toLocaleTimeString('uk-UA', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                      {msg.role === 'user' && ' · ✓✓'}
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
-
-              {isLoading && (
-                <motion.div
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="ai-typing"
-                >
-                  <div className="ai-msg-avatar bot">
-                    <svg
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                      style={{ width: 14, height: 14 }}
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"
-                      />
-                    </svg>
-                  </div>
-                  <div className="ai-typing-bubble">
-                    <div className="ai-typing-dot" />
-                    <div className="ai-typing-dot" />
-                    <div className="ai-typing-dot" />
-                  </div>
-                </motion.div>
-              )}
-              <div ref={messagesEndRef} />
-            </div>
-
-            {/* Кнопка "показати ще" після відповіді */}
-{messages.length > 1 && lastSearchQuery && !isLoading && (
-  <div style={{ padding: '4px 14px 8px', background: '#fff' }}>
-    <button
-      className="ai-chip"
-      onClick={() => handleSendMessage('ще')}
-      type="button"
-      style={{ width: '100%', justifyContent: 'center' }}
-    >
-      <RefreshCw size={14} aria-hidden="true" />
-      Показати ще варіанти
-    </button>
-  </div>
-)}
-
-            {/* Quick chips */}
-            <div className="ai-chips">
-              {quickQuestions.map((q, i) => (
-                <button
-                  key={i}
-                  className="ai-chip"
-                  onClick={() => handleQuickQuestion(q.query)}
-                  type="button"
-                >
-                  <i className={`ti ${q.icon}`} aria-hidden="true" />
-                  {q.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Input */}
-            <div className="ai-input-area">
-              <div className="ai-input-inner">
-                <textarea
-                  ref={textareaRef}
-                  className="ai-textarea"
-                  value={inputValue}
-                  onChange={(e) => {
-                    setInputValue(e.target.value);
-                    autoResize();
-                  }}
-                  onKeyDown={handleKeyDown}
-                  placeholder="Напишіть, що шукаєте..."
-                  rows={1}
-                />
-              </div>
-              <button
-                className="ai-send"
-                onClick={() => handleSendMessage()}
-                disabled={!inputValue.trim() || isLoading}
-                aria-label="Надіслати"
-                type="button"
-              >
-                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
-                  />
-                </svg>
-              </button>
-            </div>
-          </motion.div>
+      <div className="robot-spot" data-open={open || undefined}>
+        <AnimatePresence>
+          {hello && !open && (
+            <motion.span
+              aria-hidden="true"
+              className="robot-hello"
+              initial={{ opacity: 0, x: 12, scale: 0.9 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, transition: { duration: 0.15 } }}
+            >
+              Підказати роботу?
+            </motion.span>
+          )}
+        </AnimatePresence>
+        <button
+          ref={buttonRef}
+          type="button"
+          aria-label="Помічник Робік: знайти роботу"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => {
+            setHello(false);
+            setOpen(true);
+          }}
+          onPointerEnter={(event) => {
+            if (event.pointerType !== 'mouse') return;
+            setGreet((n) => n + 1);
+            setHello(true);
+          }}
+          onPointerLeave={() => setHello(false)}
+          onFocus={() => setGreet((n) => n + 1)}
+          className="robot-btn"
+        >
+          <span className="robot-btn__circle" />
+          <span className="robot-btn__clip">
+            <Robot greet={greet} />
+          </span>
+        </button>
+      </div>
+      <AnimatePresence>
+        {open && (
+          <Chat
+            messages={messages}
+            busy={Boolean(waiting)}
+            onClose={close}
+            onSend={(text) => say(text)}
+            onRefine={({ label, patch, find }) => {
+              if (find) {
+                const { label: _, ...wanted } = find;
+                say(label, startQuery(wanted));
+                return;
+              }
+              const last = [...messages].reverse().find((message) => message.query);
+              say(label, { ...last.query, ...patch });
+            }}
+            onMore={(id) =>
+              setMessages((list) =>
+                list.map((message) =>
+                  message.id === id ? { ...message, shown: (message.shown || STEP) + STEP } : message,
+                ),
+              )
+            }
+            onAction={(page) => leave(() => (page === 'post' ? onAddPost() : onNavigate(page, page)))}
+            onShowAll={(filters) => leave(() => onShowAll(filters))}
+            onReset={() => {
+              setMessages([]);
+              setWaiting(null);
+            }}
+          />
         )}
       </AnimatePresence>
     </>
   );
-};
+}
 
 export default AIAssistant;

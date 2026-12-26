@@ -10,10 +10,6 @@ import { supabase } from '../../lib/supabase';
 
 const JobsContext = createContext();
 
-// Кеш для результатів пошуку (5 хвилин)
-const searchCache = new Map();
-const CACHE_TTL = 5 * 60 * 1000;
-
 export function JobsProvider({ children }) {
   const [jobs, setJobs] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -119,7 +115,6 @@ export function JobsProvider({ children }) {
   useEffect(() => {
     const handleRefreshJobs = () => {
       console.log('🔄 Global refresh jobs event received');
-      searchCache.clear();
       fetchJobs();
     };
     window.addEventListener('refresh-jobs', handleRefreshJobs);
@@ -228,164 +223,6 @@ export function JobsProvider({ children }) {
     }
   };
 
-  // ─────────────────────────────────────────────
-  // 🔥 НОВИЙ searchJobsWithAI — через сервер
-  // ─────────────────────────────────────────────
-  const searchJobsWithAI = async (userQuery) => {
-  try {
-    console.log('🔍 Server search started:', userQuery);
-
-    const cacheKey = userQuery.toLowerCase().trim();
-    const cached = searchCache.get(cacheKey);
-    if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-      console.log('✅ Returning cached results');
-      return cached.data;
-    }
-
-    const response = await fetch('/api/search-jobs', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query: userQuery }),
-    });
-
-    if (!response.ok) {
-      const errData = await response.json();
-      console.error('❌ search-jobs API error:', errData);
-      throw new Error(`Search API error: ${response.status}`);
-    }
-
-    const data = await response.json();
-    const foundJobs = data.jobs || [];
-    
-    // 🔥 ЛОГИ ДЛЯ ДЕБАГУ
-    if (data.meta) {
-      console.log(`💰 Salary filter applied: ${data.meta.afterSalaryFilter} / ${data.meta.totalFound} jobs`);
-      if (data.meta.salaryFilter) {
-        console.log(`🎯 Filter type: ${data.meta.salaryFilter.type}, value: ${data.meta.salaryFilter.value}`);
-      }
-    }
-
-    console.log(`🎯 Server returned ${foundJobs.length} jobs`);
-
-    // 🔥 Якщо після фільтрації немає вакансій, але є зарплатний запит
-    let analysis = null;
-    if (foundJobs.length === 0 && data.meta?.salaryFilter) {
-      analysis = `На жаль, за запитом "${userQuery}" не знайдено вакансій. Спробуйте знизити планку зарплати або розширити пошук.`;
-    }
-
-    const responseData = {
-      jobs: foundJobs,
-      analysis: analysis,
-      meta: data.meta,
-    };
-
-    searchCache.set(cacheKey, { data: responseData, timestamp: Date.now() });
-
-    return responseData;
-  } catch (error) {
-    console.error('❌ Search error:', error);
-    return { jobs: [], analysis: 'Сталася помилка при пошуку.' };
-  }
-};
-
-  // ─────────────────────────────────────────────
-  // getAIRecommendation — AI тільки вибирає кращі
-  // ─────────────────────────────────────────────
-  const getAIRecommendation = async (userQuery, selectedJobs = null, shownJobIds = []) => {
-  try {
-    console.log('🤖 AI Recommendation requested for:', userQuery);
-    console.log('🚫 Already shown IDs:', shownJobIds);
-
-    let jobsToAnalyze = selectedJobs;
-    let searchMeta = null;
-    
-    if (!jobsToAnalyze) {
-      const searchResult = await searchJobsWithAI(userQuery);
-      jobsToAnalyze = searchResult.jobs;
-      searchMeta = searchResult.meta;
-    }
-
-    // Фільтруємо вже показані вакансії
-    const freshJobs = shownJobIds.length > 0
-      ? jobsToAnalyze.filter(j => !shownJobIds.includes(j.id))
-      : jobsToAnalyze;
-
-    if (freshJobs.length === 0) {
-      if (jobsToAnalyze.length > 0) {
-        return '😔 Більше нових вакансій за цим запитом немає — я вже показав усі знайдені варіанти.\n\n💡 Спробуйте змінити запит: інше місто, нижчу зарплату або іншу галузь.';
-      }
-      return '😔 На жаль, не знайдено вакансій за вашим запитом. Спробуйте змінити критерії пошуку (наприклад, інше місто або нижчу зарплату).';
-    }
-
-    const limitedJobs = freshJobs.slice(0, 10);
-
-    let filterInfo = '';
-    if (searchMeta?.salaryFilter) {
-      const sf = searchMeta.salaryFilter;
-      filterInfo = `\n⚠️ Вакансії вже відфільтровані за зарплатою (${sf.type === 'min' ? `від ${sf.value} Kč/${sf.unit}` : ''}).
-Всі ${freshJobs.length} вакансій відповідають критерію — НЕ фільтруй знову.
-Вибери НАЙКРАЩІ за містом, житлом та іншими критеріями.\n`;
-    }
-
-    const jobsInfo = limitedJobs
-      .map((job, index) => {
-        const slug = job.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-        const jobUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://www.robota-cz.cz'}/job/${job.id}/${slug}`;
-        return `${index + 1}. **${job.title}** — ${job.company}
-   📍 ${job.city} | 💰 ${job.salary || 'не вказано'}
-   🏠 Житло: ${job.housing === 'provide' ? '✅' : job.housing === 'help' ? '🟡' : '❌'}
-   👫 Пари: ${job.couples ? '✅' : '❌'} | 📅 Досвід: ${job.experience === 'without' ? 'не потрібен' : 'потрібен'}
-   🔗 ${jobUrl}`;
-      })
-      .join('\n\n');
-
-    const alreadyShownNote = shownJobIds.length > 0
-      ? `\nУВАГА: Вакансії з ID [${shownJobIds.join(', ')}] вже були показані раніше — НЕ показуй їх знову. Показуй ТІЛЬКИ нові.\n`
-      : '';
-
-    const prompt = `Ти — AI-помічник з пошуку роботи в Чехії.
-Запит користувача: "${userQuery}"
-${filterInfo}${alreadyShownNote}
-ДОСТУПНІ ВАКАНСІЇ (${limitedJobs.length} шт.):
-${jobsInfo}
-
-Вибери ТОП-3 НАЙКРАЩИХ вакансії зі списку вище.
-${searchMeta?.salaryFilter ? 'Зарплатний критерій вже виконано — фільтруй за іншими параметрами.' : ''}
-Відповідай у форматі:
-
-🔥 **Найкращі варіанти для вас:**
-
-**1. [НАЗВА] — [КОМПАНІЯ]**
-📍 [МІСТО] | 💰 [ЗАРПЛАТА] | 🏠 Житло: [✅/❌]
-💡 [Чому підходить — 1 речення]
-🔗 [ПОСИЛАННЯ]
-
-(аналогічно для 2 і 3)`;
-
-    const response = await fetch('/api/recommend', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt }),
-    });
-
-    if (!response.ok) throw new Error(`AI service error: ${response.status}`);
-
-    const data = await response.json();
-    let recommendation = data.recommendation;
-
-    // Конвертуємо URL в посилання
-    recommendation = recommendation.replace(
-      /(https?:\/\/[^\s]+)/g,
-      (url) => `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color:#4F46E5;text-decoration:underline;word-break:break-all;">${url}</a>`
-    );
-
-    return recommendation;
-  } catch (error) {
-    console.error('❌ AI recommendation error:', error);
-    return '😔 Вибачте, зараз не можу отримати рекомендацію. Спробуйте пізніше.';
-  }
-};
-
   return (
     <JobsContext.Provider
       value={{
@@ -396,8 +233,6 @@ ${searchMeta?.salaryFilter ? 'Зарплатний критерій вже ви�
         getJobById,
         fetchJobs,
         refreshJobs: fetchJobs,
-        searchJobsWithAI,
-        getAIRecommendation,
       }}
     >
       {children}

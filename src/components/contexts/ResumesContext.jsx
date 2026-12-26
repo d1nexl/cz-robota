@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import { supabase } from '../../lib/supabase'
+import { splitSkills } from '../../utils/skills'
 
 const ResumesContext = createContext()
 
@@ -64,7 +65,7 @@ export function ResumesProvider({ children }) {
       experience: resume.experience,
       language: resume.language,
       education: resume.education,
-      skills: resume.skills || [],
+      skills: splitSkills(resume.skills),
       contacts: resume.contacts || [],
       description: resume.description || '',
       isVip: resume.is_vip || false,

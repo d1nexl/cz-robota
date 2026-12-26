@@ -99,7 +99,7 @@ export function Tags({ tags }) {
       {tags.map((tag) => (
         <li
           key={tag}
-          className="max-w-full break-words rounded-full bg-[#DDF7EC] px-3.5 py-2 text-[15px] font-medium leading-tight"
+          className="max-w-full break-words rounded-[18px] bg-[#DDF7EC] px-3.5 py-2 text-[15px] font-medium leading-snug transition-colors hover:bg-[#C5F3E4]"
         >
           {tag}
         </li>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { loadOwnContacts, loadPublicContacts } from '../../utils/contacts';
+import { splitSkills } from '../../utils/skills';
 
 const HIDDEN = { showEmail: false, showPhone: false, showLocation: false, showSocial: false };
 const TABLES = { job: 'jobs', resume: 'resumes', gig: 'gigs' };
@@ -70,7 +71,7 @@ export function useProfile(id, currentUser, refreshKey) {
         email: contacts.email || (own ? currentUser.email : ''),
         phone: contacts.phone,
         name: data.name || 'Користувач',
-        skills: data.skills || [],
+        skills: splitSkills(data.skills),
         privacy: { ...HIDDEN, ...data.privacy_settings },
         isAdmin: Boolean(admin.data) || data.role === 'admin',
       });

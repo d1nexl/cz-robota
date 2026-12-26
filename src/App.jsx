@@ -676,6 +676,16 @@ function AppContent() {
         <Route path="*" element={<NotFound />} />
       </Routes>
 
+      <AIAssistant
+        onAddPost={() => setPostWindow('choose')}
+        onNavigate={handleNavigate}
+        onShowAll={(found) => {
+          setSearchQuery('');
+          setFilters({ ...EMPTY_FILTERS, ...found });
+          handleNavigate('home', 'vacancies');
+        }}
+      />
+
       <AnimatePresence>
         {background && (
           <DetailOverlay
@@ -729,8 +739,6 @@ function AppContent() {
         onAddPostClick={() => setPostWindow('choose')}
         onLoginClick={() => setIsLoginOpen(true)}
       />
-
-      <AIAssistant />
     </div>
   );
 }
