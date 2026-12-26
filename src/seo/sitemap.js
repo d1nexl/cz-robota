@@ -63,7 +63,7 @@ export async function fetchSitemapJobs() {
 
 // Справжня дата: коли додали, змінили текст або підтвердили. updated_at не годиться, його міняє кожен перегляд
 const changedAt = (job) =>
-  [job.created_at, job.edited_at, job.confirmed_at].filter(Boolean).reduce((a, b) => (new Date(b) > new Date(a) ? b : a), '');
+  [job.created_at, job.edited_at, job.confirmed_at].filter(Boolean).sort((a, b) => new Date(b) - new Date(a))[0];
 
 const latest = (jobs) =>
   jobs.reduce((max, j) => {
