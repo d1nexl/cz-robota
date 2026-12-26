@@ -1,5 +1,5 @@
-import { FILTERS, filterItems } from './jobFilters';
-import { parseSalary } from './salary';
+import { FILTERS, filterItems } from './jobFilters.js';
+import { parseSalary } from './salary.js';
 
 export const MONTH_HOURS = 168;
 

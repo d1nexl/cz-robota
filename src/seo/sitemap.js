@@ -35,7 +35,8 @@ const JOB_FIELDS = [
   'advances',
   'medical_insurance',
   'created_at',
-  'updated_at',
+  'edited_at',
+  'confirmed_at',
   'title',
 ].join(',');
 const PAGE_SIZE = 1000;
@@ -59,6 +60,10 @@ export async function fetchSitemapJobs() {
   if (!all.length) throw new Error('Supabase returned no jobs');
   return all;
 }
+
+// Справжня дата: коли додали, змінили текст або підтвердили. updated_at не годиться, його міняє кожен перегляд
+const changedAt = (job) =>
+  [job.created_at, job.edited_at, job.confirmed_at].filter(Boolean).reduce((a, b) => (new Date(b) > new Date(a) ? b : a), '');
 
 const latest = (jobs) =>
   jobs.reduce((max, j) => {
@@ -128,7 +133,7 @@ export function buildSitemap(jobs) {
     if (!isJobFresh(job)) continue;
     urls.push({
       loc: jobPath(job),
-      lastmod: job.updated_at || job.created_at,
+      lastmod: changedAt(job),
       changefreq: 'weekly',
       priority: 0.6,
     });

@@ -27,6 +27,7 @@ import {
   cleanCity,
 } from './src/seo/config.js';
 import { fetchSitemapJobs, buildSitemap } from './src/seo/sitemap.js';
+import { INSIGHTS_FIELDS, insightsHtml, staticPageHtml } from './src/seo/pages.js';
 
 export const config = {
   matcher: ['/((?!api/|assets/|_vercel/).*)'],
@@ -192,6 +193,23 @@ function navLinksHtml() {
 const wrapBody = (inner) =>
   `<div style="max-width:1100px;margin:0 auto;padding:110px 16px 40px;font-family:system-ui,sans-serif;color:#334155;line-height:1.6">${inner}</div>`;
 
+// Аналітиці потрібні всі вакансії, тому готовий текст тримаємо 15 хвилин
+const INSIGHTS_TTL = 15 * 60 * 1000;
+let insightsCache = { html: null, at: 0 };
+
+async function insightsBody() {
+  if (!insightsCache.html || Date.now() - insightsCache.at > INSIGHTS_TTL) {
+    try {
+      const { data } = await rest(`jobs?select=${INSIGHTS_FIELDS}&limit=1000`);
+      insightsCache = { html: insightsHtml(data), at: Date.now() };
+    } catch (error) {
+      console.error('Insights error:', error);
+      return insightsCache.html || insightsHtml();
+    }
+  }
+  return insightsCache.html;
+}
+
 // ---------- Визначення сторінки ----------
 async function resolvePage(pathname) {
   // Головна
@@ -213,7 +231,7 @@ async function resolvePage(pathname) {
     return {
       status: 200,
       head: { title: page.title, description: page.description, canonical: pathname },
-      body: '',
+      body: wrapBody(`${pathname === '/insights' ? await insightsBody() : staticPageHtml(pathname)}${navLinksHtml()}`),
     };
   }
 
@@ -380,7 +398,8 @@ export default async function middleware(request) {
     const start = shell.indexOf('<!--seo:start-->');
     const end = shell.indexOf('<!--seo:end-->') + '<!--seo:end-->'.length;
     let html = `${shell.slice(0, start)}${headTags(page.head)}${shell.slice(end)}`;
-    if (page.body) html = html.replace('<!--seo:body-->', page.body);
+    // функція, а не рядок: інакше «$&» у тексті оголошення зіпсував би сторінку
+    if (page.body) html = html.replace('<!--seo:body-->', () => page.body);
 
     return new Response(request.method === 'HEAD' ? null : html, {
       status: page.status,

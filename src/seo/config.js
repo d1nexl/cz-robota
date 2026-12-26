@@ -386,10 +386,13 @@ export function cleanCity(city) {
     .trim();
 }
 
+// Коли роботодавець востаннє казав, що вакансія актуальна: дав оголошення або підтвердив його
+export const jobCheckedAt = (job) => new Date(job?.confirmed_at || job?.created_at || 0).getTime() || 0;
+
 export function isJobFresh(job, now = Date.now()) {
-  const created = new Date(job?.created_at || 0).getTime();
-  if (!created) return false;
-  return now - created < JOB_FRESH_DAYS * 24 * 60 * 60 * 1000;
+  const checked = jobCheckedAt(job);
+  if (!checked) return false;
+  return now - checked < JOB_FRESH_DAYS * 24 * 60 * 60 * 1000;
 }
 
 // "160-170 Kč/год" → { min:160, max:170, unit:'HOUR' }
@@ -453,7 +456,7 @@ const escapeHtml = (s) =>
 export function buildJobPosting(job) {
   if (!job || !isJobFresh(job)) return null;
   const created = new Date(job.created_at);
-  const validThrough = new Date(created.getTime() + JOB_FRESH_DAYS * 24 * 60 * 60 * 1000);
+  const validThrough = new Date(jobCheckedAt(job) + JOB_FRESH_DAYS * 24 * 60 * 60 * 1000);
   const city = cleanCity(job.city);
   const salary = parseSalary(job.salary);
 

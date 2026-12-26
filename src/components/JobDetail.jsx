@@ -6,6 +6,7 @@ import {
   Briefcase,
   Building2,
   CalendarDays,
+  CircleCheck,
   Clock,
   Crown,
   Eye,
@@ -636,6 +637,12 @@ function JobDetail({ onLoginClick, inPanel = false }) {
                       <CalendarDays size={16} />
                       {formatJobDate(job.created_at)}
                     </span>
+                    {job.confirmed_at && (
+                      <span className="inline-flex items-center gap-1.5">
+                        <CircleCheck size={16} />
+                        Актуальна, підтверджено {formatJobDate(job.confirmed_at).toLowerCase()}
+                      </span>
+                    )}
                     <span className="inline-flex items-center gap-1.5">
                       <Eye size={16} />
                       {job.views ?? 0}

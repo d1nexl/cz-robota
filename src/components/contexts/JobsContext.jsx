@@ -61,6 +61,7 @@ export function JobsProvider({ children }) {
       views: job.views ?? 0,
       date: job.date || new Date(job.created_at).toLocaleDateString('uk-UA'),
       created_at: job.created_at,
+      confirmed_at: job.confirmed_at,
       days_old: Math.floor(
         (Date.now() - new Date(job.created_at).getTime()) / (1000 * 3600 * 24)
       ),

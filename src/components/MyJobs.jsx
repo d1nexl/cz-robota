@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Plus, Trash2 } from 'lucide-react';
+import { Check, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { JOB_FIELDS } from '../utils/jobFields';
 import { useAuth } from './contexts/AuthContext';
@@ -11,6 +11,7 @@ import Modal from './Modal';
 import { Page, PageEmpty, PageError, PageLogin, PageSkeleton, SearchField, Tabs } from './page/parts';
 import { mainButton, softButton } from './profile/ProfileText';
 import { shortDate } from '../utils/dateUtils';
+import { jobCheckedAt } from '../seo/config';
 import { industryLook } from '../utils/industryLook';
 import { plural } from '../utils/plural';
 import { salaryParts } from '../utils/salary';
@@ -19,9 +20,13 @@ import { useDetailLink } from '../utils/useDetailLink';
 const HOUR = 60 * 60 * 1000;
 const TOP_DURATION = 72 * HOUR;
 const PAGE = 12;
+const ASK_AFTER = 30 * 24 * HOUR;
 
 const topLeft = (job) =>
   job.is_top && job.top_at ? Math.max(0, new Date(job.top_at).getTime() + TOP_DURATION - Date.now()) : 0;
+
+// Через місяць після публікації чи підтвердження питаємо, чи людей ще шукають
+const isDue = (job) => Date.now() - jobCheckedAt(job) > ASK_AFTER;
 
 const leftText = (ms) => {
   const hours = Math.ceil(ms / HOUR);
@@ -57,7 +62,7 @@ function Stat({ icon, value, label, note, to }) {
   );
 }
 
-function JobRow({ job, replies, busy, onTop, onDelete }) {
+function JobRow({ job, replies, busy, onTop, onConfirm, onDelete }) {
   const { state } = useDetailLink('');
   const { icon, tone } = industryLook(job.industry);
   const { amount, period } = salaryParts(job.salary);
@@ -83,6 +88,12 @@ function JobRow({ job, replies, busy, onTop, onDelete }) {
           <p className="mt-0.5 text-[15px] text-[#48655C]">
             {[job.city, shortDate(job.created_at).toLowerCase()].filter(Boolean).join(', ')}
           </p>
+          {job.confirmed_at && !isDue(job) && (
+            <p className="mt-1 flex items-center gap-1.5 text-[15px] font-semibold text-emerald-700">
+              <Check size={17} strokeWidth={2.6} className="shrink-0" />
+              Актуальна, {shortDate(job.confirmed_at).toLowerCase()}
+            </p>
+          )}
         </div>
         <button
           type="button"
@@ -109,6 +120,31 @@ function JobRow({ job, replies, busy, onTop, onDelete }) {
           to={count > 0 ? `/applications/inbox?job=${job.id}` : undefined}
         />
       </div>
+
+      {isDue(job) && (
+        <div role="group" aria-label={`Чи актуальна «${job.title}»`} className="rounded-[20px] bg-[#DDF7EC] p-3.5">
+          <p className="px-1 text-[17px] font-bold leading-tight">Ще шукаєте людей?</p>
+          <div className="mt-3 grid grid-cols-[1.25fr_1fr] gap-2 max-[359px]:grid-cols-1">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onConfirm(job)}
+              className="press inline-flex min-h-12 items-center justify-center gap-1.5 rounded-[16px] bg-emerald-700 px-2 text-base font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-60"
+            >
+              <Check size={18} strokeWidth={2.6} className="shrink-0" />
+              Ще актуальна
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onDelete(job)}
+              className="press min-h-12 rounded-[16px] bg-white px-2 text-base font-semibold transition hover:bg-[#F2FAF7] disabled:opacity-60"
+            >
+              Уже ні
+            </button>
+          </div>
+        </div>
+      )}
 
       {left > 0 ? (
         <div className="relative overflow-hidden rounded-[20px] bg-[#FFE9B0]">
@@ -205,6 +241,26 @@ function MyJobs({ onAddPost }) {
     showToast(on ? `«${job.title}» у топі на 3 дні` : 'Вакансію прибрано з топу', 'success', on ? 4000 : 2500);
   };
 
+  // Дату ставить база, а не сайт, тож беремо ту, що вона повернула
+  const confirmJob = async (job) => {
+    setBusyId(job.id);
+    const { data, error } = await supabase
+      .from('jobs')
+      .update({ confirmed_at: new Date().toISOString() })
+      .eq('id', job.id)
+      .select('confirmed_at')
+      .single();
+    setBusyId(null);
+    if (error) {
+      console.error('Job confirm error:', error);
+      showToast('Не вдалося підтвердити. Спробуйте ще раз', 'error', 3500);
+      return;
+    }
+    if (due.length === 1) setTab((now) => (now === 'due' ? 'all' : now));
+    setJobs((list) => list.map((item) => (item.id === job.id ? { ...item, ...data } : item)));
+    showToast('Дякуємо! Люди побачать, що вакансія актуальна', 'success', 3500);
+  };
+
   const remove = async () => {
     setBusyId(asked.id);
     const { error } = await supabase.from('jobs').delete().eq('id', asked.id);
@@ -224,8 +280,10 @@ function MyJobs({ onAddPost }) {
   const views = (jobs || []).reduce((sum, job) => sum + (Number(job.views) || 0), 0);
   const inTop = (jobs || []).filter((job) => topLeft(job) > 0);
   const answered = (jobs || []).filter((job) => replies[job.id]);
+  // Найдавніші першими: про них питаємо насамперед
+  const due = (jobs || []).filter(isDue).sort((a, b) => jobCheckedAt(a) - jobCheckedAt(b));
   const query = search.trim().toLowerCase();
-  const found = ({ all: jobs || [], top: inTop, replies: answered }[tab] || []).filter(
+  const found = ({ all: jobs || [], due, top: inTop, replies: answered }[tab] || []).filter(
     (job) => !query || [job.title, job.city, job.company].some((text) => text?.toLowerCase().includes(query)),
   );
 
@@ -272,13 +330,14 @@ function MyJobs({ onAddPost }) {
             Нова вакансія
           </button>
         </div>
-        {(inTop.length > 0 || answered.length > 0) && (
+        {(due.length > 0 || inTop.length > 0 || answered.length > 0) && (
           <Tabs
             label="Які вакансії показати"
             value={tab}
             onChange={setTab}
             options={[
               { id: 'all', label: 'Усі', icon: 'work', count: total },
+              { id: 'due', label: 'Чи ще актуальні', icon: 'clock', count: due.length },
               { id: 'replies', label: 'З відгуками', icon: 'people', count: answered.length },
               { id: 'top', label: 'У топі', icon: 'crown', count: inTop.length },
             ]}
@@ -306,6 +365,7 @@ function MyJobs({ onAddPost }) {
                   replies={replies[job.id]}
                   busy={busyId === job.id}
                   onTop={setTop}
+                  onConfirm={confirmJob}
                   onDelete={(item) => {
                     setAsked(item);
                     setAsking(true);

@@ -1,4 +1,4 @@
-import { adviceText } from '../utils/jobAdvice';
+import { adviceText } from '../utils/jobAdvice.js';
 
 const advice = (id, question, more) => ({ id, question, answer: () => adviceText(id), ...more });
 
