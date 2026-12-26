@@ -4,6 +4,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { JOB_FIELDS } from '../utils/jobFields';
+import { plural } from '../utils/plural';
 import JobCard from './JobCard';
 import SEO from './SEO';
 import NotFound from './NotFound';
@@ -106,7 +107,7 @@ function CityPage() {
                 {city.nameCs} — {city.desc}.{' '}
                 {loading
                   ? 'Завантаження вакансій…'
-                  : `${totalCount} актуальних вакансій від роботодавців, які беруть українців: склади, заводи, будівництво, прибирання, з житлом і без знання чеської.`}
+                  : `${totalCount} ${plural(totalCount, 'актуальна вакансія', 'актуальні вакансії', 'актуальних вакансій')} від роботодавців, які беруть українців: склади, заводи, будівництво, прибирання, з житлом і без знання чеської.`}
               </p>
             </div>
 

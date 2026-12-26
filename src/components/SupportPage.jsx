@@ -29,7 +29,7 @@ function Action({ icon, label, text, ...props }) {
       <Icon3D name={icon} className="h-[52px] w-[52px] shrink-0" />
       <span className="min-w-0 flex-1 leading-snug">
         <span className="block text-[17px] font-bold">{label}</span>
-        <span className="block truncate text-[15px] text-[#48655C]">{text}</span>
+        <span className="block break-words text-[15px] text-[#48655C]">{text}</span>
       </span>
       <ChevronRight size={20} className="shrink-0 text-emerald-700 transition-transform group-hover:translate-x-1" />
     </Tag>

@@ -1,4 +1,5 @@
 // src/seo/config.js
+import { plural } from '../utils/plural.js';
 // Єдине джерело SEO-даних. Використовується:
 //  - React-сторінками (JobsListingPage, CityPage, SEOLinks, JobDetail)
 //  - src/seo/sitemap.js (живий sitemap у middleware.js і копія під час збірки)
@@ -7,7 +8,7 @@
 
 export const SITE_URL = 'https://robota-cz.cz';
 export const SITE_NAME = 'Robota-CZ';
-export const DEFAULT_OG_IMAGE = `${SITE_URL}/modernpreview2.png`;
+export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-cover.jpg`;
 
 // Публічний anon-ключ Supabase (він і так є в клієнтському бандлі).
 export const SUPABASE_URL = 'https://grvsddlatmilvljurfsa.supabase.co';
@@ -306,7 +307,7 @@ export function listingMeta({ profession, city, filter }, count) {
   const title = `${h1} — ${countPhrase(count)} для українців | ${SITE_NAME}`;
   const parts = [];
   parts.push(
-    `${count > 0 ? `${count} актуальних ${count % 10 === 1 && count % 100 !== 11 ? 'вакансія' : 'вакансій'}` : 'Актуальні вакансії'}: ${h1.charAt(0).toLowerCase()}${h1.slice(1)}.`,
+    `${count > 0 ? `${count} ${plural(count, 'актуальна вакансія', 'актуальні вакансії', 'актуальних вакансій')}` : 'Актуальні вакансії'}: ${h1.charAt(0).toLowerCase()}${h1.slice(1)}.`,
   );
   if (p) parts.push(`${p.desc}.`);
   if (f) parts.push(`${f.desc}.`);

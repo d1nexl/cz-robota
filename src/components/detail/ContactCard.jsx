@@ -37,7 +37,7 @@ function ContactRow({ contact }) {
         </span>
         <span className="min-w-0 leading-tight">
           <span className="block text-sm text-[#48655C]">{type.label}</span>
-          <span className="mt-0.5 block truncate text-[17px] font-semibold text-ink">
+          <span className="mt-0.5 block truncate max-[359px]:whitespace-normal max-[359px]:text-[16px] text-[17px] font-semibold text-ink">
             {contact.value}
           </span>
         </span>
@@ -88,7 +88,7 @@ function ContactCard({ id, contacts, unlocked, onLogin, lockedText, onApply, cha
                   </span>
                   <span className="min-w-0 flex-1 leading-tight">
                     <span className="block text-sm text-[#48655C]">{type.label}</span>
-                    <span aria-hidden="true" className="mt-0.5 block truncate text-[17px] font-semibold tracking-wide text-[#7C988F]">
+                    <span aria-hidden="true" className="mt-0.5 block truncate max-[359px]:whitespace-normal max-[359px]:text-[16px] text-[17px] font-semibold tracking-wide text-[#7C988F]">
                       {type.masked}
                     </span>
                   </span>

@@ -4,6 +4,7 @@ import { useParams, useNavigate, useLocation, Link, Navigate } from 'react-route
 import { ArrowLeft } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { JOB_FIELDS } from '../utils/jobFields';
+import { plural } from '../utils/plural';
 import JobCard from './JobCard';
 import SEO from './SEO';
 import NotFound from './NotFound';
@@ -191,7 +192,7 @@ function JobsListingPage() {
               <p className="mt-3 text-[17px] text-[#1E4A3E]">
                 {loading
                   ? 'Завантаження вакансій…'
-                  : `${totalCount} актуальних вакансій для українців в Чехії`}
+                  : `${totalCount} ${plural(totalCount, 'актуальна вакансія', 'актуальні вакансії', 'актуальних вакансій')} для українців в Чехії`}
               </p>
             </div>
 

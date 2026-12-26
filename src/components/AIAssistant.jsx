@@ -6,7 +6,7 @@ import { useJobs } from './contexts/JobsContext';
 import Icon3D from './Icon3D';
 import RichText, { Links } from './RichText';
 import Robot from './Robot';
-import { ASK_ROBIK } from '../utils/askRobik';
+import { ASK_ROBIK, takeEarlyQuestion } from '../utils/askRobik';
 import { reply, searchReply } from '../utils/assistant';
 import { startQuery } from '../utils/jobSearch';
 import { QUESTIONS } from '../utils/jobAdvice';
@@ -460,6 +460,8 @@ function AIAssistant({ onAddPost, onNavigate, onShowAll }) {
   useEffect(() => {
     const onAsk = ({ detail }) => askRef.current(detail);
     window.addEventListener(ASK_ROBIK, onAsk);
+    const early = takeEarlyQuestion();
+    if (early !== null) askRef.current(early);
     return () => window.removeEventListener(ASK_ROBIK, onAsk);
   }, []);
 

@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import sitemapPlugin from './vite-plugin-sitemap.js';
+import preloadPlugin from './vite-plugin-preload.js';
 import apiPlugin from './vite-plugin-api.js';
 
 export default defineConfig({
@@ -37,6 +38,7 @@ export default defineConfig({
     }),
     sitemapPlugin(),
     apiPlugin(),
+    preloadPlugin(),
   ],
   // Службові записи в консоль потрібні лише під час розробки
   esbuild: { pure: ['console.log', 'console.debug'] },

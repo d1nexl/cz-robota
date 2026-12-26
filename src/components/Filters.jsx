@@ -176,7 +176,7 @@ function FilterWindow({ open, onClose, type, items, filters, chosen, onPatch, on
             <h3 id="filter-industries" className="mb-3 text-[17px] font-bold">
               Яка робота
             </h3>
-            <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+            <div className="grid grid-cols-3 gap-2.5 max-[379px]:grid-cols-2 sm:grid-cols-4">
               {live.map(([id, label]) => {
                 const { icon, tone } = industryLook(id);
                 return (
@@ -209,9 +209,9 @@ function FilterWindow({ open, onClose, type, items, filters, chosen, onPatch, on
                 type="button"
                 aria-pressed={perkOn(filters, perk)}
                 onClick={() => onPatch(togglePerk(filters, perk))}
-                className="choice group !gap-2.5 !px-2.5 !text-[15px]"
+                className="choice group !gap-2.5 !px-2.5 !text-[15px] max-[379px]:!gap-1.5 max-[359px]:!px-1.5 max-[359px]:!text-[14px]"
               >
-                <Icon3D name={perk.icon} className="h-10 w-10 shrink-0" />
+                <Icon3D name={perk.icon} className="h-10 w-10 shrink-0 max-[379px]:h-8 max-[379px]:w-8" />
                 <span className="min-w-0 leading-tight">
                   {perk.label}
                   <span className="choice__hint block text-sm tabular-nums">{counts[perk.key]}</span>

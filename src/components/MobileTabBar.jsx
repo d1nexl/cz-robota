@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { BriefcaseBusiness, Heart, Plus, User, Zap } from 'lucide-react';
 
 function Tab({ icon: Icon, label, active, ...props }) {
-  const className = `flex min-h-[54px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl text-[12px] leading-none ${
+  const className = `flex min-h-[54px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl text-[12px] leading-none max-[359px]:text-[11px] max-[359px]:tracking-[-0.03em] ${
     active ? 'font-semibold text-emerald-700' : 'font-medium text-[#48655C]'
   }`;
   const content = (

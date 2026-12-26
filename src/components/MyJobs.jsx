@@ -39,14 +39,14 @@ function Stat({ icon, value, label, note, to }) {
   return (
     <Tag
       {...(to && { to })}
-      className={`group relative flex min-w-0 items-center gap-2.5 rounded-[20px] bg-[#F2FAF7] p-2.5 pr-3 ${
+      className={`group relative flex min-w-0 items-center gap-2.5 rounded-[20px] bg-[#F2FAF7] p-2.5 pr-3 max-[359px]:gap-1.5 max-[359px]:px-2 ${
         to ? 'press transition hover:-translate-y-0.5 hover:bg-[#DDF7EC]' : ''
       }`}
     >
-      <Icon3D name={icon} className="h-11 w-11 shrink-0" />
+      <Icon3D name={icon} className="h-11 w-11 shrink-0 max-[359px]:h-8 max-[359px]:w-8" />
       <span className="min-w-0 leading-tight">
         <span className="block text-xl font-bold tabular-nums">{value}</span>
-        <span className="block text-[15px] text-[#48655C]">{label}</span>
+        <span className="block text-[15px] text-[#48655C] max-[359px]:text-[13px] max-[359px]:tracking-tight">{label}</span>
       </span>
       {note && (
         <span className="absolute -top-2 right-2.5 rounded-full bg-[#E93F62] px-2.5 py-0.5 text-sm font-bold text-white">

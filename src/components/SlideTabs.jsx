@@ -6,10 +6,10 @@ import Icon3D from './Icon3D';
 function SlideTabs({ id: group, label, options, value, onChange, compact = false }) {
   const calm = useReducedMotion();
   const size = compact
-    ? 'gap-1 px-1.5 text-[15px] sm:gap-1.5 sm:px-3 sm:text-base'
+    ? 'gap-1 px-1 text-[15px] max-[389px]:flex-col max-[389px]:gap-0 max-[389px]:py-1.5 max-[389px]:!rounded-[20px] sm:gap-1.5 sm:px-3 sm:text-base'
     : 'gap-1.5 pl-2.5 pr-3.5 text-base sm:pl-3.5 sm:pr-5';
   return (
-    <div role="group" aria-label={label} className="flex rounded-full bg-[#DDF3EA] p-1">
+    <div role="group" aria-label={label} className={`flex rounded-full bg-[#DDF3EA] p-1 ${compact ? 'max-[389px]:rounded-[24px]' : ''}`}>
       {options.map(({ id, label: text, icon }) => {
         const active = value === id;
         return (
@@ -26,7 +26,7 @@ function SlideTabs({ id: group, label, options, value, onChange, compact = false
               <motion.span
                 layoutId={calm ? undefined : group}
                 transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-                className="absolute inset-0 rounded-full bg-white shadow-[0_8px_18px_-10px_rgba(4,90,72,0.7)]"
+                className="absolute inset-0 rounded-[inherit] bg-white shadow-[0_8px_18px_-10px_rgba(4,90,72,0.7)]"
               />
             )}
             <Icon3D name={icon} className={`relative ${compact ? 'h-7 w-7 sm:h-8 sm:w-8' : 'h-8 w-8'}`} />
