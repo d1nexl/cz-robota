@@ -28,6 +28,7 @@ import { useToast } from './ToastContainer';
 import { useAuth } from '../components/contexts/AuthContext';
 import { useJobs } from '../components/contexts/JobsContext';
 import { supabase } from '../lib/supabase';
+import { loadOwnContacts } from '../utils/contacts';
 import { getVisitorId } from '../utils/visitorId';
 import { extractIdFromSlug } from '../components/utils/slugify';
 import SimilarJobs from './SimilarJobs';
@@ -248,11 +249,12 @@ function JobDetail({ onLoginClick, inPanel = false }) {
 
       const { data, error } = await supabase
         .from('profiles')
-        .select('name, phone, email')
+        .select('name')
         .eq('id', user.id)
         .single();
 
       if (!error && data) {
+        Object.assign(data, await loadOwnContacts(user.id));
         setApplicantProfile(data);
         setApplyForm((prev) => ({
           ...prev,

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { loadOwnContacts, loadPublicContacts } from '../../utils/contacts';
 
 const HIDDEN = { showEmail: false, showPhone: false, showLocation: false, showSocial: false };
 const TABLES = { job: 'jobs', resume: 'resumes', gig: 'gigs' };
@@ -47,24 +48,27 @@ export function useProfile(id, currentUser, refreshKey) {
     let live = true;
     setStatus('loading');
     (async () => {
-      const [found, admin, nextReviews, nextPosts] = await Promise.all([
+      const own = currentUser?.id === id;
+      const [found, contacts, admin, nextReviews, nextPosts] = await Promise.all([
         supabase.from('profiles').select('*').eq('id', id).maybeSingle(),
+        own ? loadOwnContacts(id) : loadPublicContacts(id),
         supabase.from('admins').select('user_id').eq('user_id', id).maybeSingle(),
         loadReviews(id),
         loadPosts(id),
       ]);
       if (!live) return;
       if (found.error) console.error('Profile error:', found.error);
-      const own = currentUser?.id === id;
       // Свій профіль показуємо, навіть якщо запису в базі ще немає
       const data =
-        found.data || (own ? { id, name: currentUser.name, email: currentUser.email } : null);
+        found.data || (own ? { id, name: currentUser.name } : null);
       if (!data) {
         setStatus(found.error ? 'error' : 'missing');
         return;
       }
       setProfile({
         ...data,
+        email: contacts.email || (own ? currentUser.email : ''),
+        phone: contacts.phone,
         name: data.name || 'Користувач',
         skills: data.skills || [],
         privacy: { ...HIDDEN, ...data.privacy_settings },

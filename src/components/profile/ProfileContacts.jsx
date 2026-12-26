@@ -27,7 +27,7 @@ function Contact({ icon: Icon, label, value, children }) {
 const row = 'flex min-w-0 items-center gap-3 rounded-[20px] bg-[#F2FAF7] p-2.5 pr-3';
 
 // Свої контакти людина відкриває чи ховає прямо тут, чужі бачить лише відкриті
-function ProfileContacts({ profile, isOwn, save, onSettings, className = '' }) {
+function ProfileContacts({ profile, isOwn, isGuest, save, onSettings, className = '' }) {
   const { showToast } = useToast();
   const [busy, setBusy] = useState(false);
 
@@ -108,9 +108,11 @@ function ProfileContacts({ profile, isOwn, save, onSettings, className = '' }) {
               ),
             )}
       </div>
-      {!isOwn && !open.length && (
+      {!isOwn && (isGuest || !open.length) && (
         <p className="text-base leading-relaxed text-[#48655C]">
-          Тут контактів немає. Дивіться їх в оголошеннях цієї людини.
+          {isGuest
+            ? 'Увійдіть, щоб побачити контакти.'
+            : 'Тут контактів немає. Дивіться їх в оголошеннях цієї людини.'}
         </p>
       )}
     </section>

@@ -147,6 +147,7 @@ function ProfileContent({ data, isOwn, user, onAddPostClick, onSettingsClick }) 
           <ProfileContacts
             profile={profile}
             isOwn={isOwn}
+            isGuest={!user}
             save={save}
             onSettings={onSettingsClick}
             className="order-3"

@@ -29,6 +29,7 @@ import EmployerApplications from '../src/components/EmployerApplications';
 import LegalPages from './components/LegalPages';
 import SettingsModal from './components/SettingsModal';
 import { supabase } from './lib/supabase';
+import { loadOwnContacts } from './utils/contacts';
 import RoleSelectionModal from './components/Auth/RoleSelectionModal';
 import { SavedJobsProvider } from '../src/components/contexts/SavedJobsContext';
 import { AuthProvider, useAuth } from '../src/components/contexts/AuthContext';
@@ -272,7 +273,7 @@ function AppContent() {
 
           if (!error && data) {
             console.log('🔄 Loaded fresh profile for settings:', data);
-            setProfileData(data);
+            setProfileData({ ...data, ...(await loadOwnContacts(targetUserId)) });
           }
         } catch (err) {
           console.error('Failed to load profile:', err);
@@ -489,7 +490,7 @@ function AppContent() {
           console.error('Error fetching profile:', error);
         } else if (data) {
           console.log('✅ Profile refreshed from DB:', data);
-          setProfileData(data);
+          setProfileData({ ...data, ...(await loadOwnContacts(targetUserId)) });
         }
       } catch (err) {
         console.error('Failed to refresh profile:', err);
