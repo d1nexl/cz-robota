@@ -1,44 +1,32 @@
 import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import {
   ArrowLeft,
-  Heart,
-  Building2,
-  MapPin,
-  Clock,
-  MessageCircle,
+  Banknote,
   Briefcase,
-  Phone,
-  Mail,
-  MessageSquare,
-  Eye,
-  Calendar,
-  DollarSign,
-  Shield,
-  Home,
-  Globe,
-  Star,
-  GraduationCap,
-  Languages,
-  Send,
-  Share2,
-  Info,
-  FileText,
-  Users,
-  Lock,
-  ChevronUp,
-  Flame,
-  Flag,
-  X,
-  Check,
+  Building2,
+  CalendarDays,
+  Clock,
   Crown,
+  Eye,
+  FileText,
+  Flag,
+  Flame,
+  Globe,
+  GraduationCap,
+  Heart,
+  House,
+  Languages,
+  MapPin,
+  Share2,
   ShieldCheck,
+  TrendingUp,
+  Users,
 } from 'lucide-react';
 import { useSavedJobs } from '../components/contexts/SavedJobsContext';
 import { useToast } from './ToastContainer';
 import { useAuth } from '../components/contexts/AuthContext';
 import { useJobs } from '../components/contexts/JobsContext';
-import { formatRelativeDate } from '../utils/dateUtils';
 import { supabase } from '../lib/supabase';
 import { getVisitorId } from '../utils/visitorId';
 import { extractIdFromSlug } from '../components/utils/slugify';
@@ -46,14 +34,22 @@ import SimilarJobs from './SimilarJobs';
 import DetailSkeleton from './DetailSkeleton';
 import { useGoBack } from '../utils/useDetailLink';
 import SalaryCalculator from './SalaryCalculator';
-import { parseSalary, salaryParts } from '../utils/salary';
+import { formatKc, parseSalary, salaryParts } from '../utils/salary';
+import { industryLook } from '../utils/industryLook';
 import { getJobTags } from '../components/utils/getJobTags';
 import ReportModal from './ReportModal';
 import SEO from './SEO';
 import NotFound from './NotFound';
 import { jobMeta, buildJobPosting } from '../seo/config';
 import ShareModal from './ShareModal';
-import VerifiedBadge from './VerifiedBadge';
+import ActionBar from './detail/ActionBar';
+import ApplyModal from './detail/ApplyModal';
+import ContactCard from './detail/ContactCard';
+import DetailCover from './detail/DetailCover';
+import DetailPhoto from './detail/DetailPhoto';
+import PersonCard from './detail/PersonCard';
+import RichText from './detail/RichText';
+import { CoverButton, Facts, SectionTitle, Tags, card } from './detail/parts';
 
 const TOP_DURATION = 3 * 24 * 60 * 60 * 1000;
 
@@ -88,133 +84,11 @@ const getIndustryLabel = (industry) => {
   return industryMap[key] || industry;
 };
 
-function DetailCard({ children, className = '' }) {
-  return (
-    <section
-      className={`relative overflow-hidden rounded-[28px] bg-white p-4 shadow-[0_10px_30px_-18px_rgba(4,90,72,0.35)] max-[380px]:p-3.5 sm:p-7 ${className}`}
-    >
-      {children}
-    </section>
-  );
-}
-
-function IconPill({ icon: Icon, children, tone = 'slate', className = '' }) {
-  const tones = {
-    slate: 'border-slate-200 bg-white text-slate-600',
-    green: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-    orange: 'border-orange-200 bg-orange-50 text-orange-700',
-    blue: 'border-sky-200 bg-sky-50 text-sky-700',
-  };
-
-  return (
-    <span
-      className={`inline-flex min-w-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium max-[380px]:px-2.5 max-[380px]:text-[11px] ${tones[tone]} ${className}`}
-    >
-      {Icon && <Icon size={14} className="shrink-0" />}
-      <span className="min-w-0 break-normal leading-snug">{children}</span>
-    </span>
-  );
-}
-
-function ActionIconButton({
-  children,
-  onClick,
-  title,
-  active = false,
-  tone = 'slate',
-}) {
-  const activeClass = active
-    ? 'border-emerald-200 bg-emerald-50 text-emerald-600'
-    : tone === 'red'
-      ? 'border-slate-200 bg-white/90 text-slate-400 hover:border-red-200 hover:bg-red-50 hover:text-red-500'
-      : tone === 'blue'
-        ? 'border-slate-200 bg-white/90 text-slate-400 hover:border-sky-200 hover:bg-sky-50 hover:text-sky-600'
-        : 'border-slate-200 bg-white/90 text-slate-400 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-600';
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={title}
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border shadow-[0_8px_20px_rgba(15,23,42,0.08)] backdrop-blur transition hover:scale-105 sm:h-11 sm:w-11 ${activeClass}`}
-    >
-      {children}
-    </button>
-  );
-}
-
-function SectionTitle({ icon: Icon, children }) {
-  return (
-    <div className="mb-4 flex items-center gap-2.5 text-xl font-semibold text-ink">
-      <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#DDF7EC] text-emerald-700">
-        <Icon size={18} />
-      </span>
-      <span>{children}</span>
-    </div>
-  );
-}
-
-function InfoRow({ icon: Icon, label, value }) {
-  if (!value) return null;
-
-  return (
-    <div className="flex min-w-0 items-start gap-3 rounded-2xl bg-white p-3">
-      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#DDF7EC] text-emerald-700">
-        <Icon size={16} />
-      </span>
-      <div className="min-w-0 leading-snug">
-        <div className="text-sm text-[#48655C]">{label}</div>
-        <div className="mt-0.5 break-words text-base font-semibold text-ink">
-          {value}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ContactButton({ contact, onClick, getContactIcon, getContactLabel }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onClick(contact)}
-      className="group flex min-h-12 w-full min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3 text-left text-sm font-bold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
-    >
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-emerald-600 ring-1 ring-slate-100 group-hover:bg-white">
-        {getContactIcon(contact.type)}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate">{contact.value}</span>
-        <span className="block text-[11px] font-bold text-slate-400">
-          {getContactLabel(contact.type)}
-        </span>
-      </span>
-    </button>
-  );
-}
-
-function MethodButton({ active, onClick, children, method }) {
-  const activeClass = active
-    ? method === 'telegram'
-      ? 'border-sky-500 bg-sky-500 text-white shadow-[0_10px_24px_rgba(14,165,233,0.25)]'
-      : method === 'viber'
-        ? 'border-violet-500 bg-violet-500 text-white shadow-[0_10px_24px_rgba(124,58,237,0.22)]'
-        : 'border-emerald-500 bg-emerald-500 text-white shadow-[0_10px_24px_rgba(16,185,129,0.25)]'
-    : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700';
-
-  return (
-    <button
-      type="button"
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border px-3 text-sm font-black transition active:scale-[0.98] ${activeClass}`}
-      onClick={onClick}
-    >
-      {children}
-      {active && <Check size={14} strokeWidth={3} />}
-    </button>
-  );
-}
+// Теги, які повторюють умови з плиток, вдруге не показуємо
+const KNOWN_TAG = /^(житло|без житла|медстрах|аванс|для (всіх|чоловіків|жінок)$)/i;
 
 function JobDetail({ onLoginClick, inPanel = false }) {
-  const { id, slug } = useParams();
+  const { id } = useParams();
   const goBack = useGoBack();
   const actualId = extractIdFromSlug(id) || id;
   const { isSaved, toggleSaved } = useSavedJobs();
@@ -432,21 +306,9 @@ function JobDetail({ onLoginClick, inPanel = false }) {
 
       if (error) throw error;
 
-      // 👇 Додай ось тут, після insert і перед functions.invoke
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      console.log('Session token:', session?.access_token);
-
-      const { data: funcData, error: funcError } =
-        await supabase.functions.invoke('send-job-application-email', {
-          body: {
-            job,
-            application,
-          },
-        });
-
-      console.log('Function response:', funcData, funcError); // 👈 і ось тут
+      await supabase.functions.invoke('send-job-application-email', {
+        body: { job, application },
+      });
 
       showToast(
         "Відгук успішно надіслано! Роботодавець зв'яжеться з вами",
@@ -498,61 +360,6 @@ function JobDetail({ onLoginClick, inPanel = false }) {
     }
   };
 
-  const handleContactClick = (contact) => {
-    let link = '';
-
-    switch (contact.type) {
-      case 'phone':
-        link = `tel:${contact.value.replace(/[^0-9+]/g, '')}`;
-        break;
-      case 'whatsapp':
-        link = `https://wa.me/${contact.value.replace(/[^0-9]/g, '')}`;
-        break;
-      case 'viber':
-        link = `viber://chat?number=${contact.value.replace(/[^0-9]/g, '')}`;
-        break;
-      case 'telegram':
-        link = `https://t.me/${contact.value.replace('@', '')}`;
-        break;
-      case 'email':
-        link = `mailto:${contact.value}`;
-        break;
-      default:
-        break;
-    }
-
-    if (link) window.open(link, '_blank');
-    showToast(`Зв'язок через ${getContactLabel(contact.type)}`, 'info', 2000);
-  };
-
-  const getContactLabel = (type) => {
-    const labels = {
-      phone: 'телефон',
-      whatsapp: 'WhatsApp',
-      viber: 'Viber',
-      telegram: 'Telegram',
-      email: 'email',
-    };
-    return labels[type] || type;
-  };
-
-  const getContactIcon = (type) => {
-    switch (type) {
-      case 'phone':
-        return <Phone size={16} />;
-      case 'whatsapp':
-        return <MessageCircle size={16} />;
-      case 'viber':
-        return <MessageSquare size={16} />;
-      case 'telegram':
-        return <Send size={16} />;
-      case 'email':
-        return <Mail size={16} />;
-      default:
-        return <Phone size={16} />;
-    }
-  };
-
   const getContractLabel = (type) => {
     const contracts = {
       hpp: 'HPP (повна офіційна)',
@@ -594,18 +401,19 @@ function JobDetail({ onLoginClick, inPanel = false }) {
     const housingPrice = currentJob?.housing_price;
     const pricePeriod = currentJob?.housing_price_period;
     const housingNote = currentJob?.housing_note?.trim();
-    const periodLabel = pricePeriod === 'day' ? 'Kč/доба' : 'Kč/міс';
+    const priceText = Number(housingPrice) > 0 ? formatKc(Number(housingPrice)) : `${housingPrice} Kč`;
+    const periodLabel = pricePeriod === 'day' ? 'за добу' : 'за місяць';
 
     if (housing === 'provide') {
-      if (paymentType === 'free') return 'Надається житло безкоштовно';
+      if (paymentType === 'free') return 'Надається безкоштовно';
       if (paymentType === 'paid' && housingPrice) {
-        return `Надається житло, ${housingPrice} ${periodLabel}`;
+        return `Надається, ${priceText} ${periodLabel}`;
       }
-      return 'Надається житло';
+      return 'Надається';
     }
 
     if (housing === 'help') return housingNote || 'Допомога з пошуком житла';
-    if (housing === 'not') return 'Житло не надається';
+    if (housing === 'not') return 'Не надається';
     return '';
   };
 
@@ -620,23 +428,6 @@ function JobDetail({ onLoginClick, inPanel = false }) {
       default:
         return value || '';
     }
-  };
-
-  const getBooleanLabel = (value, yes = 'Є', no = 'Немає') => {
-    if (value === true) return yes;
-    if (value === false) return no;
-    return '';
-  };
-
-  const formatDate = (dateString) => {
-    if (!dateString) return null;
-    const date = new Date(dateString);
-    if (Number.isNaN(date.getTime())) return null;
-    return date.toLocaleDateString('uk-UA', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    });
   };
 
   if (loading) {
@@ -663,7 +454,6 @@ function JobDetail({ onLoginClick, inPanel = false }) {
     Date.now() - new Date(job.top_at).getTime() < TOP_DURATION;
   // У панелі під оголошенням уже є <main> сторінки зі списком
   const Shell = inPanel ? 'div' : 'main';
-  const detailTags = getJobTags(job);
 
   const isVipJobDetail = job?.isVip === true || job?.is_vip === true;
   const jobSeo = jobMeta(job);
@@ -682,6 +472,57 @@ function JobDetail({ onLoginClick, inPanel = false }) {
   // Для місячної зарплати без ціни житла рахувати нічого
   const showCalculator =
     averageSalary !== null && (parsedSalary.unit === 'hour' || rentPerMonth > 0);
+
+  const { icon: IndustryIcon, tone: industryTone } = industryLook(job.industry);
+  const contract = job.contractType || job.contract_type;
+  const workType = job.workType || job.work_type;
+  const yesNo = (value, yes, no) => (value === true ? yes : value === false ? no : '');
+
+  const housing = {
+    icon: House,
+    label: 'Житло',
+    value: getHousingLabel(job),
+    look: job.housing === 'provide' ? 'strong' : job.housing === 'help' ? 'good' : 'off',
+  };
+  const withHousing = job.housing === 'provide' || job.housing === 'help';
+
+  const facts = [
+    withHousing && { ...housing, wide: true },
+    { icon: FileText, label: 'Договір', value: contract && getContractLabel(contract) },
+    {
+      icon: ShieldCheck,
+      label: 'Медстраховка',
+      value: yesNo(job.medical_insurance, 'Є', 'Немає'),
+      look: job.medical_insurance ? 'good' : 'off',
+    },
+    {
+      icon: Banknote,
+      label: 'Аванси',
+      value: yesNo(job.advances, 'Є', 'Немає'),
+      look: job.advances ? 'good' : 'off',
+    },
+    { icon: Languages, label: 'Чеська мова', value: job.language && getLanguageLabel(job.language) },
+    { icon: GraduationCap, label: 'Досвід', value: job.experience && getExperienceLabel(job.experience) },
+    { icon: Users, label: 'Для кого', value: getGenderAudienceLabel(job.gender_audience) },
+    { icon: Building2, label: 'Хто наймає', value: workType && getWorkTypeLabel(workType) },
+    job.remote && { icon: Globe, label: 'Формат', value: 'Віддалена робота' },
+    !withHousing && housing,
+  ].filter((item) => item?.value);
+
+  const shown = new Set(facts.map((item) => String(item.value).toLowerCase()));
+  const extraTags = getJobTags(job)
+    .map((tag) => tag.label?.trim())
+    .filter((label) => label && !KNOWN_TAG.test(label) && !shown.has(label.toLowerCase()));
+
+  const login = () => {
+    if (onLoginClick) onLoginClick();
+    else showToast('🔐 Будь ласка, увійдіть в акаунт', 'info', 3000);
+  };
+  const apply = user ? () => setShowApplyModal(true) : undefined;
+  const showContacts = () =>
+    document
+      .getElementById('job-contacts')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
   return (
     <>
@@ -706,7 +547,7 @@ function JobDetail({ onLoginClick, inPanel = false }) {
       <Shell
         className={
           inPanel
-            ? 'px-3 pb-10 pt-4 sm:px-6'
+            ? 'px-3 pt-4 sm:px-6'
             : 'under-header min-h-screen bg-[linear-gradient(180deg,#BDF3E0_0,#F2FAF7_420px)] px-3 pb-8 pt-24 sm:px-6 sm:pt-28'
         }
       >
@@ -723,390 +564,110 @@ function JobDetail({ onLoginClick, inPanel = false }) {
           )}
 
           <div className="grid min-w-0 gap-4 lg:grid-cols-[1fr_360px] xl:gap-6">
-            <div className="min-w-0">
-              <DetailCard
-                className={
-                  isVipJobDetail
-                    ? `
-relative
-overflow-hidden
-border border-amber-200/70
-
-bg-[radial-gradient(circle_at_top_right,rgba(251,191,36,0.22),transparent_30%),radial-gradient(circle_at_bottom_left,rgba(249,115,22,0.14),transparent_24%),linear-gradient(180deg,rgba(255,251,235,0.98),rgba(255,247,237,0.96))]
-
-shadow-[0_24px_70px_rgba(245,158,11,0.18)]
-
-before:absolute
-before:inset-0
-before:bg-[linear-gradient(120deg,transparent,rgba(255,255,255,0.16),transparent)]
-before:animate-[shine_7s_linear_infinite]
-`
-                    : 'relative'
-                }
-              >
-                {isVipJobDetail && (
-                  <>
-                    <div className="pointer-events-none absolute inset-0 rounded-[28px] ring-1 ring-amber-300/40" />
-
-                    <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
-
-                    <div className="pointer-events-none absolute -right-20 -top-20 h-52 w-52 rounded-full bg-amber-300/20 blur-3xl" />
-
-                    <div className="pointer-events-none absolute -left-16 bottom-0 h-40 w-40 rounded-full bg-orange-300/15 blur-3xl" />
-
-                    <div className="pointer-events-none absolute right-5 top-5 text-amber-300 animate-pulse">
-                      ✦
-                    </div>
-                  </>
-                )}
-
-                {job.image_url && (
-                  <div className="-mx-4 -mt-4 mb-4 overflow-hidden rounded-t-[26px] bg-slate-100 max-[380px]:-mx-3.5 max-[380px]:-mt-3.5 sm:-mx-6 sm:-mt-6">
-                    <img
-                      src={job.image_url}
-                      alt={job.title || 'Фото вакансії'}
-                      className="h-52 w-full object-cover sm:h-72 lg:h-80"
-                      loading="lazy"
-                    />
-                  </div>
-                )}
-
-                <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0 flex-1">
-                    <div className="mb-3 flex flex-wrap items-center gap-2">
-                      {isVipJobDetail ? (
-                        <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/50 bg-white/70 px-4 py-2 backdrop-blur-xl shadow-[0_10px_30px_rgba(245,158,11,0.18)]">
-                          <div className="relative flex h-2.5 w-2.5">
-                            <div className="absolute inset-0 animate-ping rounded-full bg-amber-400 opacity-75" />
-                            <div className="relative h-2.5 w-2.5 rounded-full bg-amber-500" />
-                          </div>
-
-                          <Crown size={14} className="text-amber-600" />
-
-                          <span className="text-[11px] font-black uppercase tracking-[0.12em] text-amber-700">
-                            Premium вакансія
-                          </span>
-                        </div>
-                      ) : (
-                        <>
-                          {isTopJob && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.1em] text-white shadow-[0_10px_24px_rgba(16,185,129,0.28)]">
-                              <ChevronUp size={13} />
-                              TOP
-                            </span>
-                          )}
-                          {(job.views || 0) >= 350 && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-orange-500 to-red-500 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.1em] text-white shadow-[0_10px_24px_rgba(249,115,22,0.24)]">
-                              <Flame size={13} />
-                              HOT
-                            </span>
-                          )}
-                        </>
-                      )}
-                    </div>
-
-                    <h1
-                      className={`break-words text-[25px] font-bold leading-tight tracking-[-0.025em] text-ink max-[380px]:text-[22px] sm:text-4xl`}
+            <div className="grid min-w-0 content-start gap-4 xl:gap-5">
+              <DetailCover
+                vip={isVipJobDetail}
+                badge={
+                  <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+                    <span
+                      className={`grid h-[60px] w-[60px] shrink-0 place-items-center rounded-[20px] shadow-[0_12px_26px_-14px_rgba(4,60,60,0.8)] ${industryTone}`}
                     >
-                      {job.title} в {job.city}
-                    </h1>
-
-                    <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-sm font-semibold text-slate-500">
-                      <span className="inline-flex min-w-0 items-center gap-1.5">
-                        <Building2
-                          size={15}
-                          className="shrink-0 text-slate-400"
-                        />
-                        <span className="truncate text-slate-700">
-                          {job.company || 'Роботодавець'}
-                        </span>
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-2">
-                    <ActionIconButton
-                      onClick={handleToggleSaved}
-                      active={saved}
-                      tone="red"
-                      title="Зберегти"
-                    >
-                      <Heart size={19} fill={saved ? 'currentColor' : 'none'} />
-                    </ActionIconButton>
-                    <ActionIconButton
-                      onClick={() => setIsShareModalOpen(true)}
-                      title="Поділитись вакансією"
-                      tone="blue"
-                    >
-                      <Share2 size={18} />
-                    </ActionIconButton>
-                    <ActionIconButton
-                      onClick={() => setIsReportModalOpen(true)}
-                      title="Поскаржитись на вакансію"
-                      tone="red"
-                    >
-                      <Flag size={18} />
-                    </ActionIconButton>
-                  </div>
-                </div>
-
-                <div className="mt-5 flex flex-wrap gap-2 border-b border-slate-200/70 pb-5">
-                  <IconPill icon={MapPin}>
-                    {job.city || 'Місто не вказано'}
-                  </IconPill>
-                  {job.industry && (
-                    <IconPill icon={Briefcase}>
-                      {getIndustryLabel(job.industry)}
-                    </IconPill>
-                  )}
-                  {job.schedule && (
-                    <IconPill icon={Clock}>{job.schedule}</IconPill>
-                  )}
-                  <IconPill
-                    icon={Calendar}
-                    tone={
-                      formatJobDate(job.created_at) === 'Сьогодні'
-                        ? 'green'
-                        : 'slate'
-                    }
-                  >
-                    {formatJobDate(job.created_at)}
-                  </IconPill>
-                  <IconPill icon={Eye}>{job.views ?? 0}</IconPill>
-                </div>
-
-                <div className="mt-6">
-                  <p className="flex flex-wrap items-baseline gap-x-2.5">
-                    <span className="text-[32px] font-bold leading-tight tracking-[-0.015em] text-emerald-700 [word-spacing:0.08em] sm:text-[40px]">
-                      {salary.amount || 'Не вказано'}
+                      <IndustryIcon size={30} strokeWidth={1.8} />
                     </span>
-                    <span className="text-lg text-[#48655C]">{salary.period}</span>
-                  </p>
-                  <p className="mt-1 text-[15px] text-[#48655C]">
-                    Зарплату вказав роботодавець
-                  </p>
-                </div>
-
-                {detailTags.length > 0 && (
-                  <div className="mt-5 flex flex-wrap gap-2">
-                    {detailTags.map((tag, i) => (
-                      <span
-                        key={`${tag.label}-${i}`}
-                        className={`inline-flex max-w-full items-center rounded-full border px-3 py-1.5 text-sm font-medium ${
-                          tag.color === 'green'
-                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                            : tag.color === 'amber'
-                              ? 'border-orange-200 bg-orange-50 text-orange-700'
-                              : 'border-slate-200 bg-slate-50 text-slate-600'
-                        }`}
-                      >
-                        <span className="break-normal leading-snug">
-                          {tag.label}
-                        </span>
+                    {isVipJobDetail && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFD75E] px-3 py-1.5 text-sm font-semibold text-ink">
+                        <Crown size={15} />
+                        Преміум
                       </span>
-                    ))}
-                  </div>
-                )}
-
-                <div className="mt-5 rounded-[24px] bg-[#F2FAF7] p-4 sm:p-5">
-                  <SectionTitle icon={FileText}>Деталі вакансії</SectionTitle>
-
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <InfoRow
-                      icon={Shield}
-                      label="Тип контракту"
-                      value={
-                        job.contractType || job.contract_type
-                          ? getContractLabel(
-                              job.contractType || job.contract_type,
-                            )
-                          : ''
-                      }
-                    />
-                    <InfoRow
-                      icon={Building2}
-                      label="Тип роботодавця"
-                      value={
-                        job.workType || job.work_type
-                          ? getWorkTypeLabel(job.workType || job.work_type)
-                          : ''
-                      }
-                    />
-                    <InfoRow
-                      icon={GraduationCap}
-                      label="Досвід"
-                      value={
-                        job.experience ? getExperienceLabel(job.experience) : ''
-                      }
-                    />
-                    <InfoRow
-                      icon={Languages}
-                      label="Мова"
-                      value={job.language ? getLanguageLabel(job.language) : ''}
-                    />
-                    <InfoRow
-                      icon={Home}
-                      label="Житло"
-                      value={job.housing ? getHousingLabel(job) : ''}
-                    />
-                    <InfoRow
-                      icon={Shield}
-                      label="Медстраховка"
-                      value={
-                        job.medical_insurance !== null &&
-                        job.medical_insurance !== undefined
-                          ? getBooleanLabel(job.medical_insurance, 'Є', 'Немає')
-                          : ''
-                      }
-                    />
-                    <InfoRow
-                      icon={DollarSign}
-                      label="Аванси"
-                      value={
-                        job.advances !== null && job.advances !== undefined
-                          ? getBooleanLabel(job.advances, 'Є', 'Немає')
-                          : ''
-                      }
-                    />
-                    <InfoRow
-                      icon={Users}
-                      label="Для кого"
-                      value={
-                        job.gender_audience
-                          ? getGenderAudienceLabel(job.gender_audience)
-                          : ''
-                      }
-                    />
-                    {job.remote && (
-                      <InfoRow
-                        icon={Globe}
-                        label="Формат"
-                        value="Віддалена робота"
-                      />
+                    )}
+                    {!isVipJobDetail && isTopJob && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white">
+                        <TrendingUp size={15} />
+                        Топ
+                      </span>
+                    )}
+                    {!isVipJobDetail && (job.views || 0) >= 350 && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D9480F] px-3 py-1.5 text-sm font-semibold text-white">
+                        <Flame size={15} />
+                        Популярна
+                      </span>
                     )}
                   </div>
-                </div>
+                }
+                actions={
+                  <>
+                    <CoverButton
+                      label={saved ? 'Видалити з обраного' : 'Зберегти'}
+                      pressed={saved}
+                      danger
+                      onClick={handleToggleSaved}
+                      className="heart-btn"
+                    >
+                      <Heart size={21} fill={saved ? 'currentColor' : 'none'} />
+                    </CoverButton>
+                    <CoverButton label="Поділитись вакансією" onClick={() => setIsShareModalOpen(true)}>
+                      <Share2 size={19} />
+                    </CoverButton>
+                    <CoverButton
+                      label="Поскаржитись на вакансію"
+                      danger
+                      onClick={() => setIsReportModalOpen(true)}
+                    >
+                      <Flag size={19} />
+                    </CoverButton>
+                  </>
+                }
+                title={`${job.title} в ${job.city}`}
+                byline={job.company || 'Роботодавець'}
+                chips={[
+                  { icon: MapPin, text: job.city || 'Місто не вказано' },
+                  job.industry && { icon: Briefcase, text: getIndustryLabel(job.industry) },
+                  job.schedule && { icon: Clock, text: job.schedule },
+                ].filter(Boolean)}
+                pay={salary}
+                payNote="Зарплату вказав роботодавець"
+                meta={
+                  <>
+                    <span className="inline-flex items-center gap-1.5">
+                      <CalendarDays size={16} />
+                      {formatJobDate(job.created_at)}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Eye size={16} />
+                      {job.views ?? 0}
+                    </span>
+                  </>
+                }
+              />
 
-                <div className="mt-5 rounded-[24px] bg-[#F2FAF7] p-4 sm:p-5">
-                  <SectionTitle icon={Info}>Опис вакансії</SectionTitle>
+              {(facts.length > 0 || extraTags.length > 0) && (
+                <section className={card}>
+                  <SectionTitle>Умови</SectionTitle>
+                  <Facts items={facts} />
+                  <Tags tags={extraTags} />
+                </section>
+              )}
 
-                  <div className="prose prose-slate max-w-none prose-p:my-3 prose-p:text-base prose-p:leading-7 prose-p:text-[#23463B] prose-strong:text-slate-950 max-[380px]:prose-p:text-[13px]">
-                    {job.description && job.description.length > 0 ? (
-                      job.description.split('\n').map((line, i) => {
-                        if (
-                          line.startsWith("Обов'язки:") ||
-                          line.startsWith('Вимоги:') ||
-                          line.startsWith('Умови:')
-                        ) {
-                          return (
-                            <strong
-                              key={i}
-                              className="mt-4 block text-base font-black text-slate-950 first:mt-0"
-                            >
-                              {line}
-                            </strong>
-                          );
-                        }
-                        if (line.startsWith('•')) {
-                          return (
-                            <li
-                              key={i}
-                              className="ml-5 text-sm leading-7 text-slate-600"
-                            >
-                              {line.replace('•', '').trim()}
-                            </li>
-                          );
-                        }
-                        if (line.trim() === '') return <br key={i} />;
-                        return <p key={i}>{line}</p>;
-                      })
-                    ) : (
-                      <p className="rounded-2xl bg-white p-4 text-center text-sm font-bold text-slate-400">
-                        Опис відсутній
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </DetailCard>
+              <section className={card}>
+                <SectionTitle>Про роботу</SectionTitle>
+                <RichText text={job.description} />
+              </section>
+
+              <DetailPhoto src={job.image_url} alt={job.title || 'Фото вакансії'} />
             </div>
 
             <aside
-              className={`grid gap-4 lg:sticky lg:self-start ${inPanel ? 'lg:top-20' : 'lg:top-24'}`}
+              className={`grid content-start gap-4 lg:sticky lg:self-start xl:gap-5 ${inPanel ? 'lg:top-20' : 'lg:top-24'}`}
             >
-              <DetailCard>
-                <SectionTitle icon={Phone}>Контакти</SectionTitle>
-
-                {!user ? (
-                  <div className="rounded-[24px] border border-amber-100 bg-amber-50/70 p-4 text-center">
-                    <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white text-amber-600 ring-1 ring-amber-100">
-                      <Lock size={24} />
-                    </div>
-                    <p className="text-sm font-black text-amber-900">
-                      Контакти доступні тільки зареєстрованим користувачам
-                    </p>
-                    <p className="mx-auto mt-2 max-w-sm text-xs leading-5 text-amber-700">
-                      Увійдіть в акаунт, щоб побачити телефон та інші контакти
-                      роботодавця
-                    </p>
-                    <button
-                      type="button"
-                      className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-2xl brand-gradient px-4 text-base font-semibold text-white transition hover:brightness-110"
-                      onClick={() => {
-                        if (onLoginClick) onLoginClick();
-                        else
-                          showToast(
-                            '🔐 Будь ласка, увійдіть в акаунт',
-                            'info',
-                            3000,
-                          );
-                      }}
-                    >
-                      Увійти в акаунт
-                    </button>
-                  </div>
-                ) : job.contacts && job.contacts.length > 0 ? (
-                  <>
-                    <div className="grid gap-2">
-                      {job.contacts.map((contact, i) => (
-                        <ContactButton
-                          key={i}
-                          contact={contact}
-                          onClick={handleContactClick}
-                          getContactIcon={getContactIcon}
-                          getContactLabel={getContactLabel}
-                        />
-                      ))}
-                    </div>
-
-                    <button
-                      type="button"
-                      className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl brand-gradient px-4 text-base font-semibold text-white transition hover:brightness-110"
-                      onClick={() => setShowApplyModal(true)}
-                    >
-                      <Send size={17} />
-                      Відгукнутись
-                    </button>
-
-                    <p className="mt-3 text-center text-[11px] font-semibold text-slate-400">
-                      Натисніть на контакт для звʼязку
-                    </p>
-
-                    <a
-                      href="https://t.me/robotaczcz2"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-400 to-sky-600 px-4 text-sm font-black text-white shadow-[0_14px_30px_rgba(14,165,233,0.24)] transition hover:-translate-y-0.5"
-                    >
-                      <Send size={17} fill="currentColor" />
-                      Більше вакансій в Telegram
-                    </a>
-                  </>
-                ) : (
-                  <p className="rounded-2xl bg-slate-50 p-4 text-center text-sm font-bold text-slate-400">
-                    Контакти не додані
-                  </p>
-                )}
-              </DetailCard>
+              <ContactCard
+                id="job-contacts"
+                contacts={job.contacts}
+                unlocked={Boolean(user)}
+                onLogin={login}
+                lockedText="Контакти бачать лише ті, хто увійшов в акаунт."
+                onApply={apply}
+                channelText="Більше вакансій у Telegram"
+              />
 
               {showCalculator && (
                 <SalaryCalculator
@@ -1118,187 +679,34 @@ before:animate-[shine_7s_linear_infinite]
                 />
               )}
 
-              <DetailCard>
-  <SectionTitle icon={Users}>Роботодавець</SectionTitle>
-
-  <Link
-    to={`/profile/${employer?.id || job.user_id}`}
-    className="group flex min-w-0 items-center gap-3 rounded-[24px] border border-slate-200 bg-white/70 p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-emerald-50/50"
-  >
-    <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 text-xl font-black text-white shadow-[0_12px_26px_rgba(16,185,129,0.22)]">
-      {employer?.avatar_url ? (
-        <img
-          src={employer.avatar_url}
-          alt={employer.name}
-          className="h-full w-full object-cover"
-        />
-      ) : (
-        <span>{employer?.name?.charAt(0) || '?'}</span>
-      )}
-    </div>
-
-    <div className="min-w-0 flex-1">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="truncate text-sm font-black text-slate-950">
-          {employer?.name || 'Користувач'}
-        </div>
-        {employer?.isVerifiedEmployer && ( <div className=" group relative inline-flex items-center overflow-hidden rounded-full border border-emerald-300/30 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 px-2.5 py-1 shadow-[0_6px_18px_rgba(16,185,129,0.25)] transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_10px_24px_rgba(16,185,129,0.35)] " title="Перевірений роботодавець" > {/* Shine effect */} <div className=" absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100 " > <div className=" absolute -inset-[120%] animate-[spin_5s_linear_infinite] bg-[conic-gradient(from_0deg,transparent,rgba(255,255,255,0.35),transparent)] " /> </div> <div className="relative z-10 flex items-center gap-1"> <ShieldCheck size={12} className="text-white drop-shadow-sm" strokeWidth={2.7} /> <span className=" text-[10px] font-black tracking-wide text-white " > Перевірений </span> </div> </div> )}
-      </div>
-      <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-slate-500">
-        <Star
-          size={12}
-          fill={employer?.rating > 0 ? '#EF9F27' : 'none'}
-          color="#EF9F27"
-        />
-        <span>
-          {employer?.rating > 0
-            ? employer.rating.toFixed(1)
-            : 'Немає відгуків'}
-        </span>
-      </div>
-      <div className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-slate-400">
-        <Calendar size={11} />
-        <span className="truncate">
-          {employer?.joined_date && formatDate(employer.joined_date)
-            ? `на сайті з ${formatDate(employer.joined_date)}`
-            : 'Новий користувач'}
-        </span>
-      </div>
-    </div>
-  </Link>
-</DetailCard>
+              <PersonCard title="Роботодавець" person={employer} userId={job.user_id} />
             </aside>
           </div>
 
-          <div className="mt-6">
+          <div className="pb-6">
             <SimilarJobs jobs={similarJobs} currentJobId={job.id} />
           </div>
         </div>
 
-        {showApplyModal && (
-          <div
-            className="fixed inset-0 z-[2100] flex items-end justify-center bg-slate-950/55 p-0 backdrop-blur-sm sm:items-center sm:p-4"
-            onClick={() => setShowApplyModal(false)}
-          >
-            <div
-              className="max-h-[92dvh] w-full max-w-[480px] overflow-hidden rounded-t-[30px] border border-white/80 bg-white shadow-[0_-24px_70px_rgba(15,23,42,0.22)] sm:rounded-[30px] sm:shadow-[0_30px_90px_rgba(15,23,42,0.24)]"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-4">
-                <h3 className="text-lg font-black tracking-[-0.03em] text-slate-950">
-                  Відгукнутись на вакансію
-                </h3>
-                <button
-                  type="button"
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200"
-                  onClick={() => setShowApplyModal(false)}
-                >
-                  <X size={20} />
-                </button>
-              </div>
-
-              <div className="max-h-[calc(92dvh-76px)] overflow-y-auto p-4">
-                <div className="mb-4 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
-                  <strong className="font-black text-slate-950">
-                    {job.title}
-                  </strong>{' '}
-                  — {job.company}, {job.city}
-                </div>
-
-                <div className="grid gap-3">
-                  <input
-                    type="text"
-                    placeholder="Ваше ім'я *"
-                    value={applyForm.name}
-                    onChange={(e) =>
-                      setApplyForm({ ...applyForm, name: e.target.value })
-                    }
-                    className="min-h-12 rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-bold text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-300 focus:bg-white focus:ring-4 focus:ring-emerald-100"
-                  />
-
-                  <input
-                    type="tel"
-                    placeholder="Номер телефону *"
-                    value={applyForm.phone}
-                    onChange={(e) =>
-                      setApplyForm({ ...applyForm, phone: e.target.value })
-                    }
-                    className="min-h-12 rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm font-bold text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-300 focus:bg-white focus:ring-4 focus:ring-emerald-100"
-                  />
-
-                  <div>
-                    <label className="mb-2 block text-xs font-black uppercase tracking-[0.12em] text-slate-400">
-                      Як з вами зв'язатись?
-                    </label>
-                    <div className="grid grid-cols-2 gap-2">
-                      <MethodButton
-                        active={applyForm.contactMethod === 'phone'}
-                        method="phone"
-                        onClick={() =>
-                          setApplyForm({ ...applyForm, contactMethod: 'phone' })
-                        }
-                      >
-                        <Phone size={14} /> Телефон
-                      </MethodButton>
-                      <MethodButton
-                        active={applyForm.contactMethod === 'whatsapp'}
-                        method="whatsapp"
-                        onClick={() =>
-                          setApplyForm({
-                            ...applyForm,
-                            contactMethod: 'whatsapp',
-                          })
-                        }
-                      >
-                        <MessageCircle size={14} /> WhatsApp
-                      </MethodButton>
-                      <MethodButton
-                        active={applyForm.contactMethod === 'viber'}
-                        method="viber"
-                        onClick={() =>
-                          setApplyForm({ ...applyForm, contactMethod: 'viber' })
-                        }
-                      >
-                        <MessageSquare size={14} /> Viber
-                      </MethodButton>
-                      <MethodButton
-                        active={applyForm.contactMethod === 'telegram'}
-                        method="telegram"
-                        onClick={() =>
-                          setApplyForm({
-                            ...applyForm,
-                            contactMethod: 'telegram',
-                          })
-                        }
-                      >
-                        <Send size={14} /> Telegram
-                      </MethodButton>
-                    </div>
-                  </div>
-
-                  <textarea
-                    placeholder="Додаткове повідомлення (необов'язково)"
-                    rows={3}
-                    value={applyForm.message}
-                    onChange={(e) =>
-                      setApplyForm({ ...applyForm, message: e.target.value })
-                    }
-                    className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-300 focus:bg-white focus:ring-4 focus:ring-emerald-100"
-                  />
-
-                  <button
-                    type="button"
-                    onClick={handleSubmitApplication}
-                    disabled={isSubmitting}
-                    className="min-h-12 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-sm font-black text-white shadow-[0_14px_30px_rgba(16,185,129,0.28)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
-                  >
-                    {isSubmitting ? 'Відправляється...' : 'Надіслати відгук'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
+        {inPanel && (
+          <ActionBar
+            contacts={job.contacts}
+            unlocked={Boolean(user)}
+            onLogin={login}
+            onApply={apply}
+            onContacts={showContacts}
+          />
         )}
+
+        <ApplyModal
+          open={showApplyModal}
+          onClose={() => setShowApplyModal(false)}
+          job={job}
+          form={applyForm}
+          onChange={setApplyForm}
+          onSubmit={handleSubmitApplication}
+          isSubmitting={isSubmitting}
+        />
 
         <ReportModal
           isOpen={isReportModalOpen}
@@ -1312,7 +720,6 @@ before:animate-[shine_7s_linear_infinite]
           isOpen={isShareModalOpen}
           onClose={() => setIsShareModalOpen(false)}
           title={job?.title}
-          description="Поділись вакансією або скопіюй посилання"
           modalTitle="Поділитися вакансією"
           url={
             job?.id

@@ -184,7 +184,9 @@ function GigList({ filters, searchQuery = '', onAddPostClick }) {
 
       // Сортування за зарплатою або датою
       if (sort === 'salary') {
-        const getNumber = (str) => parseInt(str?.replace(/[^0-9]/g, ''), 10) || 0;
+        // «500–800» це два числа, беремо більше
+        const getNumber = (str) =>
+          Math.max(0, ...(String(str ?? '').replace(/\s/g, '').match(/\d+/g) || []).map(Number));
         return getNumber(b?.salary) - getNumber(a?.salary);
       }
 

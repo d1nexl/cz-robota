@@ -1701,7 +1701,6 @@ function Profile({ onNavigate, onAddPostClick, onSettingsClick, profileData }) {
         isOpen={shareOpen}
         onClose={() => setShareOpen(false)}
         title={profileShareTitle}
-        description="Поділись профілем або скопіюй посилання"
         modalTitle="Поділитися профілем"
         url={profileUrl}
       />

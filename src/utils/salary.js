@@ -40,6 +40,16 @@ export function salaryParts(salary) {
   };
 }
 
+// Число для сортування: погодинну оплату зводимо до місяця (168 годин).
+// Суми на кшталт 945 000 на місяць це одруківки, вони не мають бути вгорі.
+export function salaryRank(salary) {
+  const { from, to, unit } = parseSalary(salary);
+  if (from === null) return 0;
+  const rate = unit === 'hour' && from < 5000 ? 168 : 1;
+  const sums = [from, to ?? 0].map((sum) => sum * rate).filter((sum) => sum <= 150000);
+  return sums.length ? Math.max(...sums) : 0;
+}
+
 const GIG_PERIOD = { fixed: 'за всю роботу', hour: 'за годину', day: 'за день' };
 
 // Оплата фушки: період беремо з типу оплати, а не вгадуємо за сумою

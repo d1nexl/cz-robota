@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { formatKc } from '../utils/salary';
 
-function Slider({ label, value, display, onChange, min, max, step }) {
+export function Slider({ label, value, display, onChange, min, max, step }) {
   return (
     <label className="block">
       <span className="flex justify-between gap-3">

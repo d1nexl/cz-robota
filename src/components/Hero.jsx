@@ -1,26 +1,39 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Home, MapPin, Search, X } from 'lucide-react';
+import {
+  ChevronDown,
+  DoorOpen,
+  Home,
+  House,
+  KeyRound,
+  Map,
+  MapPin,
+  Search,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import HeroScene from './HeroScene';
+import PickMenu from './PickMenu';
 import { useJobs } from './contexts/JobsContext';
+import { jobCityId } from '../utils/cityMatch';
 import { industryLook } from '../utils/industryLook';
 
 const CITIES = [
-  ['praha', 'Praha'],
-  ['brno', 'Brno'],
-  ['plzen', 'Plzeň'],
-  ['ostrava', 'Ostrava'],
-  ['mlada', 'Mladá Boleslav'],
-  ['liberec', 'Liberec'],
-  ['olomouc', 'Olomouc'],
-  ['ceske', 'České Budějovice'],
-  ['hradec', 'Hradec Králové'],
-  ['other', 'Інші міста'],
+  ['praha', 'Прага', 'Praha'],
+  ['brno', 'Брно', 'Brno'],
+  ['plzen', 'Пльзень', 'Plzeň'],
+  ['ostrava', 'Острава', 'Ostrava'],
+  ['mlada', 'Млада-Болеслав', 'Mladá Boleslav'],
+  ['liberec', 'Ліберець', 'Liberec'],
+  ['olomouc', 'Оломоуц', 'Olomouc'],
+  ['ceske', 'Чеські Будейовиці', 'České Budějovice'],
+  ['hradec', 'Градець-Кралове', 'Hradec Králové'],
+  ['other', 'Інші міста', 'Менші міста й села'],
 ];
 
 const HOUSING = [
-  ['provide', 'З житлом'],
-  ['help', 'Допоможуть знайти'],
-  ['not', 'Без житла'],
+  ['provide', 'З житлом', 'Житло дає роботодавець', House],
+  ['help', 'Допоможуть знайти', 'Підкажуть, де оселитися', KeyRound],
+  ['not', 'Без житла', 'Якщо вже маєте де жити', DoorOpen],
 ];
 
 const CATEGORIES = [
@@ -32,43 +45,46 @@ const CATEGORIES = [
   ['kuhnia', 'Кухня'],
 ];
 
-function Segment({ icon: Icon, label, children, className = '' }) {
+const segment =
+  'flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-[22px] px-3 py-2 text-left transition hover:bg-[#EFFAF6] sm:px-4';
+
+function SegmentIcon({ icon: Icon }) {
   return (
-    <label
-      className={`flex min-w-0 cursor-pointer items-center gap-3 rounded-[20px] px-3 py-2 transition-colors hover:bg-[#EFFAF6] focus-within:bg-[#EFFAF6] sm:px-4 ${className}`}
-    >
-      <span className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-[14px] bg-[#DDF7EC] text-emerald-700">
-        <Icon size={21} strokeWidth={1.9} />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm leading-tight text-[#48655C]">{label}</span>
-        {children}
-      </span>
-    </label>
+    <span className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-[14px] bg-[#DDF7EC] text-emerald-700">
+      <Icon size={21} strokeWidth={1.9} />
+    </span>
   );
 }
 
-// Селект на один вибір поверх фільтра, у якому може бути й кілька значень
-function FilterSelect({ value, options, anyLabel, onChange }) {
-  const current = value.length > 1 ? 'multi' : value[0] || '';
+// Вибір одного значення поверх фільтра, у якому може бути й кілька
+function FilterMenu({ icon, label, title, value, options, onChange, ...menu }) {
+  const current = options.find((option) => option.id === (value[0] || ''));
   return (
-    <select
-      value={current}
-      onChange={(e) => onChange(e.target.value ? [e.target.value] : [])}
-      className="w-full cursor-pointer appearance-none truncate bg-transparent text-[17px] font-semibold text-ink outline-none"
+    <PickMenu
+      title={title}
+      icon={icon}
+      options={options}
+      value={value.length ? value : ['']}
+      onPick={(id) => onChange(id ? [id] : [])}
+      className={`${segment} aria-expanded:bg-[#E3F8EF] aria-expanded:shadow-[inset_0_0_0_2px_#7FDDBB]`}
+      {...menu}
     >
-      <option value="">{anyLabel}</option>
-      {value.length > 1 && (
-        <option value="multi" disabled>
-          Обрано: {value.length}
-        </option>
+      {(open) => (
+        <>
+          <SegmentIcon icon={icon} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm leading-tight text-[#48655C]">{label}</span>
+            <span className="block truncate text-[17px] font-semibold text-ink">
+              {value.length > 1 ? `Обрано: ${value.length}` : current?.label}
+            </span>
+          </span>
+          <ChevronDown
+            size={19}
+            className={`shrink-0 text-emerald-700 transition-transform duration-300 ${open ? 'rotate-180' : ''}`}
+          />
+        </>
       )}
-      {options.map(([id, label]) => (
-        <option key={id} value={id}>
-          {label}
-        </option>
-      ))}
-    </select>
+    </PickMenu>
   );
 }
 
@@ -83,14 +99,34 @@ function Hero({ filters, searchQuery, onFiltersPatch, onSearch, onReset, hasActi
 
   const stats = useMemo(() => {
     const byIndustry = {};
-    let withHousing = 0;
+    const byCity = {};
+    const byHousing = {};
     for (const job of jobs || []) {
       const key = job.industry?.toLowerCase();
       if (key) byIndustry[key] = (byIndustry[key] || 0) + 1;
-      if (job.housing === 'provide') withHousing += 1;
+      const city = jobCityId(job);
+      if (city) byCity[city] = (byCity[city] || 0) + 1;
+      if (job.housing) byHousing[job.housing] = (byHousing[job.housing] || 0) + 1;
     }
-    return { total: jobs?.length || 0, byIndustry, withHousing };
+    return { total: jobs?.length || 0, byIndustry, byCity, byHousing };
   }, [jobs]);
+
+  // Поки вакансії не завантажились, кількість не показуємо
+  const count = (value) => (stats.total > 0 ? value || 0 : undefined);
+  const cityOptions = [
+    { id: '', label: 'Вся Чехія', icon: Map, count: count(stats.total), wide: true },
+    ...CITIES.map(([id, label, hint]) => ({ id, label, hint, count: count(stats.byCity[id]) })),
+  ];
+  const housingOptions = [
+    { id: '', label: 'Не важливо', hint: 'Показати всі вакансії', icon: Sparkles },
+    ...HOUSING.map(([id, label, hint, icon]) => ({
+      id,
+      label,
+      hint,
+      icon,
+      count: count(stats.byHousing[id]),
+    })),
+  ];
 
   const scrollToJobs = () => {
     setTimeout(() => {
@@ -132,7 +168,7 @@ function Hero({ filters, searchQuery, onFiltersPatch, onSearch, onReset, hasActi
         </h1>
         <p className="mb-6 mt-4 max-w-[660px] text-[17px] leading-normal text-[#1E4A3E] sm:mb-8 sm:text-[19px]">
           {stats.total > 0
-            ? `${stats.total} вакансій від заводів, складів і будівництв. У ${stats.withHousing} одразу є житло.`
+            ? `${stats.total} вакансій від заводів, складів і будівництв. У ${stats.byHousing.provide || 0} одразу є житло.`
             : 'Свіжі вакансії від заводів, складів і будівництв, багато з житлом.'}
         </p>
 
@@ -141,30 +177,37 @@ function Hero({ filters, searchQuery, onFiltersPatch, onSearch, onReset, hasActi
           role="search"
           className="grid w-full max-w-[1000px] grid-cols-1 items-center gap-1 rounded-[32px] bg-white p-2.5 text-left shadow-[0_30px_60px_-30px_rgba(4,80,80,0.6)] sm:grid-cols-2 lg:grid-cols-[1.35fr_1fr_1fr_auto]"
         >
-          <Segment icon={Search} label="Робота">
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Посада або слово"
-              className="w-full min-w-0 bg-transparent text-[17px] font-semibold text-ink outline-none placeholder:font-medium placeholder:text-[#5F7A72]"
-            />
-          </Segment>
-          <Segment icon={MapPin} label="Місто">
-            <FilterSelect
-              value={filters.cities}
-              options={CITIES}
-              anyLabel="Вся Чехія"
-              onChange={(cities) => onFiltersPatch({ cities })}
-            />
-          </Segment>
-          <Segment icon={Home} label="Житло">
-            <FilterSelect
-              value={filters.housing}
-              options={HOUSING}
-              anyLabel="Не важливо"
-              onChange={(housing) => onFiltersPatch({ housing })}
-            />
-          </Segment>
+          <label className={`${segment} focus-within:bg-[#EFFAF6]`}>
+            <SegmentIcon icon={Search} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm leading-tight text-[#48655C]">Робота</span>
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Посада або слово"
+                className="w-full min-w-0 bg-transparent text-[17px] font-semibold text-ink outline-none placeholder:font-medium placeholder:text-[#5F7A72]"
+              />
+            </span>
+          </label>
+          <FilterMenu
+            icon={MapPin}
+            label="Місто"
+            title="Де шукати роботу"
+            value={filters.cities}
+            options={cityOptions}
+            onChange={(cities) => onFiltersPatch({ cities })}
+            columns={2}
+            width={560}
+          />
+          <FilterMenu
+            icon={Home}
+            label="Житло"
+            title="Чи потрібне житло"
+            value={filters.housing}
+            options={housingOptions}
+            onChange={(housing) => onFiltersPatch({ housing })}
+            width={360}
+          />
           <button
             type="submit"
             className="brand-gradient flex h-14 items-center justify-center gap-2.5 rounded-[22px] px-7 text-lg font-semibold text-white transition hover:brightness-110 sm:h-16"

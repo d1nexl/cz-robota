@@ -4,6 +4,7 @@ import ResumeCard from "./ResumeCard";
 import { useResumes } from "../components/contexts/ResumesContext";
 import ListHeader from "./ListHeader";
 import ScrollToTop from "./ScrollToTop";
+import { salaryRank } from "../utils/salary";
 
 function ResumeList({ filters, searchQuery = "", onAddPostClick }) {
   const { resumes, isLoading } = useResumes();
@@ -114,10 +115,7 @@ function ResumeList({ filters, searchQuery = "", onAddPostClick }) {
       const time = (item) => new Date(item?.created_at || 0).getTime() || 0;
       sorted.sort((a, b) => time(b) - time(a));
     } else if (sort === "salary") {
-      sorted.sort((a, b) => {
-        const getNumber = (str) => parseInt(str?.replace(/[^0-9]/g, "")) || 0;
-        return getNumber(b?.salary) - getNumber(a?.salary);
-      });
+      sorted.sort((a, b) => salaryRank(b?.salary) - salaryRank(a?.salary));
     }
 
     return sorted;

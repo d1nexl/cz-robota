@@ -1,4 +1,5 @@
 import { Plus } from 'lucide-react';
+import SortMenu from './SortMenu';
 
 // Шапка списку фушок і резюме: кількість, порядок, кнопка додати
 function ListHeader({ title, sort, onSortChange, salaryLabel, addLabel, onAdd }) {
@@ -11,17 +12,7 @@ function ListHeader({ title, sort, onSortChange, salaryLabel, addLabel, onAdd })
         {title}
       </h2>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <label className="flex min-h-11 items-center gap-2 text-[15px] text-[#48655C]">
-          Спочатку
-          <select
-            value={sort}
-            onChange={(e) => onSortChange(e.target.value)}
-            className="min-h-11 cursor-pointer bg-transparent font-semibold [field-sizing:content] text-emerald-700 outline-none"
-          >
-            <option value="newest">нові</option>
-            <option value="salary">{salaryLabel}</option>
-          </select>
-        </label>
+        <SortMenu value={sort} onChange={onSortChange} salaryLabel={salaryLabel} />
         <button
           type="button"
           onClick={onAdd}

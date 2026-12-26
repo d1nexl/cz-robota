@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { CalendarDays, Crown, Flame, Truck, Wallet } from 'lucide-react';
 import CardFooter from './CardFooter';
+import CalendarLeaf from './CalendarLeaf';
+import { dateRange, toDate } from '../utils/gigDates';
 import { gigPay } from '../utils/salary';
 import { useDetailLink } from '../utils/useDetailLink';
 
@@ -20,24 +22,6 @@ const TRANSPORT = {
 
 const pill =
   'inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-[7px] text-sm font-medium leading-none';
-
-const toDate = (value) => {
-  const date = value ? new Date(value) : null;
-  return date && !Number.isNaN(date.getTime()) ? date : null;
-};
-
-const dayMonth = (date) =>
-  date.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' });
-
-const dateRange = (start, end) => {
-  if (!start && !end) return 'Дата не вказана';
-  if (!start || !end) return dayMonth(start || end);
-  if (start.toDateString() === end.toDateString()) return `${dayMonth(start)}, один день`;
-  if (start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear()) {
-    return `${start.getDate()}–${dayMonth(end)}`;
-  }
-  return `${dayMonth(start)} – ${dayMonth(end)}`;
-};
 
 function GigCard({ gig }) {
   const to = `/gig/${gig.id}`;
@@ -67,23 +51,7 @@ function GigCard({ gig }) {
       }`}
     >
       <div className="flex items-center gap-3">
-        {/* Для підробітку головне день, тому замість іконки листок календаря */}
-        <span className="card-tile w-[54px] shrink-0 overflow-hidden rounded-2xl bg-[#FFF1D6] text-center leading-none">
-          {badge ? (
-            <>
-              <span className="block bg-[#E8743C] py-1 text-[12px] font-semibold text-white">
-                {badge.toLocaleDateString('uk-UA', { month: 'short' }).replace('.', '')}
-              </span>
-              <span className="block py-1.5 text-[22px] font-bold text-[#7A2E0B]">
-                {badge.getDate()}
-              </span>
-            </>
-          ) : (
-            <span className="grid h-[50px] place-items-center text-[#9A3412]">
-              <CalendarDays size={26} strokeWidth={1.8} />
-            </span>
-          )}
-        </span>
+        <CalendarLeaf date={badge} className="card-tile" />
         <div className="min-w-0 flex-1 text-[15px] leading-snug">
           <div className="truncate font-semibold">{gig.city || 'Чехія'}</div>
           <div className="truncate text-[#48655C]">{gig.company || 'Роботодавець'}</div>

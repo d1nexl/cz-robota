@@ -4,7 +4,10 @@ import { useJobs } from '../components/contexts/JobsContext';
 import ScrollToTop from './ScrollToTop';
 import SalaryCalculator from './SalaryCalculator';
 import TelegramBanner from './TelegramBanner';
+import SortMenu from './SortMenu';
+import { jobCityId } from '../utils/cityMatch';
 import { plural } from '../utils/plural';
+import { salaryRank } from '../utils/salary';
 
 const TOP_DURATION = 3 * 24 * 60 * 60 * 1000;
 // Калькулятор займає дві клітинки сітки, тож ряди виходять повними
@@ -22,122 +25,8 @@ function JobList({ filters, searchQuery = '', onReset }) {
     setVisibleCount(FIRST_PAGE);
   }, [filters, searchQuery, sort]);
 
-  const CITY_ID_TO_NORMALIZED = {
-    praha: 'Praha',
-    brno: 'Brno',
-    plzen: 'Plzeň',
-    ostrava: 'Ostrava',
-    mlada: 'Mladá Boleslav',
-    liberec: 'Liberec',
-    olomouc: 'Olomouc',
-    ceske: 'České Budějovice',
-    hradec: 'Hradec Králové',
-  };
-
-  const KNOWN_NORMALIZED_CITIES = Object.values(CITY_ID_TO_NORMALIZED);
-
-  const normalizeFallbackCity = (value = '') =>
-    value
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[.,/\\;:_|()[\]{}]+/g, ' ')
-      .replace(/[-–—]+/g, ' ')
-      .replace(/\bčr\b/g, 'cesko')
-      .replace(/\bcz\b/g, 'cesko')
-      .replace(/\bceska republika\b/g, 'cesko')
-      .replace(/\bchehiya\b/g, 'cesko')
-      .replace(/\bchexiya\b/g, 'cesko')
-      .replace(/\bokres\b/g, ' ')
-      .replace(/\bokoli\b/g, ' ')
-      .replace(/\bokolice\b/g, ' ')
-      .replace(/\bbilya\b/g, ' ')
-      .replace(/\bnear\b/g, ' ')
-      .replace(/\bmesto\b/g, ' mesto ')
-      .replace(/\s+/g, ' ')
-      .trim();
-
-  const fallbackNormalizeToCanonical = (city) => {
-    const normalized = normalizeFallbackCity(city);
-    if (!normalized) return null;
-
-    if (
-      normalized.includes('praha') ||
-      normalized.includes('prague') ||
-      normalized.includes('praga') ||
-      normalized.includes('прага')
-    ) {
-      return 'Praha';
-    }
-
-    if (normalized.includes('brno') || normalized.includes('брно')) {
-      return 'Brno';
-    }
-
-    if (
-      normalized.includes('plzen') ||
-      normalized.includes('pilsen') ||
-      normalized.includes('plzen mesto') ||
-      normalized.includes('пльзень') ||
-      normalized.includes('плзень')
-    ) {
-      return 'Plzeň';
-    }
-
-    if (normalized.includes('ostrava') || normalized.includes('острава')) {
-      return 'Ostrava';
-    }
-
-    if (
-      normalized.includes('mlada boleslav') ||
-      normalized.includes('млада болеслав')
-    ) {
-      return 'Mladá Boleslav';
-    }
-
-    if (normalized.includes('liberec') || normalized.includes('ліберець')) {
-      return 'Liberec';
-    }
-
-    if (normalized.includes('olomouc') || normalized.includes('оломоуц')) {
-      return 'Olomouc';
-    }
-
-    if (
-      normalized.includes('ceske budejovice') ||
-      normalized.includes('budejovice') ||
-      normalized.includes('будейовіце')
-    ) {
-      return 'České Budějovice';
-    }
-
-    if (
-      normalized.includes('hradec kralove') ||
-      normalized.includes('градец')
-    ) {
-      return 'Hradec Králové';
-    }
-
-    return normalized || null;
-  };
-
-  const isCityMatch = (job, selectedCities) => {
-    if (!selectedCities || selectedCities.length === 0) return true;
-
-    const normalizedJobCity = fallbackNormalizeToCanonical(
-      job?.normalized_city || job?.city || '',
-    );
-
-    if (!normalizedJobCity) return false;
-
-    return selectedCities.some((cityId) => {
-      if (cityId === 'other') {
-        return !KNOWN_NORMALIZED_CITIES.includes(normalizedJobCity);
-      }
-
-      return CITY_ID_TO_NORMALIZED[cityId] === normalizedJobCity;
-    });
-  };
+  const isCityMatch = (job, selectedCities) =>
+    !selectedCities?.length || selectedCities.includes(jobCityId(job));
 
   const isSearchMatch = (job, searchQueryValue) => {
     if (!searchQueryValue || searchQueryValue.trim() === '') return true;
@@ -400,11 +289,7 @@ function JobList({ filters, searchQuery = '', onReset }) {
       }
 
       // Сортування за зарплатою або датою
-      if (sort === 'salary') {
-        const getNumber = (str) =>
-          parseInt(str?.replace(/[^0-9]/g, ''), 10) || 0;
-        return getNumber(b?.salary) - getNumber(a?.salary);
-      }
+      if (sort === 'salary') return salaryRank(b?.salary) - salaryRank(a?.salary);
 
       const aCreated = a?.created_at ? new Date(a.created_at).getTime() : 0;
       const bCreated = b?.created_at ? new Date(b.created_at).getTime() : 0;
@@ -427,17 +312,7 @@ function JobList({ filters, searchQuery = '', onReset }) {
             ? 'Завантажуємо вакансії'
             : `${total} ${plural(total, 'вакансія', 'вакансії', 'вакансій')}`}
         </h2>
-        <label className="flex min-h-11 items-center gap-2 text-[15px] text-[#48655C]">
-          Спочатку
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-            className="min-h-11 cursor-pointer bg-transparent font-semibold [field-sizing:content] text-emerald-700 outline-none"
-          >
-            <option value="newest">нові</option>
-            <option value="salary">з вищою зарплатою</option>
-          </select>
-        </label>
+        <SortMenu value={sort} onChange={setSort} salaryLabel="з вищою зарплатою" />
       </div>
 
       <div className="grid grid-cols-1 gap-[18px] md:grid-cols-2 xl:grid-cols-3">

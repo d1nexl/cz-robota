@@ -434,6 +434,136 @@ input[type="date"] {
   }
 }
 
+/* Кнопка чату не має лежати поверх відкритого вікна */
+html[data-modal='open'] .ai-fab {
+  visibility: hidden;
+}
+
+/* ----- Меню вибору ----- */
+.pick-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 8px 12px;
+  border-radius: 18px;
+  text-align: left;
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.pick-option:hover {
+  background: #effaf6;
+}
+
+.pick-option:focus-visible {
+  outline: 2px solid #0fa47a;
+  outline-offset: -2px;
+}
+
+.pick-option:active {
+  transform: scale(0.98);
+}
+
+.pick-option__icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: #ddf7ec;
+  color: #047857;
+  transition: transform 0.4s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+.pick-option:hover .pick-option__icon {
+  transform: rotate(-6deg) scale(1.08);
+}
+
+.pick-option__hint {
+  color: #48655c;
+}
+
+.pick-option__count {
+  flex-shrink: 0;
+  min-width: 34px;
+  padding: 4px 9px;
+  border-radius: 99px;
+  background: #eef6f3;
+  color: #2c5448;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.pick-option__check {
+  display: none;
+  flex-shrink: 0;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffd75e;
+  color: #04332a;
+}
+
+.pick-option[aria-selected='true'] {
+  background: linear-gradient(120deg, #047857, #0b7285);
+  color: #fff;
+}
+
+.pick-option[aria-selected='true'] .pick-option__check {
+  display: grid;
+}
+
+.pick-option[aria-selected='true'] .pick-option__hint {
+  color: #d5f5ea;
+}
+
+.pick-option[aria-selected='true'] .pick-option__icon,
+.pick-option[aria-selected='true'] .pick-option__count {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+/* ----- Обкладинка оголошення ----- */
+.detail-cover {
+  background:
+    radial-gradient(60% 60% at 84% 60%, rgba(255, 226, 160, 0.85), rgba(255, 226, 160, 0) 100%),
+    linear-gradient(180deg, #b4efde 0%, #d3f4ee 46%, #fbf1d6 82%);
+}
+
+.detail-cover--vip {
+  background:
+    radial-gradient(60% 60% at 84% 60%, rgba(255, 190, 90, 0.75), rgba(255, 190, 90, 0) 100%),
+    linear-gradient(180deg, #ffe08a 0%, #fff0cc 46%, #ffe3c2 82%);
+}
+
+.detail-cover__city {
+  position: relative;
+  z-index: -1;
+  height: clamp(118px, 19vw, 186px);
+  pointer-events: none;
+}
+
+.detail-cover__city img {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: max(100%, 560px);
+  max-width: none;
+  height: auto;
+}
+
+/* Вода з картинки продовжується під білою карткою з оплатою */
+.detail-cover__water {
+  background: linear-gradient(180deg, #3f9388, #1f6f6c);
+}
+
 /* ----- Панель оголошення ----- */
 .detail-scroll {
   scrollbar-width: thin;
@@ -468,7 +598,8 @@ input[type="date"] {
   .lift-card,
   .card-tile,
   .hero-tile,
-  .brand-gradient::after {
+  .brand-gradient::after,
+  .pick-option__icon {
     transform: none !important;
   }
 }
