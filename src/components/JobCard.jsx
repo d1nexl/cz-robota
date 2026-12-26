@@ -6,6 +6,7 @@ import { useSavedJobs } from '../components/contexts/SavedJobsContext';
 import { useToast } from './ToastContainer';
 import { useAuth } from '../components/contexts/AuthContext';
 import { salaryParts } from '../utils/salary';
+import Icon3D from './Icon3D';
 import { industryLook } from '../utils/industryLook';
 import { useDetailLink } from '../utils/useDetailLink';
 import {
@@ -120,7 +121,8 @@ function JobCard({ job }) {
 
     if (!saved) {
       showToast(`"${job.title}" додано в обране`, 'heart', 5000);
-    } else {
+    } else if (window.location.pathname !== '/saved') {
+      // На сторінці «Обране» є своя плашка з кнопкою «Повернути»
       showToast(`"${job.title}" видалено з обраного`, 'info', 5000);
     }
   };
@@ -237,7 +239,7 @@ function JobCard({ job }) {
   const visibleTags = uniqueTags.slice(0, 3);
   const hiddenTags = uniqueTags.slice(3);
 
-  const { icon: IndustryIcon, tone } = industryLook(job.industry);
+  const { icon, tone } = industryLook(job.industry);
   const { amount, period } = salaryParts(job.salary);
   const housingLabel = getHousingShortLabel(job);
   const freeHousing =
@@ -255,9 +257,9 @@ function JobCard({ job }) {
       <div className="flex items-center gap-3">
         <span
           title={getIndustryLabel(job.industry) || undefined}
-          className={`card-tile grid h-[50px] w-[50px] shrink-0 place-items-center rounded-2xl ${tone}`}
+          className={`grid h-[56px] w-[56px] shrink-0 place-items-center rounded-[18px] ${tone}`}
         >
-          <IndustryIcon size={26} strokeWidth={1.8} />
+          <Icon3D name={icon} className="h-[52px] w-[52px]" />
         </span>
         <div className="min-w-0 flex-1 text-[15px] leading-snug">
           <div className="truncate font-semibold">{job.city || 'Чехія'}</div>

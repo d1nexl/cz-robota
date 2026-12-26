@@ -15,6 +15,7 @@ import HeroScene from './HeroScene';
 import PickMenu from './PickMenu';
 import { useJobs } from './contexts/JobsContext';
 import { jobCityId } from '../utils/cityMatch';
+import Icon3D from './Icon3D';
 import { industryLook } from '../utils/industryLook';
 
 const CITIES = [
@@ -233,7 +234,7 @@ function Hero({ filters, searchQuery, onFiltersPatch, onSearch, onReset, hasActi
 
       <div className="scroll-row mx-auto flex max-w-[1232px] snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-6 pt-1 sm:scroll-px-6 sm:px-6 xl:grid xl:grid-cols-6">
         {CATEGORIES.map(([id, label]) => {
-          const { icon: Icon, tone } = industryLook(id);
+          const { icon, tone } = industryLook(id);
           const active = filters.industries.includes(id);
           return (
             <button
@@ -245,8 +246,8 @@ function Hero({ filters, searchQuery, onFiltersPatch, onSearch, onReset, hasActi
                 active ? 'border-[#FFD75E]' : 'border-transparent'
               }`}
             >
-              <span className={`grid h-[46px] w-[46px] shrink-0 place-items-center rounded-[15px] transition-transform duration-500 ease-[cubic-bezier(0.3,1.7,0.5,1)] group-hover:-rotate-6 group-hover:scale-110 ${tone}`}>
-                <Icon size={24} strokeWidth={1.8} />
+              <span className={`grid h-[54px] w-[54px] shrink-0 place-items-center rounded-[18px] ${tone}`}>
+                <Icon3D name={icon} className="h-[50px] w-[50px]" />
               </span>
               <span className="min-w-0 leading-snug">
                 <span className="block text-[15px] font-semibold text-ink">{label}</span>

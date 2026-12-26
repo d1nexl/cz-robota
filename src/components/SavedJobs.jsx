@@ -1,368 +1,250 @@
 import { useMemo, useState } from 'react';
-import {
-  ArrowRight,
-  BriefcaseBusiness,
-  Heart,
-  MapPin,
-  Search,
-  Sparkles,
-  Star,
-  X,
-} from 'lucide-react';
-import { useSavedJobs } from '../components/contexts/SavedJobsContext';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ArrowDownUp, ChevronDown, Search, Undo2, X } from 'lucide-react';
+import { useJobs } from './contexts/JobsContext';
+import { useResumes } from './contexts/ResumesContext';
+import { useSavedJobs } from './contexts/SavedJobsContext';
+import Icon3D from './Icon3D';
 import JobCard from './JobCard';
+import PickMenu from './PickMenu';
+import ResumeCard from './ResumeCard';
+import { Segmented } from './post/fields';
+import { mainButton, softButton } from './profile/ProfileText';
+import { plural } from '../utils/plural';
+import { salaryRank } from '../utils/salary';
+import heartBig from '../img/icons/heart-big.webp';
 
-const pageClass =
-  'min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.11),transparent_30%),radial-gradient(circle_at_top_right,rgba(59,130,246,0.08),transparent_26%),linear-gradient(135deg,#f8fafc_0%,#f1f5f9_55%,#eef4f3_100%)] px-4 py-5 sm:px-5 sm:py-7 lg:px-8';
+const SORTS = [
+  { id: 'saved', label: 'Щойно додані', short: 'щойно додані' },
+  { id: 'new', label: 'Нові', short: 'нові' },
+  { id: 'pay', label: 'Більша зарплата', short: 'дорожчі' },
+];
 
-const shellClass = 'mx-auto w-full max-w-[1160px]';
+// Резюме зберігаються в той самий список, що й вакансії
+const isResume = (item) => Array.isArray(item.skills);
 
-const glassCardClass =
-  'rounded-[30px] border border-white/80 bg-white/90 shadow-[0_20px_60px_rgba(15,23,42,0.08)] ring-1 ring-slate-200/60 backdrop-blur';
+const matches = (item, query) =>
+  [item.title, item.company, item.name, item.city, item.salary, ...(item.tags || []), ...(item.skills || [])]
+    .filter(Boolean)
+    .some((value) => String(value?.label ?? value).toLowerCase().includes(query));
 
-function SavedJobs({ onNavigate, onAddPostClick }) {
-  console.log('✅ SavedJobs component loaded from newest code');
-  console.log('✅ onNavigate in SavedJobs:', onNavigate);
-
-  const { savedJobs = [] } = useSavedJobs();
-  const [search, setSearch] = useState('');
-
-  const filteredJobs = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
-    if (!query) return savedJobs;
-
-    return savedJobs.filter((job) => {
-      const values = [
-        job.title,
-        job.company,
-        job.city,
-        job.salary,
-        job.schedule,
-        job.industry,
-        ...(Array.isArray(job.tags) ? job.tags : []),
-      ];
-
-      return values
-        .filter(Boolean)
-        .some((value) => String(value).toLowerCase().includes(query));
-    });
-  }, [savedJobs, search]);
-
-  const citiesCount = useMemo(() => {
-    const cities = new Set(
-      savedJobs
-        .map((job) =>
-          String(job.city || '')
-            .trim()
-            .toLowerCase(),
-        )
-        .filter(Boolean),
-    );
-
-    return cities.size;
-  }, [savedJobs]);
-
-  const hasSavedJobs = savedJobs.length > 0;
-  const hasSearchResults = filteredJobs.length > 0;
-
-  const handleCreateClick = () => {
-    console.log('🔥 BUTTON CLICKED');
-    console.log('🔥 onNavigate:', onNavigate);
-
-    if (onNavigate) {
-      console.log('🔥 CALLING onNavigate');
-
-      onNavigate('home', 'vacancies');
-
-      return;
-    }
-
-    console.log('🔥 FALLBACK REDIRECT');
-
-    window.location.href = '/';
-  };
-
+function Empty({ onOpen }) {
   return (
-    <main className={pageClass}>
-      <style>
-        {`
-          @keyframes savedHeartBeat {
-            0%, 100% { transform: scale(1) rotate(0deg); }
-            18% { transform: scale(1.12) rotate(-5deg); }
-            36% { transform: scale(0.96) rotate(4deg); }
-            52% { transform: scale(1.08) rotate(-2deg); }
-            70% { transform: scale(1) rotate(0deg); }
-          }
-
-          @keyframes savedFloatOne {
-            0% { transform: translate3d(0, 10px, 0) scale(0.7); opacity: 0; }
-            18% { opacity: 1; }
-            100% { transform: translate3d(-18px, -56px, 0) scale(1.08); opacity: 0; }
-          }
-
-          @keyframes savedFloatTwo {
-            0% { transform: translate3d(0, 8px, 0) scale(0.65); opacity: 0; }
-            22% { opacity: 1; }
-            100% { transform: translate3d(20px, -50px, 0) scale(1); opacity: 0; }
-          }
-
-          @keyframes savedShine {
-            0% { transform: translateX(-120%) rotate(12deg); }
-            100% { transform: translateX(140%) rotate(12deg); }
-          }
-
-          @keyframes savedFadeUp {
-            0% { opacity: 0; transform: translateY(14px); }
-            100% { opacity: 1; transform: translateY(0); }
-          }
-        `}
-      </style>
-
-      <div className={shellClass}>
-        <section
-          className={`${glassCardClass} relative overflow-hidden px-4 py-5 sm:px-6 sm:py-7 lg:px-8`}
-        >
-          <div className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-emerald-200/35 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 -left-20 h-56 w-56 rounded-full bg-blue-200/30 blur-3xl" />
-
-          <div className="relative grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
-            <div className="flex min-w-0 items-start gap-4 max-[380px]:gap-3">
-              <div className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-[24px] border border-rose-100 bg-gradient-to-br from-rose-50 to-white text-rose-500 shadow-[0_16px_36px_rgba(244,63,94,0.14)] max-[380px]:h-14 max-[380px]:w-14">
-                <Heart
-                  size={30}
-                  fill="currentColor"
-                  className="drop-shadow-sm"
-                  style={{
-                    animation: 'savedHeartBeat 2.2s ease-in-out infinite',
-                  }}
-                />
-
-                <Heart
-                  size={13}
-                  fill="currentColor"
-                  className="pointer-events-none absolute right-1 top-2 text-rose-400"
-                  style={{
-                    animation: 'savedFloatOne 2.6s ease-in-out infinite',
-                  }}
-                />
-
-                <Heart
-                  size={10}
-                  fill="currentColor"
-                  className="pointer-events-none absolute left-2 top-4 text-emerald-400"
-                  style={{
-                    animation: 'savedFloatTwo 2.8s ease-in-out infinite',
-                    animationDelay: '0.45s',
-                  }}
-                />
-              </div>
-
-              <div className="min-w-0">
-                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-emerald-700">
-                  <Sparkles size={13} />
-                  Обране
-                </div>
-
-                <h1 className="mt-3 text-[28px] font-black leading-tight tracking-[-0.055em] text-slate-950 max-[380px]:text-[23px] sm:text-[34px]">
-                  Збережені вакансії
-                </h1>
-
-                <p className="mt-2 max-w-2xl text-sm font-semibold leading-6 text-slate-500 max-[380px]:text-[13px]">
-                  Тут зібрані вакансії, які ти відмітив сердечком. Зручно
-                  повернутися, порівняти умови й швидко відгукнутися.
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 lg:min-w-[300px]">
-              <StatCard
-                value={savedJobs.length}
-                label="в обраному"
-                Icon={Heart}
-                accent="rose"
-              />
-              <StatCard
-                value={citiesCount}
-                label="міст"
-                Icon={MapPin}
-                accent="emerald"
-              />
-            </div>
-          </div>
-        </section>
-
-        {hasSavedJobs && (
-          <section className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
-            <div className="relative">
-              <Search
-                size={18}
-                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-
-              <input
-                type="text"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Пошук по назві, місту, компанії..."
-                className="min-h-13 w-full rounded-[22px] border border-white/80 bg-white/90 px-11 py-3 text-sm font-bold text-slate-900 shadow-[0_14px_40px_rgba(15,23,42,0.06)] outline-none ring-1 ring-slate-200/70 transition placeholder:text-slate-400 hover:border-emerald-100 focus:border-emerald-200 focus:ring-4 focus:ring-emerald-100 max-[380px]:text-[16px]"
-              />
-
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch('')}
-                  className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-900"
-                  aria-label="Очистити пошук"
-                >
-                  <X size={16} />
-                </button>
-              )}
-            </div>
-
-            <div className="inline-flex min-h-13 items-center justify-center gap-2 rounded-[22px] border border-white/80 bg-white/90 px-4 text-xs font-black text-slate-500 shadow-[0_14px_40px_rgba(15,23,42,0.06)] ring-1 ring-slate-200/70">
-              <BriefcaseBusiness size={16} className="text-emerald-600" />
-              {filteredJobs.length} з {savedJobs.length} показано
-            </div>
-          </section>
-        )}
-
-        {!hasSavedJobs ? (
-          <EmptySavedState onCreateClick={handleCreateClick} />
-        ) : !hasSearchResults ? (
-          <NoSearchResults search={search} onClear={() => setSearch('')} />
-        ) : (
-          <section className="mt-4 grid gap-[18px] md:grid-cols-2 xl:grid-cols-3">
-            {filteredJobs.map((job, index) => (
-              <div
-                key={job.id}
-                className="flex"
-                style={{
-                  animation: 'savedFadeUp 0.34s ease both',
-                  animationDelay: `${Math.min(index * 45, 360)}ms`,
-                }}
-              >
-                <JobCard job={job} />
-              </div>
-            ))}
-          </section>
-        )}
-      </div>
-    </main>
-  );
-}
-
-function StatCard({ value, label, Icon, accent = 'emerald' }) {
-  const accentClass =
-    accent === 'rose'
-      ? 'bg-rose-50 text-rose-500 ring-rose-100'
-      : 'bg-emerald-50 text-emerald-600 ring-emerald-100';
-
-  return (
-    <div className="relative overflow-hidden rounded-[24px] border border-white/80 bg-white/80 p-4 shadow-[0_14px_36px_rgba(15,23,42,0.06)] ring-1 ring-slate-200/60 max-[380px]:p-3">
-      <div className="absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-slate-50 to-transparent" />
-
-      <div
-        className={`relative flex h-10 w-10 items-center justify-center rounded-2xl ring-1 ${accentClass}`}
-      >
-        <Icon size={18} fill={accent === 'rose' ? 'currentColor' : 'none'} />
-      </div>
-
-      <div className="relative mt-3 text-2xl font-black leading-none tracking-[-0.04em] text-slate-950 max-[380px]:text-xl">
-        {value}
-      </div>
-
-      <div className="relative mt-1 text-xs font-bold text-slate-500">
-        {label}
-      </div>
+    <div className="grid justify-items-center px-4 py-10 text-center sm:py-16">
+      <img src={heartBig} alt="" width="180" height="180" className="saved-heart h-[150px] w-[150px] sm:h-[180px] sm:w-[180px]" />
+      <h2 className="mt-7 text-[26px] font-bold leading-tight tracking-[-0.02em]">Тут поки порожньо</h2>
+      <p className="mb-6 mt-2 max-w-[400px] text-[17px] leading-relaxed text-[#48655C]">
+        Натисніть на сердечко в оголошенні, і воно з&apos;явиться тут.
+      </p>
+      <button type="button" onClick={onOpen} className={mainButton}>
+        Дивитись вакансії
+      </button>
     </div>
   );
 }
 
-function EmptySavedState({ onCreateClick }) {
+function SavedJobs({ onNavigate }) {
+  const calm = useReducedMotion();
+  const { savedJobs, addToSaved, removeFromSaved } = useSavedJobs();
+  const { jobs, isLoading: jobsLoading, error: jobsError } = useJobs();
+  const { resumes, isLoading: resumesLoading, error: resumesError } = useResumes();
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState('saved');
+  const [kind, setKind] = useState('job');
+  const [undo, setUndo] = useState(null);
+  const [known, setKnown] = useState(savedJobs);
+
+  // Щойно прибране оголошення можна повернути
+  if (known !== savedJobs) {
+    const gone = known.filter((item) => !savedJobs.some(({ id }) => id === item.id));
+    setKnown(savedJobs);
+    if (gone.length === 1) setUndo(gone[0]);
+    else if (undo && savedJobs.some(({ id }) => id === undo.id)) setUndo(null);
+  }
+
+  // Беремо свіжі дані з сайту. Якщо оголошення вже видалили, показуємо збережену копію
+  const items = useMemo(() => {
+    const fresh = new Map([...jobs, ...resumes].map((item) => [item.id, item]));
+    return savedJobs
+      .map((item) => {
+        const ready = isResume(item)
+          ? !resumesLoading && !resumesError
+          : !jobsLoading && !jobsError && jobs.length > 0;
+        const live = fresh.get(item.id);
+        return { ...(live || item), resume: isResume(item), closed: ready && !live };
+      })
+      .reverse();
+  }, [savedJobs, jobs, resumes, jobsLoading, resumesLoading, jobsError, resumesError]);
+
+  const resumeCount = items.filter((item) => item.resume).length;
+  const both = resumeCount > 0 && resumeCount < items.length;
+  const query = search.trim().toLowerCase();
+  const shown = items
+    .filter((item) => !both || item.resume === (kind === 'resume'))
+    .filter((item) => !query || matches(item, query));
+  if (sort === 'new') shown.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  if (sort === 'pay') shown.sort((a, b) => salaryRank(b.salary) - salaryRank(a.salary));
+  const closed = items.filter((item) => item.closed);
+  const total = items.length;
+
   return (
-    <section
-      className={`${glassCardClass} relative mt-4 overflow-hidden px-5 py-10 text-center sm:px-8 sm:py-14`}
-    >
-      <div className="pointer-events-none absolute left-1/2 top-10 h-40 w-40 -translate-x-1/2 rounded-full bg-rose-100/60 blur-3xl" />
-
-      <div className="relative mx-auto max-w-[480px]">
-        <div className="relative mx-auto flex h-24 w-24 items-center justify-center rounded-[32px] border border-rose-100 bg-gradient-to-br from-rose-50 via-white to-emerald-50 text-rose-500 shadow-[0_20px_50px_rgba(244,63,94,0.14)]">
-          <Heart
-            size={44}
-            fill="currentColor"
-            style={{ animation: 'savedHeartBeat 2.15s ease-in-out infinite' }}
-          />
-
-          <Star
-            size={15}
-            fill="currentColor"
-            className="absolute right-4 top-4 text-amber-400"
-            style={{ animation: 'savedFloatOne 2.5s ease-in-out infinite' }}
-          />
-
-          <Heart
-            size={14}
-            fill="currentColor"
-            className="absolute bottom-5 left-4 text-emerald-400"
-            style={{
-              animation: 'savedFloatTwo 2.8s ease-in-out infinite',
-              animationDelay: '0.3s',
-            }}
-          />
+    <main className="mx-auto min-h-[80vh] w-full max-w-[1232px] px-4 pb-14 pt-12 text-ink sm:px-6 sm:pt-14">
+      <header className="account-head relative flex items-center justify-between gap-4 overflow-hidden rounded-[28px] p-6 sm:rounded-[32px] sm:p-9">
+        <div className="min-w-0">
+          <h1 className="text-[clamp(32px,5vw,48px)] font-bold leading-[1.08] tracking-[-0.03em]">Обране</h1>
+          <p className="mt-2 text-[17px] leading-snug text-[#1E4A3E]">
+            {total
+              ? `${total} ${plural(total, 'оголошення', 'оголошення', 'оголошень')}, ${total === 1 ? 'яке вам сподобалось' : 'які вам сподобались'}`
+              : 'Оголошення, які вам сподобались'}
+          </p>
         </div>
-
-        <h2 className="mt-6 text-2xl font-black tracking-[-0.045em] text-slate-950 max-[380px]:text-xl">
-          Обраних вакансій ще немає
-        </h2>
-
-        <p className="mx-auto mt-3 max-w-sm text-sm font-semibold leading-6 text-slate-500">
-          Натискай на сердечко біля вакансій, які хочеш зберегти. Вони
-          з’являться тут і не загубляться серед інших оголошень.
-        </p>
-
-        <button
-          type="button"
-          onClick={onCreateClick}
-          className="group mt-6 inline-flex min-h-12 items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-6 text-sm font-black text-white shadow-[0_16px_36px_rgba(16,185,129,0.28)] transition hover:-translate-y-0.5 active:translate-y-0"
-        >
-          Перейти до вакансій
-          <ArrowRight
-            size={16}
-            className="transition group-hover:translate-x-0.5"
+        {total > 0 && (
+          <img
+            src={heartBig}
+            alt=""
+            width="130"
+            height="130"
+            className="saved-heart h-[84px] w-[84px] shrink-0 sm:h-[130px] sm:w-[130px]"
           />
-        </button>
-      </div>
-    </section>
-  );
-}
+        )}
+      </header>
 
-function NoSearchResults({ search, onClear }) {
-  return (
-    <section
-      className={`${glassCardClass} mt-4 px-5 py-10 text-center sm:px-8`}
-    >
-      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[24px] bg-slate-50 text-slate-400 ring-1 ring-slate-100">
-        <Search size={30} />
-      </div>
+      {total === 0 ? (
+        <Empty onOpen={() => onNavigate('home', 'vacancies')} />
+      ) : (
+        <>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            {both && (
+              <Segmented
+                label="Що показати"
+                options={[
+                  { id: 'job', label: `Вакансії ${total - resumeCount}` },
+                  { id: 'resume', label: `Резюме ${resumeCount}` },
+                ]}
+                value={kind}
+                onChange={setKind}
+              />
+            )}
+            <div className="relative min-w-0 flex-[1_1_240px]">
+              <Search size={20} className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-emerald-700" />
+              <input
+                type="text"
+                aria-label="Пошук в обраному"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Посада, місто або компанія"
+                className="h-[54px] w-full rounded-full border-2 border-transparent bg-white pl-[50px] pr-14 text-base font-medium shadow-[0_10px_30px_-18px_rgba(4,90,72,0.5)] outline-none transition placeholder:font-normal placeholder:text-[#5F7A72] focus:border-[#34D399]"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  aria-label="Очистити пошук"
+                  className="close-btn absolute right-1.5 top-[5px] grid h-11 w-11 place-items-center rounded-full"
+                >
+                  <X size={18} />
+                </button>
+              )}
+            </div>
+            <PickMenu
+              title="Спочатку показати"
+              icon={ArrowDownUp}
+              options={SORTS}
+              value={[sort]}
+              onPick={setSort}
+              width={270}
+              align="end"
+              className="press flex h-[54px] items-center gap-2 rounded-full bg-white px-5 text-base shadow-[0_10px_30px_-18px_rgba(4,90,72,0.5)] transition hover:-translate-y-0.5"
+            >
+              {(open) => (
+                <>
+                  <span className="text-[#48655C]">Спочатку</span>
+                  <span className="font-semibold text-emerald-700">
+                    {SORTS.find(({ id }) => id === sort).short}
+                  </span>
+                  <ChevronDown
+                    size={18}
+                    className={`text-emerald-700 transition-transform duration-300 ${open ? 'rotate-180' : ''}`}
+                  />
+                </>
+              )}
+            </PickMenu>
+          </div>
 
-      <h2 className="mt-5 text-xl font-black tracking-[-0.04em] text-slate-950">
-        Нічого не знайдено
-      </h2>
+          {closed.length > 0 && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[22px] bg-[#FFF0C2] py-2.5 pl-5 pr-2.5">
+              <p className="text-base leading-snug">
+                {closed.length} {plural(closed.length, 'оголошення', 'оголошення', 'оголошень')} уже
+                прибрали з сайту
+              </p>
+              <button
+                type="button"
+                onClick={() => removeFromSaved(closed.map(({ id }) => id))}
+                className={`${softButton} !bg-white`}
+              >
+                Прибрати й звідси
+              </button>
+            </div>
+          )}
 
-      <p className="mx-auto mt-2 max-w-sm text-sm font-semibold leading-6 text-slate-500">
-        За запитом <span className="font-black text-slate-700">“{search}”</span>{' '}
-        немає збережених вакансій.
-      </p>
+          {shown.length === 0 && (
+            <div className="grid justify-items-center gap-4 py-16 text-center">
+              <p className="text-xl font-semibold">Нічого не знайшли за «{search}»</p>
+              <button type="button" onClick={() => setSearch('')} className={softButton}>
+                Очистити пошук
+              </button>
+            </div>
+          )}
 
-      <button
-        type="button"
-        onClick={onClear}
-        className="mt-5 inline-flex min-h-11 items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 text-sm font-black text-slate-600 shadow-sm transition hover:border-emerald-200 hover:text-emerald-700"
-      >
-        Очистити пошук
-      </button>
-    </section>
+          <div className="mt-5 grid gap-[18px] md:grid-cols-2 xl:grid-cols-3">
+            <AnimatePresence mode="popLayout" initial={false}>
+              {shown.map(({ resume, closed: isClosed, ...item }) => (
+                <motion.div
+                  key={item.id}
+                  layout={!calm}
+                  initial={{ opacity: 0, scale: calm ? 1 : 0.92 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: calm ? 1 : 0.86, pointerEvents: 'none', transition: { duration: 0.2 } }}
+                  transition={{ type: 'spring', stiffness: 360, damping: 34 }}
+                  className="flex min-w-0"
+                >
+                  <div className={`flex min-w-0 flex-1 ${isClosed ? 'opacity-60 grayscale' : ''}`}>
+                    {resume ? <ResumeCard resume={item} /> : <JobCard job={item} />}
+                  </div>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </div>
+        </>
+      )}
+
+      <AnimatePresence>
+        {undo && (
+          <motion.div
+            key={undo.id}
+            role="status"
+            initial={{ opacity: 0, y: calm ? 0 : 40 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: calm ? 0 : 20 }}
+            onAnimationComplete={() => {
+              setTimeout(() => setUndo((current) => (current?.id === undo.id ? null : current)), 6000);
+            }}
+            className="deep-panel fixed left-4 right-[84px] bottom-[calc(98px+env(safe-area-inset-bottom))] z-[940] mx-auto flex max-w-[460px] items-center gap-3 rounded-full py-2 pl-3 pr-2 text-white shadow-[0_24px_50px_-18px_rgba(2,44,36,0.8)] sm:inset-x-4 lg:bottom-8"
+          >
+            <Icon3D name="heart" className="h-9 w-9 shrink-0 max-sm:hidden" />
+            <span className="min-w-0 flex-1 truncate text-[15px] max-sm:pl-3">Прибрано<span className="max-sm:hidden">: {undo.title}</span></span>
+            <button
+              type="button"
+              onClick={() => addToSaved(undo)}
+              className="press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-[#FFD75E] px-4 text-[15px] font-semibold text-ink transition hover:bg-[#FFE08A]"
+            >
+              <Undo2 size={17} />
+              Повернути
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </main>
   );
 }
 

@@ -36,6 +36,8 @@ function ResumeCard({ resume }) {
   const handleToggleSaved = (e) => {
     e.stopPropagation();
     toggleSaved(resume);
+    // На сторінці «Обране» є своя плашка з кнопкою «Повернути»
+    if (saved && window.location.pathname === '/saved') return;
     if (saved) showToast(`"${resume.title}" видалено з обраного`, 'info', 5000);
     else showToast(`"${resume.title}" додано в обране`, 'heart', 5000);
   };

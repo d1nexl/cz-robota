@@ -13,13 +13,13 @@ export function SavedJobsProvider({ children }) {
   }, [savedJobs])
 
   const addToSaved = (job) => {
-    if (!savedJobs.some(saved => saved.id === job.id)) {
-      setSavedJobs([...savedJobs, job])
-    }
+    setSavedJobs(list => list.some(saved => saved.id === job.id) ? list : [...list, job])
   }
 
+  // Один id або одразу кілька
   const removeFromSaved = (jobId) => {
-    setSavedJobs(savedJobs.filter(job => job.id !== jobId))
+    const gone = [].concat(jobId)
+    setSavedJobs(list => list.filter(job => !gone.includes(job.id)))
   }
 
   const isSaved = (jobId) => {

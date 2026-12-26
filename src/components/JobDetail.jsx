@@ -35,6 +35,7 @@ import DetailSkeleton from './DetailSkeleton';
 import { useGoBack } from '../utils/useDetailLink';
 import SalaryCalculator from './SalaryCalculator';
 import { formatKc, parseSalary, salaryParts } from '../utils/salary';
+import Icon3D from './Icon3D';
 import { industryLook } from '../utils/industryLook';
 import { getJobTags } from '../components/utils/getJobTags';
 import ReportModal from './ReportModal';
@@ -473,7 +474,7 @@ function JobDetail({ onLoginClick, inPanel = false }) {
   const showCalculator =
     averageSalary !== null && (parsedSalary.unit === 'hour' || rentPerMonth > 0);
 
-  const { icon: IndustryIcon, tone: industryTone } = industryLook(job.industry);
+  const { icon: industryIcon, tone: industryTone } = industryLook(job.industry);
   const contract = job.contractType || job.contract_type;
   const workType = job.workType || job.work_type;
   const yesNo = (value, yes, no) => (value === true ? yes : value === false ? no : '');
@@ -570,9 +571,9 @@ function JobDetail({ onLoginClick, inPanel = false }) {
                 badge={
                   <div className="flex min-w-0 flex-wrap items-center gap-2.5">
                     <span
-                      className={`grid h-[60px] w-[60px] shrink-0 place-items-center rounded-[20px] shadow-[0_12px_26px_-14px_rgba(4,60,60,0.8)] ${industryTone}`}
+                      className={`grid h-[72px] w-[72px] shrink-0 place-items-center rounded-[24px] shadow-[0_12px_26px_-14px_rgba(4,60,60,0.8)] ${industryTone}`}
                     >
-                      <IndustryIcon size={30} strokeWidth={1.8} />
+                      <Icon3D name={industryIcon} className="h-16 w-16" />
                     </span>
                     {isVipJobDetail && (
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFD75E] px-3 py-1.5 text-sm font-semibold text-ink">

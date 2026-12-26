@@ -36,8 +36,7 @@ import { JobsProvider } from '../src/components/contexts/JobsContext';
 import { ResumesProvider } from '../src/components/contexts/ResumesContext';
 import { ToastProvider, useToast } from './components/ToastContainer';
 import CampaignTracker from './components/CampaignTracker';
-import TelegramSubscribePopup from './components/TelegramSubscribePopup';
-import TelegramChannelBlockedPopup from './components/TelegramChannelBlockedPopup';
+import TelegramPopup from './components/TelegramPopup';
 import { HelmetProvider } from 'react-helmet-async';
 import SEOText from './components/SEOText';
 import MyApplications from './components/MyApplications';
@@ -603,9 +602,7 @@ function AppContent() {
         listingType={listingType}
       />
 
-      <TelegramSubscribePopup />
-
-      <TelegramChannelBlockedPopup />
+      <TelegramPopup />
 
       <RouteSEO />
 
@@ -745,7 +742,7 @@ function AppContent() {
               onNavigate={handleNavigate}
               onAddPostClick={() => setPostWindow('choose')}
               onSettingsClick={() => setIsSettingsOpen(true)}
-              profileData={profileData}
+              refreshKey={refreshKey}
             />
           }
         />

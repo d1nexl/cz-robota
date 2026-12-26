@@ -1,29 +1,15 @@
-import {
-  BriefcaseBusiness,
-  ChefHat,
-  Factory,
-  GraduationCap,
-  HardHat,
-  Laptop,
-  MonitorCheck,
-  Package,
-  SprayCan,
-  Stethoscope,
-  Truck,
-} from 'lucide-react';
-
-// Іконка та кольори галузі: однакові на головній і в картках вакансій
+// 3D-іконка та колір плитки галузі: однакові на головній, у картках і формах
 const LOOK = {
-  zavod: { icon: Factory, tone: 'bg-[#CFF7EC] text-[#065F4F]' },
-  sklad: { icon: Package, tone: 'bg-[#DDF3FE] text-[#075985]' },
-  budivn: { icon: HardHat, tone: 'bg-[#FFF0C2] text-[#7A4A00]' },
-  pryb: { icon: SprayCan, tone: 'bg-[#FCE4EC] text-[#9D174D]' },
-  vodiy: { icon: Truck, tone: 'bg-[#E3E7FD] text-[#3730A3]' },
-  kuhnia: { icon: ChefHat, tone: 'bg-[#FFE7D6] text-[#9A3412]' },
-  it: { icon: Laptop, tone: 'bg-[#E3E7FD] text-[#3730A3]' },
-  office: { icon: MonitorCheck, tone: 'bg-[#DDF3FE] text-[#075985]' },
-  med: { icon: Stethoscope, tone: 'bg-[#FCE4EC] text-[#9D174D]' },
-  education: { icon: GraduationCap, tone: 'bg-[#FFF0C2] text-[#7A4A00]' },
+  zavod: 'bg-[#CFF7EC]',
+  sklad: 'bg-[#DDF3FE]',
+  budivn: 'bg-[#FFF0C2]',
+  pryb: 'bg-[#FCE4EC]',
+  vodiy: 'bg-[#E3E7FD]',
+  kuhnia: 'bg-[#FFE7D6]',
+  it: 'bg-[#E3E7FD]',
+  office: 'bg-[#DDF3FE]',
+  med: 'bg-[#FCE4EC]',
+  education: 'bg-[#FFF0C2]',
 };
 const ALIASES = {
   vyroba: 'zavod',
@@ -35,12 +21,9 @@ const ALIASES = {
   ofis: 'office',
   medytsyna: 'med',
 };
-const DEFAULT_LOOK = {
-  icon: BriefcaseBusiness,
-  tone: 'bg-[#DDF7EC] text-[#065F4F]',
-};
 
 export function industryLook(industry) {
-  const key = String(industry || '').toLowerCase().trim();
-  return LOOK[ALIASES[key] || key] || DEFAULT_LOOK;
+  const id = String(industry || '').toLowerCase().trim();
+  const key = ALIASES[id] || id;
+  return LOOK[key] ? { icon: key, tone: LOOK[key] } : { icon: 'work', tone: 'bg-[#DDF7EC]' };
 }

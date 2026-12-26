@@ -74,7 +74,7 @@ function Options({ options, value, onPick, columns, label, listRef, id }) {
   );
 }
 
-function Popover({ anchorRef, width, align, onClose, children }) {
+export function Popover({ anchorRef, width, align, onClose, closeOnTab = true, gap = GAP, children, ...props }) {
   const ref = useRef(null);
   const calm = useReducedMotion();
   const [place, setPlace] = useState(null);
@@ -86,8 +86,8 @@ function Popover({ anchorRef, width, align, onClose, children }) {
       const view = document.documentElement;
       const menuWidth = Math.min(Math.max(width, anchor.width), view.clientWidth - 2 * GAP);
       const height = ref.current?.scrollHeight || 0;
-      const below = window.innerHeight - anchor.bottom - 2 * GAP;
-      const above = anchor.top - 2 * GAP;
+      const below = window.innerHeight - anchor.bottom - gap - GAP;
+      const above = anchor.top - gap - GAP;
       const up = below < Math.min(height, 300) && above > below;
       const left = align === 'end' ? anchor.right - menuWidth : anchor.left;
       setPlace({
@@ -96,8 +96,8 @@ function Popover({ anchorRef, width, align, onClose, children }) {
         maxHeight: Math.max(180, up ? above : below),
         left: Math.min(Math.max(GAP, left), view.clientWidth - menuWidth - GAP),
         ...(up
-          ? { bottom: window.innerHeight - anchor.top + GAP }
-          : { top: anchor.bottom + GAP }),
+          ? { bottom: window.innerHeight - anchor.top + gap }
+          : { top: anchor.bottom + gap }),
       });
     };
     update();
@@ -107,7 +107,7 @@ function Popover({ anchorRef, width, align, onClose, children }) {
       window.removeEventListener('scroll', update, true);
       window.removeEventListener('resize', update);
     };
-  }, [anchorRef, width, align]);
+  }, [anchorRef, width, align, gap]);
 
   useEffect(() => {
     const onPointerDown = (event) => {
@@ -119,7 +119,7 @@ function Popover({ anchorRef, width, align, onClose, children }) {
         event.preventDefault();
         event.stopPropagation();
         onClose(true);
-      } else if (event.key === 'Tab') {
+      } else if (event.key === 'Tab' && closeOnTab) {
         onClose(true);
       }
     };
@@ -129,7 +129,7 @@ function Popover({ anchorRef, width, align, onClose, children }) {
       document.removeEventListener('pointerdown', onPointerDown, true);
       document.removeEventListener('keydown', onKeyDown, true);
     };
-  }, [anchorRef, onClose]);
+  }, [anchorRef, onClose, closeOnTab]);
 
   const { up, ...style } = place || {};
   const hidden = calm ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: up ? 12 : -12 };
@@ -137,6 +137,7 @@ function Popover({ anchorRef, width, align, onClose, children }) {
   return createPortal(
     <motion.div
       ref={ref}
+      {...props}
       initial={hidden}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ ...hidden, transition: { duration: 0.14 } }}

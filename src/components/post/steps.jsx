@@ -1,4 +1,5 @@
 import { HandCoins, Heart, HeartPulse, Laptop } from 'lucide-react';
+import Icon3D from '../Icon3D';
 import { industryLook } from '../../utils/industryLook';
 import { formatKc } from '../../utils/salary';
 import DateRangePicker from './DateRangePicker';
@@ -27,7 +28,7 @@ function Industries({ value, onChange, error }) {
     <Group label="Галузь" error={error}>
       <div className="grid grid-cols-2 gap-2 min-[420px]:grid-cols-3 sm:grid-cols-5">
         {options.INDUSTRIES.map(({ id, label }) => {
-          const { icon: Icon, tone } = industryLook(id);
+          const { icon, tone } = industryLook(id);
           return (
             <button
               key={id}
@@ -37,7 +38,7 @@ function Industries({ value, onChange, error }) {
               className="choice choice--tile group"
             >
               <span className={`choice__tile ${tone}`}>
-                <Icon size={22} strokeWidth={1.8} />
+                <Icon3D name={icon} className="h-12 w-12" />
               </span>
               {label}
             </button>
