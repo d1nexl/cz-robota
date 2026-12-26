@@ -314,12 +314,13 @@ function notFound() {
   };
 }
 
-// index.html кешуємо в межах інстансу (він однаковий для всього деплою)
+// index.html кешуємо в межах інстансу, але ненадовго: у мить викладання нової версії
+// сюди може потрапити ще стара сторінка, і тоді люди бачили б її, доки кеш не вийде
 let shellCache = { html: null, at: 0 };
 async function getShell(origin, cookie) {
-  if (shellCache.html && Date.now() - shellCache.at < 5 * 60 * 1000) return shellCache.html;
+  if (shellCache.html && Date.now() - shellCache.at < 15 * 1000) return shellCache.html;
   // cookie потрібен лише для захищених preview-деплоїв Vercel
-  const res = await fetch(`${origin}/index.html`, cookie ? { headers: { cookie } } : undefined);
+  const res = await fetch(`${origin}/index.html`, { cache: 'no-store', headers: cookie ? { cookie } : {} });
   if (!res.ok) throw new Error(`shell ${res.status}`);
   const html = await res.text();
   if (!html.includes('<!--seo:start-->')) throw new Error('shell without seo markers');
