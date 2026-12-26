@@ -28,6 +28,7 @@ import { useToast } from './ToastContainer';
 import { useAuth } from '../components/contexts/AuthContext';
 import { useJobs } from '../components/contexts/JobsContext';
 import { supabase } from '../lib/supabase';
+import { JOB_FIELDS } from '../utils/jobFields';
 import { loadOwnContacts } from '../utils/contacts';
 import { getVisitorId } from '../utils/visitorId';
 import { extractIdFromSlug } from '../components/utils/slugify';
@@ -183,7 +184,7 @@ function JobDetail({ onLoginClick, inPanel = false }) {
 
       const { data: similarData, error: similarError } = await supabase
         .from('jobs')
-        .select('*')
+        .select(JOB_FIELDS)
         .neq('id', foundJob.id)
         .eq('city', foundJob.city)
         .order('is_vip', { ascending: false })

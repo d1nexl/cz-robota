@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, useLocation, Link, Navigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { JOB_FIELDS } from '../utils/jobFields';
 import JobCard from './JobCard';
 import SEO from './SEO';
 import NotFound from './NotFound';
@@ -112,7 +113,7 @@ function JobsListingPage() {
       setError(null);
       try {
         const query = applyListingQuery(
-          supabase.from('jobs').select('*', { count: 'exact' }),
+          supabase.from('jobs').select(JOB_FIELDS, { count: 'exact' }),
           sel,
         );
         const { data, error: dbError, count } = await query

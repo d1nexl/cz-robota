@@ -14,7 +14,7 @@ export default defineConfig({
         name: 'Robota-CZ',
         short_name: 'Robota-CZ',
         description: 'Вакансії для українців у Чехії',
-        theme_color: '#2563eb',
+        theme_color: '#1d9e75',
         background_color: '#ffffff',
         display: 'standalone',
         start_url: '/',
@@ -32,8 +32,24 @@ export default defineConfig({
           },
         ],
       },
+      // Адмінку потрібно лише команді, не зберігаємо її на телефонах усіх відвідувачів
+      workbox: { globIgnores: ['**/AdminPanel-*'] },
     }),
     sitemapPlugin(),
     apiPlugin(),
   ],
+  // Службові записи в консоль потрібні лише під час розробки
+  esbuild: { pure: ['console.log', 'console.debug'] },
+  build: {
+    rollupOptions: {
+      output: {
+        // Бібліотеки змінюються рідко, тож після оновлення сайту браузер бере їх із памʼяті
+        manualChunks: {
+          react: ['react', 'react-dom', 'react-router-dom', 'react-helmet-async'],
+          supabase: ['@supabase/supabase-js'],
+          motion: ['framer-motion'],
+        },
+      },
+    },
+  },
 });

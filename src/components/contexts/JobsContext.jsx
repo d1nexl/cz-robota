@@ -7,6 +7,7 @@ import {
   useCallback,
 } from 'react';
 import { supabase } from '../../lib/supabase';
+import { JOB_FIELDS } from '../../utils/jobFields';
 
 const JobsContext = createContext();
 
@@ -82,7 +83,7 @@ export function JobsProvider({ children }) {
     try {
       const { data, error } = await supabase
         .from('jobs')
-        .select(`*, profiles(name)`)
+        .select(JOB_FIELDS)
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -195,7 +196,7 @@ export function JobsProvider({ children }) {
       const isShortId =
         id && !id.includes('-') && id.length >= 6 && id.length <= 12;
 
-      let query = supabase.from('jobs').select(`*, profiles(name)`);
+      let query = supabase.from('jobs').select(JOB_FIELDS);
 
       if (isShortId) {
         console.log(`🔍 Searching for job with ID starting with: ${id}`);

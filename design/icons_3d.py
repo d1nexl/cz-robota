@@ -689,6 +689,43 @@ def cookie():
     torus(e, (0, -.06, 0), 1.24, .16, rim, (math.pi / 2, 0, 0))
 
 
+def gear():
+    teal, dark, gold = mat('#1FA883', .32), mat('#0B7A63', .4), mat('#FFC21F', .28)
+    e = empty((-6, 10, 24))
+    pts, teeth = [], 8
+    for i in range(teeth):
+        for a, r in ((-.5, 1.06), (-.32, 1.42), (.32, 1.42), (.5, 1.06)):
+            t = 2 * math.pi * (i + a * .5) / teeth
+            pts.append((r * math.sin(t), r * math.cos(t)))
+    plate(e, (0, 0, 0), pts, .62, teal, .12)
+    cyl(e, (0, -.3, 0), .72, .2, dark, .08, (math.pi / 2, 0, 0))
+    cyl(e, (0, -.42, 0), .4, .24, gold, .1, (math.pi / 2, 0, 0))
+
+
+def help():
+    """Навушники підтримки з мікрофоном."""
+    teal, dark, gold = mat('#1FA883', .3), mat('#0B7A63', .38), mat('#FFC21F', .28)
+    e = empty((-4, 8, 22))
+    def pipe(pts, r, m):
+        cu = bpy.data.curves.new('pipe', 'CURVE')
+        cu.dimensions, cu.bevel_depth, cu.bevel_resolution, cu.use_fill_caps = '3D', r, 8, True
+        sp = cu.splines.new('POLY')
+        sp.points.add(len(pts) - 1)
+        for q, (x, y, z) in zip(sp.points, pts):
+            q.co = (x, y, z, 1)
+        o = bpy.data.objects.new('pipe', cu)
+        bpy.context.collection.objects.link(o)
+        cu.materials.append(m)
+        o.parent = e
+    arc = [math.radians(a) for a in range(0, 181, 6)]
+    pipe([(-1.12, 0, -.2)] + [(-1.12 * math.cos(a), 0, .1 + 1.12 * math.sin(a)) for a in arc] + [(1.12, 0, -.2)], .17, teal)
+    for x in (-1, 1):
+        cyl(e, (x * 1.08, 0, -.36), .56, .46, dark, .16, (0, math.pi / 2, 0))
+        cyl(e, (x * .82, 0, -.36), .5, .3, gold, .14, (0, math.pi / 2, 0))
+    pipe([(1.12 - .9 * (1 - math.cos(a)), -.1 - .55 * math.sin(a), -.72 - .5 * math.sin(a)) for a in [math.radians(d) for d in range(0, 91, 6)]], .08, teal)
+    ball(e, (.16, -.66, -1.22), .22, gold, (1.35, 1, 1))
+
+
 def star():
     pts = []
     for i in range(10):
@@ -794,7 +831,7 @@ def area(loc, size, power, col):
 
 ICONS = (helmet, cv, gig, zavod, sklad, budivn, pryb, vodiy, kuhnia, it, office, med, education, work,
          heart, letter, people, tg, ok, alert, no, info, warn, crown, shield, lupa, pin, home, clock, doc, talk,
-         coin, chart, ask, rules, lock, cookie, star, rocket, eye, flake, hat, drift)
+         coin, chart, ask, rules, lock, cookie, gear, help, star, rocket, eye, flake, hat, drift)
 for build in ICONS:
     name = build.__name__
     if ONLY and name not in ONLY:

@@ -5,6 +5,7 @@ import { Links } from './RichText';
 import { mainButton } from './profile/ProfileText';
 import { Page } from './page/parts';
 import { LEGAL } from '../data/legal';
+import { SUPPORT_EMAIL, useSiteSettings } from '../utils/siteSettings';
 
 const PAGES = [
   { id: 'rules', label: 'Правила', icon: 'rules' },
@@ -32,6 +33,7 @@ function useReading(count) {
 function LegalPages({ page, onAddPost }) {
   const { title, subtitle, image, summary, summaryIcons, updated, sections } = LEGAL[page] || LEGAL.terms;
   const reading = useReading(sections.length);
+  const { email } = useSiteSettings();
 
   return (
     <Page title={title} text={subtitle} image={image}>
@@ -88,7 +90,7 @@ function LegalPages({ page, onAddPost }) {
               <ul className="mt-3 grid gap-2.5 text-[17px] leading-relaxed text-[#1E4A3E] sm:pl-14">
                 {section.items.map((item) => (
                   <li key={item} className="legal-item max-w-[68ch]">
-                    <Links text={item} />
+                    <Links text={item.replace(SUPPORT_EMAIL, email)} />
                   </li>
                 ))}
               </ul>
@@ -104,7 +106,7 @@ function LegalPages({ page, onAddPost }) {
             {page === 'rules' ? 'Усе зрозуміло?' : 'Щось незрозуміло?'}
           </h2>
           <p className="mt-1 text-[17px] text-[#1E4A3E]">
-            <Links text="Питання пишіть на support@robota-cz.cz" />
+            <Links text={`Питання пишіть на ${email}`} />
           </p>
         </div>
         {page === 'rules' ? (

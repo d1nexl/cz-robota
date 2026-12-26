@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Plus, Trash2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { JOB_FIELDS } from '../utils/jobFields';
 import { useAuth } from './contexts/AuthContext';
 import { useToast } from './ToastContainer';
 import Icon3D from './Icon3D';
@@ -164,7 +165,7 @@ function MyJobs({ onAddPost }) {
     if (!userId) return;
     setFailed(false);
     const [own, sent] = await Promise.all([
-      supabase.from('jobs').select('*').eq('user_id', userId),
+      supabase.from('jobs').select(JOB_FIELDS).eq('user_id', userId),
       supabase.from('job_applications').select('job_id, status').eq('employer_id', userId),
     ]);
     if (own.error) {

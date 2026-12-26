@@ -12,6 +12,7 @@ import {
 import Modal from './Modal';
 import { field } from './detail/ApplyModal';
 import { supabase } from '../lib/supabase';
+import { useAuth } from './contexts/AuthContext';
 import { useToast } from './ToastContainer';
 
 const REASONS = [
@@ -58,6 +59,7 @@ function ReportModal({ isOpen, onClose, targetType, targetId, targetTitle }) {
   const [description, setDescription] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { showToast } = useToast();
+  const { user, setIsLoginOpen } = useAuth();
 
   const targetLabel =
     targetType === 'job'
@@ -87,6 +89,13 @@ function ReportModal({ isOpen, onClose, targetType, targetId, targetTitle }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    // Скарги приймаємо лише після входу, щоб ніхто не засипав ними чужі оголошення
+    if (!user) {
+      onClose();
+      setIsLoginOpen(true);
+      return;
+    }
+
     if (!reason) {
       showToast('Виберіть причину скарги', 'error');
       return;
@@ -95,10 +104,8 @@ function ReportModal({ isOpen, onClose, targetType, targetId, targetTitle }) {
     setIsSubmitting(true);
 
     try {
-      const { data: authData } = await supabase.auth.getUser();
-
       const { error } = await supabase.from('reports').insert({
-        reporter_id: authData?.user?.id || null,
+        reporter_id: user.id,
         target_type: targetType,
         target_id: targetId,
         reason: selectedReason?.label || reason,
@@ -139,7 +146,7 @@ function ReportModal({ isOpen, onClose, targetType, targetId, targetTitle }) {
           disabled={isSubmitting}
           className="press flex min-h-[56px] w-full items-center justify-center rounded-[20px] bg-[#C62828] px-5 text-[17px] font-semibold text-white transition hover:bg-[#A91F1F] disabled:opacity-60"
         >
-          {isSubmitting ? 'Надсилаємо' : 'Надіслати скаргу'}
+          {!user ? 'Увійти, щоб поскаржитись' : isSubmitting ? 'Надсилаємо' : 'Надіслати скаргу'}
         </button>
       }
     >

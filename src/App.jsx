@@ -1,5 +1,5 @@
 // update APP.jsx
-import { useState, useEffect, useCallback } from 'react';
+import { Suspense, useState, useEffect, useCallback } from 'react';
 import {
   BrowserRouter,
   Routes,
@@ -10,26 +10,11 @@ import {
 } from 'react-router-dom';
 import Header from './components/Header';
 import MobileTabBar from './components/MobileTabBar';
-import AdminPanel from './components/Admin/AdminPanel';
 import Hero from './components/Hero';
 import Filters from './components/Filters';
 import JobList from './components/JobList';
-import JobDetail from './components/JobDetail';
 import ResumeList from './components/ResumeList';
-import ResumeDetail from '../src/components/ResumeDetail';
-import SavedJobs from './components/SavedJobs';
-import LoginModal from './components/Auth/LoginModal';
-import RegisterModal from './components/Auth/RegisterModal';
-import FAQ from './components/FAQ';
-import PostModal from './components/PostModal';
-import Profile from './components/Profile';
-import MyJobs from './components/MyJobs';
-import SupportPage from './components/SupportPage'; // ✅ ДОДАНО
-import EmployerApplications from '../src/components/EmployerApplications';
-import LegalPages from './components/LegalPages';
-import SettingsModal from './components/SettingsModal';
 import { supabase } from './lib/supabase';
-import RoleSelectionModal from './components/Auth/RoleSelectionModal';
 import { SavedJobsProvider } from '../src/components/contexts/SavedJobsContext';
 import { AuthProvider, useAuth } from '../src/components/contexts/AuthContext';
 import { JobsProvider } from '../src/components/contexts/JobsContext';
@@ -42,23 +27,41 @@ import CampaignTracker from './components/CampaignTracker';
 import TelegramPopup from './components/TelegramPopup';
 import { HelmetProvider } from 'react-helmet-async';
 import SEOText from './components/SEOText';
-import MyApplications from './components/MyApplications';
-import MarketInsights from './components/MarketInsights';
 import './App.css';
-import ResetPasswordPage from './components/ResetPasswordPage';
-import CityPage from './components/CityPage';
 import NotFound from './components/NotFound';
 import SEO from './components/SEO';
 import { STATIC_PAGES, LEGACY_REDIRECTS, isNoindexPath } from './seo/config';
-import JobsListingPage from './components/JobsListingPage';
-import AIAssistant from './components/AIAssistant';
 import ScrollToTop from './components/ScrollToTop';
 import GigList from './components/GigList';
-import GigDetail from './components/GigDetail';
 import { GigsProvider } from './components/contexts/GigsContext';
 import { AnimatePresence } from 'framer-motion';
 import DetailOverlay from './components/DetailOverlay';
 import useCardGlow from './utils/useCardGlow';
+import { Once, PageLoading, lazyPart, useIdle, usePreload } from './utils/lazyPart';
+
+// Головна вантажиться одразу, решта сторінок і вікон окремими файлами
+const AdminPanel = lazyPart(() => import('./components/Admin/AdminPanel'));
+const JobDetail = lazyPart(() => import('./components/JobDetail'), { soon: true });
+const ResumeDetail = lazyPart(() => import('./components/ResumeDetail'));
+const SavedJobs = lazyPart(() => import('./components/SavedJobs'));
+const LoginModal = lazyPart(() => import('./components/Auth/LoginModal'), { soon: true });
+const RegisterModal = lazyPart(() => import('./components/Auth/RegisterModal'));
+const FAQ = lazyPart(() => import('./components/FAQ'));
+const PostModal = lazyPart(() => import('./components/PostModal'), { soon: true });
+const Profile = lazyPart(() => import('./components/Profile'));
+const MyJobs = lazyPart(() => import('./components/MyJobs'));
+const SupportPage = lazyPart(() => import('./components/SupportPage'));
+const EmployerApplications = lazyPart(() => import('./components/EmployerApplications'));
+const LegalPages = lazyPart(() => import('./components/LegalPages'));
+const SettingsModal = lazyPart(() => import('./components/SettingsModal'));
+const RoleSelectionModal = lazyPart(() => import('./components/Auth/RoleSelectionModal'));
+const MyApplications = lazyPart(() => import('./components/MyApplications'));
+const MarketInsights = lazyPart(() => import('./components/MarketInsights'));
+const ResetPasswordPage = lazyPart(() => import('./components/ResetPasswordPage'));
+const CityPage = lazyPart(() => import('./components/CityPage'));
+const JobsListingPage = lazyPart(() => import('./components/JobsListingPage'));
+const AIAssistant = lazyPart(() => import('./components/AIAssistant'));
+const GigDetail = lazyPart(() => import('./components/GigDetail'));
 
 // Базові SEO-теги для кожного маршруту.
 // Сторінки з власним <SEO> (головна, вакансії, міста, категорії) перевизначають їх.
@@ -222,6 +225,8 @@ function AppContent() {
     setIsLoginOpen,
     setIsRegisterOpen,
     isRoleModalOpen,
+    isLoginOpen,
+    isRegisterOpen,
     setIsRoleModalOpen,
     logout,
     getUserRole,
@@ -502,6 +507,9 @@ function AppContent() {
     handleNavigate('home', 'vacancies');
   };
 
+  const idle = useIdle();
+  usePreload(idle);
+
   const isHomePage = pageLocation.pathname === '/';
   const openLogin = useCallback(() => setIsLoginOpen(true), [setIsLoginOpen]);
   const goBack = useCallback(() => navigate(-1), [navigate]);
@@ -534,6 +542,7 @@ function AppContent() {
 
       <RouteSEO />
 
+      <Suspense fallback={<PageLoading />}>
       <Routes location={pageLocation}>
         <Route
           path="/"
@@ -683,13 +692,16 @@ function AppContent() {
 
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </Suspense>
 
       <ScrollToTop />
-      <AIAssistant
-        onAddPost={() => setPostWindow('choose')}
-        onNavigate={handleNavigate}
-        onShowAll={showJobs}
-      />
+      <Once when={idle}>
+        <AIAssistant
+          onAddPost={() => setPostWindow('choose')}
+          onNavigate={handleNavigate}
+          onShowAll={showJobs}
+        />
+      </Once>
 
       <AnimatePresence>
         {background && (
@@ -699,6 +711,7 @@ function AppContent() {
             onBack={goBack}
             onClose={closeOverlay}
           >
+            <Suspense fallback={<PageLoading />}>
             <Routes location={location} key={location.pathname}>
               <Route
                 path="/job/:id/:slug?"
@@ -713,28 +726,32 @@ function AppContent() {
                 element={<ResumeDetail inPanel onLoginClick={openLogin} />}
               />
             </Routes>
+            </Suspense>
           </DetailOverlay>
         )}
       </AnimatePresence>
 
-      <PostModal
-        open={postWindow}
-        onClose={() => setPostWindow(null)}
-        onPublished={handlePublished}
-      />
-      <LoginModal />
-      <RegisterModal />
-      <RoleSelectionModal
-        isOpen={isRoleModalOpen}
-        onClose={() => setIsRoleModalOpen(false)}
-        onRoleSelected={() => {
-          setListingType('vacancy');
-        }}
-      />
-      <SettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-      />
+      <Once when={Boolean(postWindow)}>
+        <PostModal open={postWindow} onClose={() => setPostWindow(null)} onPublished={handlePublished} />
+      </Once>
+      <Once when={isLoginOpen}>
+        <LoginModal />
+      </Once>
+      <Once when={isRegisterOpen}>
+        <RegisterModal />
+      </Once>
+      <Once when={isRoleModalOpen}>
+        <RoleSelectionModal
+          isOpen={isRoleModalOpen}
+          onClose={() => setIsRoleModalOpen(false)}
+          onRoleSelected={() => {
+            setListingType('vacancy');
+          }}
+        />
+      </Once>
+      <Once when={isSettingsOpen}>
+        <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+      </Once>
 
       <MobileTabBar
         pathname={pageLocation.pathname}

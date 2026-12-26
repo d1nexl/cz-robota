@@ -17,8 +17,11 @@ const STATUS = {
   viewed: { icon: 'eye', tone: 'bg-[#E0F0FD]', title: 'Ваш відгук переглянули' },
 };
 
-function look({ type, title, metadata }) {
+function look({ type, title, metadata, related_id: relatedId }) {
   if (type === 'application') return { icon: 'people', tone: 'bg-[#FFF1CC]', to: '/applications/inbox' };
+  if (type === 'support_reply') {
+    return { icon: 'help', tone: 'bg-[#DDF7EC]', to: relatedId ? `/support?ticket=${relatedId}` : '/support' };
+  }
   if (type === 'employer_reply') return { icon: 'letter', tone: 'bg-[#E0F0FD]', to: '/applications/my' };
   if (type === 'status_change') {
     const status = STATUS[metadata?.new_status];

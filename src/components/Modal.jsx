@@ -25,6 +25,8 @@ function Dialog({ onClose, title, text, icon: Icon, tone, width, above, bodyRef,
     ref.current?.focus({ preventScroll: true });
 
     const onKeyDown = (event) => {
+      // Коли поверх відкрите ще одне вікно, клавіші належать йому
+      if ([...document.querySelectorAll('[aria-modal="true"]')].at(-1) !== ref.current) return;
       if (event.key === 'Escape') {
         // Щоб разом з вікном не закрилась і панель вакансії під ним
         event.preventDefault();

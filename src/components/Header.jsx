@@ -7,7 +7,7 @@ import MobileMenu from './MobileMenu';
 import NotificationBell from './NotificationBell';
 import { HeaderSnow, LogoHat } from './Winter';
 
-import logo from '../img/logo3.png';
+import logo from '../img/logo3.webp';
 
 const navBtn = (active) =>
   `inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 text-base transition xl:px-4 ${

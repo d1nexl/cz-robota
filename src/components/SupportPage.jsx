@@ -1,978 +1,384 @@
-// SupportPage.jsx
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import {
-  HelpCircle,
-  Send,
-  Paperclip,
-  X,
-  Clock,
-  CheckCircle,
-  AlertCircle,
-  MessageCircle,
-  Plus,
-  Trash2,
-  User,
-  Shield,
-  File,
-  Image,
-  ChevronRight,
-  Search,
-  Filter,
-  Star,
-  Award,
-  Zap,
-  Phone,
-  Mail,
-  MessageSquare,
-  CornerDownRight,
-  MinusCircle,
-  PlusCircle,
-  ArrowRight,
-} from "lucide-react";
-import { supabase } from "../lib/supabase";
-import { useAuth } from "../components/contexts/AuthContext";
-import { useToast } from "../components/ToastContainer";
-import "../components/SupportPage.css";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, CircleCheck, ChevronRight, Plus, Send } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { useAuth } from './contexts/AuthContext';
+import { useToast } from './ToastContainer';
+import Icon3D from './Icon3D';
+import { card } from './detail/parts';
+import { field } from './detail/ApplyModal';
+import { PageError, PageLogin, SearchField, Tabs } from './page/parts';
+import { mainButton, softButton } from './profile/ProfileText';
+import { askRobik } from '../utils/askRobik';
+import { shortDate } from '../utils/dateUtils';
+import { useSiteSettings } from '../utils/siteSettings';
+import NewTicket from './support/NewTicket';
+import Thread, { TicketStatus } from './support/Thread';
+import { isDone, loadThread, topicOf } from './support/tickets';
 
-function SupportPage() {
-  const navigate = useNavigate();
-  const { user } = useAuth();
-  const { showToast } = useToast();
+const LIST = 'id, subject, message, status, priority, category, created_at, user_id';
 
-  const [tickets, setTickets] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [selectedTicket, setSelectedTicket] = useState(null);
-  const [replyText, setReplyText] = useState("");
-  const [isSendingReply, setIsSendingReply] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [isResolvingTicket, setIsResolvingTicket] = useState(false);
+function Action({ icon, label, text, ...props }) {
+  const Tag = props.to ? Link : props.href ? 'a' : 'button';
+  return (
+    <Tag
+      {...(Tag === 'button' && { type: 'button' })}
+      {...props}
+      className="press group flex min-h-[92px] min-w-0 items-center gap-4 rounded-[26px] bg-white p-4 text-left shadow-[0_10px_30px_-18px_rgba(4,90,72,0.35)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_22px_40px_-22px_rgba(4,90,72,0.6)] sm:px-5"
+    >
+      <Icon3D name={icon} className="h-[52px] w-[52px] shrink-0" />
+      <span className="min-w-0 flex-1 leading-snug">
+        <span className="block text-[17px] font-bold">{label}</span>
+        <span className="block truncate text-[15px] text-[#48655C]">{text}</span>
+      </span>
+      <ChevronRight size={20} className="shrink-0 text-emerald-700 transition-transform group-hover:translate-x-1" />
+    </Tag>
+  );
+}
 
-  // Form state
-  const [newTicket, setNewTicket] = useState({
-    subject: "",
-    message: "",
-    category: "technical",
-    priority: "medium",
-  });
-  const [attachments, setAttachments] = useState([]);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+function Hero({ tickets, onCreate }) {
+  const active = tickets.filter((ticket) => !isDone(ticket)).length;
+  const stats = [
+    ['Звернень', tickets.length],
+    ['В роботі', active],
+    ['Вирішено', tickets.length - active],
+  ];
+  return (
+    <header className="account-head relative overflow-hidden rounded-[28px] p-6 sm:rounded-[36px] sm:p-10">
+      <div className="pointer-events-none absolute right-3 top-4 sm:inset-y-0 sm:right-12 sm:grid sm:place-items-center">
+        <Icon3D name="help-big" className="page-icon h-[92px] w-[92px] sm:h-[170px] sm:w-[170px] lg:h-[230px] lg:w-[230px]" />
+      </div>
+      <div className="relative sm:max-w-[60%]">
+        <h1 className="max-w-[10ch] text-[clamp(32px,5.4vw,56px)] font-bold leading-[1.05] tracking-[-0.03em] sm:max-w-none">
+          Як ми можемо вам допомогти?
+        </h1>
+        <p className="mt-3 max-w-[46ch] text-[17px] leading-relaxed text-[#1E4A3E] sm:text-[19px]">
+          Напишіть нам про будь-яку проблему із сайтом, оголошенням чи акаунтом. Відповідає жива людина.
+        </p>
+        <button type="button" onClick={onCreate} className={`${mainButton} mt-6 !min-h-[56px] !rounded-[20px] !px-7 !text-[17px]`}>
+          <Plus size={20} strokeWidth={2.4} />
+          Нове звернення
+        </button>
+        {tickets.length > 0 && (
+          <dl className="mt-7 flex flex-wrap gap-x-9 gap-y-3">
+            {stats.map(([label, value]) => (
+              <div key={label} className="flex flex-col-reverse">
+                <dt className="text-[15px] text-[#1E4A3E]">{label}</dt>
+                <dd className="text-[32px] font-bold leading-none tracking-[-0.03em]">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
+    </header>
+  );
+}
 
-  const [stats, setStats] = useState({
-    total: 0,
-    open: 0,
-    resolved: 0,
-    inProgress: 0,
-    avgResponseTime: "2-4",
-  });
+function TicketButton({ ticket, active, onClick }) {
+  const { icon, label } = topicOf(ticket);
+  return (
+    <li className="min-w-0">
+      <button
+        type="button"
+        aria-current={active ? 'true' : undefined}
+        onClick={onClick}
+        className={`press group flex w-full min-w-0 items-start gap-3.5 rounded-[22px] p-3.5 text-left transition ${
+          active ? 'bg-[#DDF7EC]' : 'bg-[#F2FAF7] hover:bg-[#E3F8EF]'
+        }`}
+      >
+        <Icon3D name={icon} className="h-11 w-11 shrink-0" />
+        <span className="min-w-0 flex-1 leading-snug">
+          <span className="line-clamp-2 text-[17px] font-bold [overflow-wrap:anywhere]">{ticket.subject}</span>
+          <span className="mb-2 mt-0.5 block text-[15px] text-[#48655C]">
+            {label}, {shortDate(ticket.created_at).toLowerCase()}
+          </span>
+          <TicketStatus ticket={ticket} />
+        </span>
+      </button>
+    </li>
+  );
+}
 
-  useEffect(() => {
-    if (user) {
-      fetchTickets();
-    }
-  }, [user]);
+function Details({ ticket, thread, failed, onRetry, onBack, onReply, onResolve }) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const done = isDone(ticket);
 
-  const fetchTickets = async () => {
-    setIsLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from("support_tickets")
-        .select(
-          `
-          *,
-          replies:support_replies(count)
-        `,
-        )
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-
-      setTickets(data || []);
-
-      const statsData = {
-        total: data?.length || 0,
-        open: data?.filter((t) => t.status === "open").length || 0,
-        resolved: data?.filter((t) => t.status === "resolved").length || 0,
-        inProgress: data?.filter((t) => t.status === "in_progress").length || 0,
-        avgResponseTime: "2-4",
-      };
-      setStats(statsData);
-    } catch (error) {
-      console.error("Error fetching tickets:", error);
-      showToast("Помилка завантаження звернень", "error");
-    } finally {
-      setIsLoading(false);
-    }
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!text.trim()) return;
+    setBusy(true);
+    if (await onReply(text.trim())) setText('');
+    setBusy(false);
   };
 
-  const fetchTicketDetails = async (ticketId) => {
-    try {
-      const [ticketRes, repliesRes] = await Promise.all([
-        supabase
-          .from("support_tickets")
-          .select("*")
-          .eq("id", ticketId)
-          .single(),
-        supabase
-          .from("support_replies")
-          .select("*, author:author_id(name, avatar_url)")
-          .eq("ticket_id", ticketId)
-          .order("created_at", { ascending: true }),
-      ]);
+  return (
+    <section className={`${card} scroll-mt-28`} aria-label="Звернення">
+      <button type="button" onClick={onBack} className={`${softButton} mb-4 lg:hidden`}>
+        <ArrowLeft size={18} />
+        Усі звернення
+      </button>
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-[1_1_240px]">
+          <h2 className="text-[24px] font-bold leading-tight tracking-[-0.02em] [overflow-wrap:anywhere]">{ticket.subject}</h2>
+          <p className="mt-1 text-[15px] text-[#48655C]">
+            {topicOf(ticket).label}, {shortDate(ticket.created_at).toLowerCase()}
+          </p>
+        </div>
+        <TicketStatus ticket={ticket} />
+      </div>
 
-      if (ticketRes.error) throw ticketRes.error;
+      <Thread ticket={ticket} thread={failed ? { replies: [], files: [] } : thread} />
+      {failed && (
+        <p className="mt-4 flex flex-wrap items-center gap-3 text-base">
+          Відповіді не завантажились.
+          <button type="button" onClick={onRetry} className={softButton}>
+            Спробувати ще раз
+          </button>
+        </p>
+      )}
 
-      setSelectedTicket({
-        ...ticketRes.data,
-        replies: repliesRes.data || [],
-      });
-    } catch (error) {
-      console.error("Error fetching ticket details:", error);
-      showToast("Помилка завантаження деталей", "error");
-    }
-  };
-
-  const uploadAttachment = async (file) => {
-    const fileExt = file.name.split(".").pop();
-    const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
-    const filePath = `support/${user.id}/${fileName}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from("support-attachments")
-      .upload(filePath, file);
-
-    if (uploadError) throw uploadError;
-
-    const {
-      data: { publicUrl },
-    } = supabase.storage.from("support-attachments").getPublicUrl(filePath);
-
-    return {
-      url: publicUrl,
-      name: file.name,
-      size: file.size,
-      type: file.type,
-    };
-  };
-
-  const handleCreateTicket = async (e) => {
-    e.preventDefault();
-    if (!newTicket.subject.trim() || !newTicket.message.trim()) {
-      showToast("Заповніть всі обов'язкові поля", "error");
-      return;
-    }
-
-    setIsSubmitting(true);
-
-    try {
-      const { data: ticket, error: ticketError } = await supabase
-        .from("support_tickets")
-        .insert({
-          user_id: user.id,
-          subject: newTicket.subject,
-          message: newTicket.message,
-          category: newTicket.category,
-          priority: newTicket.priority,
-          status: "open",
-        })
-        .select()
-        .single();
-
-      if (ticketError) throw ticketError;
-
-      if (attachments.length > 0) {
-        const uploadedAttachments = [];
-        for (const file of attachments) {
-          try {
-            const uploaded = await uploadAttachment(file);
-            uploadedAttachments.push(uploaded);
-          } catch (err) {
-            console.error("Error uploading attachment:", err);
-          }
-        }
-
-        if (uploadedAttachments.length > 0) {
-          await supabase.from("support_attachments").insert(
-            uploadedAttachments.map((att) => ({
-              ticket_id: ticket.id,
-              file_url: att.url,
-              file_name: att.name,
-              file_size: att.size,
-              file_type: att.type,
-            })),
-          );
-        }
-      }
-
-      showToast(
-        "Звернення створено! Ми відповімо найближчим часом.",
-        "success",
-      );
-      setShowCreateModal(false);
-      resetForm();
-      fetchTickets();
-    } catch (error) {
-      console.error("Error creating ticket:", error);
-      showToast("Помилка створення звернення", "error");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleSendReply = async () => {
-    if (!replyText.trim()) {
-      showToast("Введіть текст відповіді", "error");
-      return;
-    }
-
-    setIsSendingReply(true);
-
-    try {
-      const { error } = await supabase.from("support_replies").insert({
-        ticket_id: selectedTicket.id,
-        author_id: user.id,
-        author_type: "user",
-        message: replyText,
-      });
-
-      if (error) throw error;
-
-      if (selectedTicket.status === "resolved") {
-        await supabase
-          .from("support_tickets")
-          .update({ status: "open", updated_at: new Date() })
-          .eq("id", selectedTicket.id);
-      }
-
-      showToast("Відповідь надіслано", "success");
-      setReplyText("");
-      fetchTicketDetails(selectedTicket.id);
-      fetchTickets();
-    } catch (error) {
-      console.error("Error sending reply:", error);
-      showToast("Помилка надсилання відповіді", "error");
-    } finally {
-      setIsSendingReply(false);
-    }
-  };
-
-  // Нова функція для позначення тікета як вирішеного
-  const handleResolveTicket = async () => {
-    if (!selectedTicket) return;
-
-    setIsResolvingTicket(true);
-
-    try {
-      const { error } = await supabase
-        .from("support_tickets")
-        .update({
-          status: "resolved",
-          resolved_at: new Date(),
-          updated_at: new Date(),
-        })
-        .eq("id", selectedTicket.id);
-
-      if (error) throw error;
-
-      showToast(
-        "Звернення позначено як вирішене. Дякуємо за звернення!",
-        "success",
-      );
-
-      // Оновлюємо локальний стан
-      setSelectedTicket({
-        ...selectedTicket,
-        status: "resolved",
-      });
-
-      // Оновлюємо список тікетів
-      fetchTickets();
-    } catch (error) {
-      console.error("Error resolving ticket:", error);
-      showToast("Помилка при спробі закрити звернення", "error");
-    } finally {
-      setIsResolvingTicket(false);
-    }
-  };
-
-  const resetForm = () => {
-    setNewTicket({
-      subject: "",
-      message: "",
-      category: "technical",
-      priority: "medium",
-    });
-    setAttachments([]);
-  };
-
-  const getStatusIcon = (status) => {
-    switch (status) {
-      case "open":
-        return <AlertCircle size={14} />;
-      case "in_progress":
-        return <Clock size={14} />;
-      case "resolved":
-        return <CheckCircle size={14} />;
-      default:
-        return <MessageCircle size={14} />;
-    }
-  };
-
-  const getStatusText = (status) => {
-    switch (status) {
-      case "open":
-        return "Відкрито";
-      case "in_progress":
-        return "В роботі";
-      case "resolved":
-        return "Вирішено";
-      case "closed":
-        return "Закрито";
-      default:
-        return status;
-    }
-  };
-
-  const getStatusClass = (status) => {
-    switch (status) {
-      case "open":
-        return "support-status-open";
-      case "in_progress":
-        return "support-status-progress";
-      case "resolved":
-        return "support-status-resolved";
-      default:
-        return "";
-    }
-  };
-
-  const getCategoryText = (category) => {
-    const categories = {
-      technical: "Технічна проблема",
-      billing: "Питання оплати",
-      question: "Загальне питання",
-      complaint: "Скарга",
-      other: "Інше",
-    };
-    return categories[category] || category;
-  };
-
-  const getCategoryIcon = (category) => {
-    switch (category) {
-      case "technical":
-        return <Zap size={14} />;
-      case "billing":
-        return <Award size={14} />;
-      case "question":
-        return <HelpCircle size={14} />;
-      case "complaint":
-        return <AlertCircle size={14} />;
-      default:
-        return <MessageCircle size={14} />;
-    }
-  };
-
-  const getPriorityClass = (priority) => {
-    switch (priority) {
-      case "high":
-        return "priority-high";
-      case "medium":
-        return "priority-medium";
-      case "low":
-        return "priority-low";
-      default:
-        return "";
-    }
-  };
-
-  const getPriorityText = (priority) => {
-    switch (priority) {
-      case "high":
-        return "Високий";
-      case "medium":
-        return "Середній";
-      case "low":
-        return "Низький";
-      default:
-        return priority;
-    }
-  };
-
-  const filteredTickets = tickets.filter((ticket) => {
-    const matchesSearch =
-      ticket.subject.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      ticket.message.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus =
-      statusFilter === "all" || ticket.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
-
-  if (!user) {
-    return (
-      <div className="support-page">
-        <div className="support-container">
-          <div className="support-auth-required">
-            <div className="auth-icon-wrapper">
-              <HelpCircle size={56} strokeWidth={1.5} />
-            </div>
-            <h2>Вхід до технічної підтримки</h2>
-            <p>
-              Увійдіть в акаунт, щоб створити звернення або переглянути історію
-              звернень
-            </p>
-            <button className="support-login-btn" onClick={() => navigate("/")}>
-              Увійти в акаунт
-              <ArrowRight size={18} />
+      {done ? (
+        <p className="mt-6 flex items-center gap-3 rounded-[22px] bg-[#DDF7EC] p-4 text-base leading-snug">
+          <Icon3D name="ok" className="h-11 w-11 shrink-0" />
+          Це звернення завершене. Якщо щось залишилось, створіть нове.
+        </p>
+      ) : (
+        <form onSubmit={submit} className="mt-6 grid gap-2.5 border-t border-[#E1F0EA] pt-5">
+          <textarea
+            rows={3}
+            maxLength={5000}
+            aria-label="Ваша відповідь"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            placeholder="Дописати щось до звернення"
+            className={`${field} resize-y py-3 !text-base !font-normal leading-relaxed`}
+          />
+          <div className="flex flex-wrap gap-2.5">
+            <button type="submit" disabled={busy || !text.trim()} className={`${mainButton} flex-1 sm:flex-none`}>
+              <Send size={18} />
+              {busy ? 'Надсилаємо' : 'Надіслати'}
+            </button>
+            <button type="button" onClick={onResolve} className={`${softButton} !min-h-[52px] flex-1 whitespace-nowrap !rounded-[18px] sm:flex-none`}>
+              <CircleCheck size={19} />
+              Питання вирішене
             </button>
           </div>
+        </form>
+      )}
+    </section>
+  );
+}
+
+function SupportPage() {
+  const { user, isLoading: authLoading, setIsLoginOpen } = useAuth();
+  const { showToast } = useToast();
+  const settings = useSiteSettings();
+  const [params, setParams] = useSearchParams();
+  const [tickets, setTickets] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [query, setQuery] = useState('');
+  const [tab, setTab] = useState('all');
+  const [thread, setThread] = useState(null);
+  const [threadFailed, setThreadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const mineRef = useRef(null);
+
+  const userId = user?.id;
+  const openId = params.get('ticket');
+
+  const load = useCallback(async () => {
+    if (!userId) return;
+    setFailed(false);
+    const { data, error } = await supabase
+      .from('support_tickets')
+      .select(LIST)
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false });
+    if (error) {
+      console.error('Tickets load error:', error);
+      setFailed(true);
+      return;
+    }
+    setTickets(data);
+  }, [userId]);
+
+  useEffect(() => {
+    setTickets(null);
+    load();
+  }, [load]);
+
+  const list = tickets || [];
+  const ticket = list.find(({ id }) => id === openId);
+  const ticketId = ticket?.id;
+
+  useEffect(() => {
+    if (!ticketId) return undefined;
+    let alive = true;
+    setThread(null);
+    setThreadFailed(false);
+    loadThread(ticketId)
+      .then((next) => alive && setThread(next))
+      .catch((error) => {
+        console.error('Thread load error:', error);
+        if (alive) setThreadFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [ticketId, attempt]);
+
+  const open = (id) => {
+    setParams(id ? { ticket: id } : {}, { replace: true });
+    // На телефоні звернення відкривається замість списку, тож показуємо його початок
+    if (window.innerWidth < 1024) setTimeout(() => mineRef.current?.scrollIntoView({ block: 'start' }), 0);
+  };
+
+  const create = () => (user ? setCreating(true) : setIsLoginOpen(true));
+
+  const reply = async (message) => {
+    const { data, error } = await supabase
+      .from('support_replies')
+      .insert({ ticket_id: ticket.id, author_id: userId, author_type: 'user', message })
+      .select('id, author_type, message, created_at')
+      .single();
+    if (error) {
+      console.error('Support reply error:', error);
+      showToast('Не вдалося надіслати. Спробуйте ще раз', 'error', 3500);
+      return false;
+    }
+    setThread((old) => ({ files: [], ...old, replies: [...(old?.replies || []), data] }));
+    showToast('Надіслано', 'mail', 2500);
+    return true;
+  };
+
+  const resolve = async () => {
+    const change = { status: 'resolved', resolved_at: new Date().toISOString() };
+    const { data, error } = await supabase.from('support_tickets').update(change).eq('id', ticket.id).select('id');
+    if (error || !data.length) {
+      console.error('Ticket resolve error:', error);
+      showToast('Не вдалося змінити. Спробуйте ще раз', 'error', 3500);
+      return;
+    }
+    setTickets((old) => old.map((item) => (item.id === ticket.id ? { ...item, ...change } : item)));
+    showToast('Раді, що все вирішилось', 'success', 3000);
+  };
+
+  const found = list.filter(({ subject, message }) => `${subject} ${message}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const fits = (id) => (item) => id === 'all' || isDone(item) === (id === 'done');
+  const shown = found.filter(fits(tab));
+
+  let content;
+  if (!user && !authLoading) {
+    content = <PageLogin image="letter-big" text="Після входу можна написати нам і побачити тут усі відповіді." />;
+  } else if (failed) {
+    content = <PageError onRetry={load} />;
+  } else if (!tickets) {
+    content = <div className="skeleton h-[260px] rounded-[28px]" role="status" aria-label="Завантажуємо" />;
+  } else if (!list.length) {
+    content = (
+      <div className={`${card} grid justify-items-center !py-10 text-center`}>
+        <Icon3D name="letter-big" className="page-icon h-[130px] w-[130px]" />
+        <h3 className="mt-5 text-[22px] font-bold">Звернень ще немає</h3>
+        <p className="mb-5 mt-1.5 max-w-[42ch] text-[17px] leading-relaxed text-[#48655C]">
+          Коли ви напишете нам, тут буде все листування.
+        </p>
+        <button type="button" onClick={create} className={softButton}>
+          <Plus size={18} />
+          Написати
+        </button>
+      </div>
+    );
+  } else {
+    content = (
+      <div className="grid items-start gap-[18px] lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
+        <div className={`min-w-0 ${ticket ? 'hidden lg:block' : ''}`}>
+          {list.length > 3 && (
+            <>
+              <SearchField label="Знайти звернення" placeholder="Тема або текст" value={query} onChange={setQuery} />
+              <div className="-mt-2 mb-3">
+                <Tabs
+                  label="Які звернення показати"
+                  value={tab}
+                  onChange={setTab}
+                  options={[
+                    { id: 'all', label: 'Усі', count: found.length },
+                    { id: 'active', label: 'В роботі', count: found.filter(fits('active')).length },
+                    { id: 'done', label: 'Вирішені', count: found.filter(fits('done')).length },
+                  ]}
+                />
+              </div>
+            </>
+          )}
+          <ul className={`${card} grid gap-2 !p-3`}>
+            {shown.map((item) => (
+              <TicketButton key={item.id} ticket={item} active={item.id === openId} onClick={() => open(item.id)} />
+            ))}
+            {!shown.length && <li className="py-8 text-center text-base font-semibold">Нічого не знайшли</li>}
+          </ul>
         </div>
+        {ticket ? (
+          <Details
+            key={ticket.id}
+            ticket={ticket}
+            thread={thread}
+            failed={threadFailed}
+            onRetry={() => setAttempt((n) => n + 1)}
+            onBack={() => open(null)}
+            onReply={reply}
+            onResolve={resolve}
+          />
+        ) : (
+          <div className={`${card} hidden min-h-[320px] place-items-center text-center lg:grid`}>
+            <div className="grid justify-items-center gap-4">
+              <Icon3D name="talk" className="h-24 w-24" />
+              <p className="max-w-[30ch] text-[17px] leading-relaxed text-[#48655C]">
+                Оберіть звернення ліворуч, щоб прочитати відповіді
+              </p>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
 
   return (
-    <div className="support-page">
-      <div className="support-page-wrapper">
-        {/* Hero Section */}
-        <div className="support-hero">
-          <div className="support-hero-content">
-            <div className="support-hero-badge">
-              <Star size={14} />
-              <span>Підтримка 24/7</span>
-            </div>
-            <h1>Як ми можемо вам допомогти?</h1>
-            <p>
-              Наша команда технічної підтримки готова відповісти на ваші
-              запитання та вирішити будь-які проблеми
-            </p>
-            <button
-              className="support-hero-btn"
-              onClick={() => setShowCreateModal(true)}
-            >
-              <PlusCircle size={18} />
-              Створити нове звернення
-            </button>
-          </div>
-          <div className="support-hero-stats">
-            <div className="hero-stat">
-              <div className="hero-stat-value">{stats.total}</div>
-              <div className="hero-stat-label">Всього звернень</div>
-            </div>
-            <div className="hero-stat-divider"></div>
-            <div className="hero-stat">
-              <div className="hero-stat-value">
-                {stats.open + stats.inProgress}
-              </div>
-              <div className="hero-stat-label">Активні</div>
-            </div>
-            <div className="hero-stat-divider"></div>
-            <div className="hero-stat">
-              <div className="hero-stat-value">{stats.resolved}</div>
-              <div className="hero-stat-label">Вирішено</div>
-            </div>
-            <div className="hero-stat-divider"></div>
-            <div className="hero-stat">
-              <div className="hero-stat-value">{stats.avgResponseTime} год</div>
-              <div className="hero-stat-label">Середній час відповіді</div>
-            </div>
-          </div>
-        </div>
+    <main className="mx-auto min-h-[80vh] w-full max-w-[1232px] px-4 pb-14 pt-12 text-ink sm:px-6 sm:pt-14">
+      <Hero tickets={list} onCreate={create} />
 
-        {/* Quick Actions */}
-        <div className="support-quick-actions">
-          <button
-            className="quick-action"
-            onClick={() => setShowCreateModal(true)}
-          >
-            <div className="quick-action-icon green">
-              <MessageSquare size={20} />
-            </div>
-            <div className="quick-action-info">
-              <h4>Нове звернення</h4>
-              <p>Опишіть вашу проблему</p>
-            </div>
-            <ChevronRight size={18} className="quick-action-arrow" />
-          </button>
-          {/* <a href="tel:+380442345678" className="quick-action">
-          <div className="quick-action-icon blue">
-            <Phone size={20} />
-          </div>
-          <div className="quick-action-info">
-            <h4>Гаряча лінія</h4>
-            <p>+380 44 234 56 78</p>
-          </div>
-          <ChevronRight size={18} className="quick-action-arrow" />
-        </a> */}
-          <a href="mailto:support@robota-cz.cz" className="quick-action">
-            <div className="quick-action-icon purple">
-              <Mail size={20} />
-            </div>
-            <div className="quick-action-info">
-              <h4>Email підтримка</h4>
-              <p>support@robota-cz.cz</p>
-            </div>
-            <ChevronRight size={18} className="quick-action-arrow" />
-          </a>
-        </div>
+      {settings.note && (
+        <p className="mt-[18px] flex items-center gap-4 whitespace-pre-line rounded-[26px] bg-[#FFF3D1] p-4 text-[17px] leading-relaxed [overflow-wrap:anywhere] sm:px-6">
+          <Icon3D name="info" className="h-11 w-11 shrink-0" />
+          {settings.note}
+        </p>
+      )}
 
-        {/* Main Content Grid */}
-        <div className="support-main-grid">
-          {/* Tickets List */}
-          <div className="support-tickets-card">
-            <div className="card-header">
-              <div className="card-header-title">
-                <MessageCircle size={18} />
-                <h3>Мої звернення</h3>
-              </div>
-              <div className="card-header-badge">{filteredTickets.length}</div>
-            </div>
-
-            {/* Search and Filter */}
-            <div className="tickets-filters">
-              <div className="support-search-wrapper">
-                <Search size={16} />
-                <input
-                  type="text"
-                  placeholder="Пошук за темою..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-              <div className="support-filter-wrapper">
-                <Filter size={16} />
-                <select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                >
-                  <option value="all">Всі статуси</option>
-                  <option value="open">Відкриті</option>
-                  <option value="in_progress">В роботі</option>
-                  <option value="resolved">Вирішені</option>
-                </select>
-              </div>
-            </div>
-
-            {isLoading ? (
-              <div className="support-loading">
-                <div className="support-loading-spinner" />
-                <p>Завантаження звернень...</p>
-              </div>
-            ) : filteredTickets.length === 0 ? (
-              <div className="support-empty">
-                <div className="empty-icon-wrapper">
-                  <MessageCircle size={48} strokeWidth={1.5} />
-                </div>
-                <h4>Ще немає звернень</h4>
-                <p>
-                  Створіть перше звернення, і ми відповімо вам найближчим часом
-                </p>
-                <button
-                  className="empty-btn"
-                  onClick={() => setShowCreateModal(true)}
-                >
-                  <Plus size={16} />
-                  Створити звернення
-                </button>
-              </div>
-            ) : (
-              <div className="support-tickets-list">
-                {filteredTickets.map((ticket) => (
-                  <div
-                    key={ticket.id}
-                    className={`support-ticket-item ${selectedTicket?.id === ticket.id ? "active" : ""}`}
-                    onClick={() => fetchTicketDetails(ticket.id)}
-                  >
-                    <div className="ticket-item-header">
-                      <div className="ticket-item-title">
-                        <div
-                          className={`ticket-priority-dot ${getPriorityClass(ticket.priority)}`}
-                        />
-                        <span className="support-ticket-subject">
-                          {ticket.subject}
-                        </span>
-                      </div>
-                      <div
-                        className={`support-ticket-status ${getStatusClass(ticket.status)}`}
-                      >
-                        {getStatusIcon(ticket.status)}
-                        {getStatusText(ticket.status)}
-                      </div>
-                    </div>
-                    <div className="support-ticket-meta">
-                      <div className="support-ticket-category">
-                        {getCategoryIcon(ticket.category)}
-                        {getCategoryText(ticket.category)}
-                      </div>
-                      <div className="support-ticket-date">
-                        {new Date(ticket.created_at).toLocaleDateString(
-                          "uk-UA",
-                          {
-                            day: "numeric",
-                            month: "short",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          },
-                        )}
-                      </div>
-                    </div>
-                    <div className="ticket-item-footer">
-                      <div className="support-ticket-replies">
-                        <MessageCircle size={12} />
-                        {ticket.replies?.[0]?.count || 0} відповідей
-                      </div>
-                      {ticket.priority === "high" && (
-                        <div className="ticket-high-priority">
-                          <AlertCircle size={12} />
-                          Високий пріоритет
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Ticket Details */}
-          {selectedTicket ? (
-            <div className="support-details-card">
-              <div className="details-header">
-                <div className="details-header-top">
-                  <div className="details-title-section">
-                    <h3>{selectedTicket.subject}</h3>
-                    <div
-                      className={`details-status ${getStatusClass(selectedTicket.status)}`}
-                    >
-                      {getStatusText(selectedTicket.status)}
-                    </div>
-                  </div>
-                  <div className="support-details-meta">
-                    <div className="meta-item">
-                      {getCategoryIcon(selectedTicket.category)}
-                      {getCategoryText(selectedTicket.category)}
-                    </div>
-                    <div className="meta-divider"></div>
-                    <div className="meta-item">
-                      <Clock size={12} />
-                      {new Date(selectedTicket.created_at).toLocaleDateString(
-                        "uk-UA",
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="details-message">
-                <div className="message-avatar">
-                  <User size={20} />
-                </div>
-                <div className="message-content">
-                  <div className="message-author">
-                    <span className="author-name">Ви</span>
-                    <span className="message-date">
-                      {new Date(selectedTicket.created_at).toLocaleString(
-                        "uk-UA",
-                      )}
-                    </span>
-                  </div>
-                  <div className="support-message-text">
-                    {selectedTicket.message}
-                  </div>
-                </div>
-              </div>
-
-              <div className="details-replies">
-                {selectedTicket.replies?.map((reply) => (
-                  <div
-                    key={reply.id}
-                    className={`support-reply-item ${reply.author_type === "admin" ? "admin-reply" : "user-reply"}`}
-                  >
-                    <div className="support-reply-avatar">
-                      {reply.author_type === "admin" ? (
-                        <Shield size={18} />
-                      ) : (
-                        <User size={18} />
-                      )}
-                    </div>
-                    <div className="reply-content">
-                      <div className="reply-author">
-                        <span className="author-name">
-                          {reply.author_type === "admin"
-                            ? "Команда підтримки"
-                            : "Ви"}
-                        </span>
-                        <span className="support-reply-date">
-                          {new Date(reply.created_at).toLocaleString("uk-UA")}
-                        </span>
-                      </div>
-                      <div className="support-reply-text">{reply.message}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Кнопка "Позначити як вирішено" - показується тільки для невирішених тікетів */}
-              {selectedTicket.status !== "resolved" &&
-                selectedTicket.status !== "closed" && (
-                  <div className="details-resolve-section">
-                    <button
-                      className="resolve-ticket-btn"
-                      onClick={handleResolveTicket}
-                      disabled={isResolvingTicket}
-                    >
-                      {isResolvingTicket ? (
-                        <div className="resolve-spinner" />
-                      ) : (
-                        <>
-                          <CheckCircle size={18} />
-                          Позначити як вирішено
-                        </>
-                      )}
-                    </button>
-                    <p className="resolve-hint">
-                      Якщо ваше питання вирішене, ви можете закрити це звернення
-                    </p>
-                  </div>
-                )}
-
-              {selectedTicket.status !== "resolved" &&
-              selectedTicket.status !== "closed" ? (
-                <div className="details-reply-form">
-                  <div className="reply-form-header">
-                    <CornerDownRight size={16} />
-                    <span>Ваша відповідь</span>
-                  </div>
-                  <textarea
-                    value={replyText}
-                    onChange={(e) => setReplyText(e.target.value)}
-                    placeholder="Напишіть вашу відповідь..."
-                    rows={4}
-                  />
-                  <div className="reply-form-actions">
-                    <button
-                      className="send-reply-btn"
-                      onClick={handleSendReply}
-                      disabled={isSendingReply || !replyText.trim()}
-                    >
-                      {isSendingReply ? (
-                        <div className="sending-spinner" />
-                      ) : (
-                        <>
-                          <Send size={16} />
-                          Надіслати відповідь
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="resolved-notice">
-                  <CheckCircle size={20} />
-                  <div className="resolved-notice-content">
-                    <strong>Звернення вирішено</strong>
-                    <p>
-                      Якщо у вас залишились питання, створіть нове звернення.
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="support-empty-details">
-              <div className="empty-details-icon">
-                <MessageSquare size={56} strokeWidth={1.5} />
-              </div>
-              <h4>Виберіть звернення</h4>
-              <p>
-                Натисніть на будь-яке звернення ліворуч, щоб переглянути деталі
-                та відповіді
-              </p>
-            </div>
-          )}
-        </div>
+      <div className={`mt-[18px] grid gap-3 sm:grid-cols-2 sm:gap-[18px] ${settings.phone ? '' : 'lg:grid-cols-3'}`}>
+        <Action icon="letter" label="Написати на пошту" text={settings.email} href={`mailto:${settings.email}`} />
+        {settings.phone && (
+          <Action icon="talk" label="Подзвонити" text={settings.phone} href={`tel:${settings.phone.replace(/[^+\d]/g, '')}`} />
+        )}
+        <Action icon="ask" label="Часті питання" text="Договори, житло, документи" to="/faq" />
+        <Action icon="info" label="Запитати Робіка" text="Відповість одразу" onClick={() => askRobik('')} />
       </div>
 
-      {/* Create Ticket Modal */}
-      {showCreateModal && (
-        <div
-          className="support-modal-overlay"
-          onClick={() => setShowCreateModal(false)}
-        >
-          <div className="support-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="support-modal-header">
-              <div className="modal-header-content">
-                <div className="modal-icon">
-                  <MessageSquare size={20} />
-                </div>
-                <div>
-                  <h3>Нове звернення</h3>
-                  <p>Опишіть вашу проблему, і ми допоможемо вам</p>
-                </div>
-              </div>
-              <button
-                className="support-modal-close"
-                onClick={() => setShowCreateModal(false)}
-              >
-                <X size={20} />
-              </button>
-            </div>
+      <section ref={mineRef} className="mt-10 scroll-mt-28">
+        <h2 className="mb-4 text-[clamp(26px,3.4vw,34px)] font-bold leading-tight tracking-[-0.025em]">Мої звернення</h2>
+        {content}
+      </section>
 
-            <form onSubmit={handleCreateTicket} className="support-modal-form">
-              <div className="form-row">
-                <div className="support-form-group">
-                  <label>Категорія</label>
-                  <div className="category-selector">
-                    {[
-                      "technical",
-                      "billing",
-                      "question",
-                      "complaint",
-                      "other",
-                    ].map((cat) => (
-                      <button
-                        key={cat}
-                        type="button"
-                        className={`category-option ${newTicket.category === cat ? "active" : ""}`}
-                        onClick={() =>
-                          setNewTicket({ ...newTicket, category: cat })
-                        }
-                      >
-                        {getCategoryIcon(cat)}
-                        {getCategoryText(cat)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="support-form-group">
-                  <label>Пріоритет</label>
-                  <div className="priority-selector">
-                    {["low", "medium", "high"].map((pri) => (
-                      <button
-                        key={pri}
-                        type="button"
-                        className={`priority-option ${newTicket.priority === pri ? `active ${getPriorityClass(pri)}` : ""}`}
-                        onClick={() =>
-                          setNewTicket({ ...newTicket, priority: pri })
-                        }
-                      >
-                        {getPriorityText(pri)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="support-form-group">
-                <label>Тема звернення</label>
-                <input
-                  type="text"
-                  value={newTicket.subject}
-                  onChange={(e) =>
-                    setNewTicket({ ...newTicket, subject: e.target.value })
-                  }
-                  placeholder="Коротко опишіть суть проблеми"
-                  required
-                />
-              </div>
-
-              <div className="support-form-group">
-                <label>Повідомлення</label>
-                <textarea
-                  value={newTicket.message}
-                  onChange={(e) =>
-                    setNewTicket({ ...newTicket, message: e.target.value })
-                  }
-                  placeholder="Детально опишіть вашу проблему. Вкажіть, що саме трапилось, коли і які дії виконували..."
-                  rows={6}
-                  required
-                />
-              </div>
-
-              <div className="support-form-group">
-                <label>Прикріплення</label>
-                <div className="attachments-area">
-                  <input
-                    type="file"
-                    id="support-file-input"
-                    multiple
-                    accept="image/*,.pdf,.doc,.docx,.txt"
-                    onChange={(e) =>
-                      setAttachments([
-                        ...attachments,
-                        ...Array.from(e.target.files),
-                      ])
-                    }
-                    style={{ display: "none" }}
-                  />
-                  <label
-                    htmlFor="support-file-input"
-                    className="attachments-label"
-                  >
-                    <Paperclip size={18} />
-                    Додати файли
-                    <span className="attachments-hint">
-                      (максимум 10 файлів, до 10MB кожен)
-                    </span>
-                  </label>
-                  {attachments.length > 0 && (
-                    <div className="attachments-list">
-                      {attachments.map((file, idx) => (
-                        <div key={idx} className="attachment-item">
-                          {file.type.startsWith("image/") ? (
-                            <Image size={14} />
-                          ) : (
-                            <File size={14} />
-                          )}
-                          <span className="attachment-name">{file.name}</span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setAttachments(
-                                attachments.filter((_, i) => i !== idx),
-                              )
-                            }
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="support-modal-footer">
-                <button
-                  type="button"
-                  className="support-cancel-btn"
-                  onClick={() => setShowCreateModal(false)}
-                >
-                  Скасувати
-                </button>
-                <button
-                  type="submit"
-                  className="support-submit-btn"
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting ? (
-                    <div className="support-submitting-spinner" />
-                  ) : (
-                    <>
-                      Надіслати звернення
-                      <ArrowRight size={16} />
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
+      <NewTicket
+        open={creating}
+        onClose={() => setCreating(false)}
+        userId={userId}
+        onCreated={(created) => {
+          setTickets((old) => [created, ...(old || [])]);
+          setCreating(false);
+          open(created.id);
+        }}
+      />
+    </main>
   );
 }
 

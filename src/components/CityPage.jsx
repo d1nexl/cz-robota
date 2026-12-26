@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { JOB_FIELDS } from '../utils/jobFields';
 import JobCard from './JobCard';
 import SEO from './SEO';
 import NotFound from './NotFound';
@@ -35,7 +36,7 @@ function CityPage() {
       setLoading(true);
       try {
         const { data, error, count } = await applyListingQuery(
-          supabase.from('jobs').select('*', { count: 'exact' }),
+          supabase.from('jobs').select(JOB_FIELDS, { count: 'exact' }),
           { city: citySlug },
         )
           .order('is_vip', { ascending: false })

@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react';
 
-const LINK = /((?:[a-z-]+\.)+(?:gov\.cz|cz)|[\w.]+@robota-cz\.cz)/g;
+const LINK = /([\w.+-]+@[\w-]+(?:\.[\w-]+)+|(?:[a-z-]+\.)+(?:gov\.cz|cz))/g;
 
 export function Links({ text }) {
   return text.split(LINK).map((part, i) =>
