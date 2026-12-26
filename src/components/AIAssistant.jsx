@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowUp, Check, ChevronDown, ChevronRight, RotateCcw, X } from 'lucide-react';
+import { supabase } from '../lib/supabase';
 import { useJobs } from './contexts/JobsContext';
 import Icon3D from './Icon3D';
 import RichText, { Links } from './RichText';
@@ -14,6 +15,7 @@ import { industryLook } from '../utils/industryLook';
 import { salaryParts } from '../utils/salary';
 import { lockScroll } from '../utils/scrollLock';
 import { useDetailLink } from '../utils/useDetailLink';
+import { getVisitorId } from '../utils/visitorId';
 import { PHONE, useMediaQuery } from '../utils/useMediaQuery';
 
 const STEP = 3;
@@ -407,6 +409,16 @@ const withId = (message) => {
 
 const HELLO = 'robik-hello';
 
+// Для адмін-панелі рахуємо лише сам факт запитання, текст нікуди не записуємо
+async function countQuestion() {
+  try {
+    const { error } = await supabase.from('robik_questions').insert({ visitor_id: getVisitorId() });
+    if (error) throw error;
+  } catch (error) {
+    console.error('Question count error:', error);
+  }
+}
+
 function AIAssistant({ onAddPost, onNavigate, onShowAll }) {
   const { jobs, isLoading, error, refreshJobs } = useJobs();
   const [open, setOpen] = useState(false);
@@ -507,6 +519,8 @@ function AIAssistant({ onAddPost, onNavigate, onShowAll }) {
   const say = (text, query) => {
     setMessages((list) => [...list, withId({ role: 'user', text })]);
     setWaiting({ text, query });
+    // Кнопки-уточнення під відповіддю запитанням не вважаємо
+    if (!query) countQuestion();
   };
 
   askRef.current = (text) => {

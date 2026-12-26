@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import Icon3D from '../Icon3D';
 import { SectionTitle } from '../detail/parts';
+import { plural } from '../../utils/plural';
 import { TabState, dayAndTime, useAdmin, useTabData, white } from './shared';
 
 const number = (value) => Number(value || 0).toLocaleString('uk-UA');
@@ -51,8 +52,19 @@ async function adClicks() {
   return { total: sum('total_clicks'), today: sum('today_clicks') };
 }
 
+async function robikQuestions() {
+  const { data, error } = await supabase.rpc('get_robik_stats').single();
+  if (error) throw error;
+  const people = Number(data.people);
+  return {
+    total: Number(data.total),
+    today: Number(data.today),
+    note: people ? `Від ${number(people)} ${plural(people, 'людини', 'людей', 'людей')}` : 'Ще ніхто не писав',
+  };
+}
+
 async function fetchOverview() {
-  const [people, jobs, resumes, gigs, visits, unique, days, ads, logs] = await Promise.all([
+  const [people, jobs, resumes, gigs, visits, unique, days, ads, robik, logs] = await Promise.all([
     both('profiles', 'joined_date'),
     both('jobs'),
     both('resumes'),
@@ -61,6 +73,7 @@ async function fetchOverview() {
     supabase.rpc('get_unique_visitors_count'),
     lastDays(7),
     adClicks(),
+    robikQuestions(),
     supabase
       .from('admin_logs')
       .select('id, action, created_at, admin:admin_id(name)')
@@ -83,6 +96,7 @@ async function fetchOverview() {
       { icon: 'eye', label: 'Перегляди', total: visits, today: today.visits },
       { icon: 'cv', label: 'Унікальні відвідувачі', total: Number(unique.data || 0), today: today.visitors },
       { icon: 'rocket', label: 'Кліки з реклами', ...ads, tab: 'campaigns' },
+      { icon: 'talk', label: 'Запитання до Робіка', ...robik },
     ],
     posts: [
       { icon: 'work', label: 'Вакансії', ...jobs },
@@ -96,7 +110,7 @@ async function fetchOverview() {
 
 const todayText = (today) => (today ? `+${number(today)} сьогодні` : 'Сьогодні 0');
 
-function Stat({ icon, label, total, today, onClick }) {
+function Stat({ icon, label, total, today, note, onClick }) {
   const Tag = onClick ? 'button' : 'div';
   return (
     <Tag
@@ -111,6 +125,7 @@ function Stat({ icon, label, total, today, onClick }) {
         <span className="mb-2.5 mt-1 block text-[clamp(27px,3vw,34px)] font-bold leading-none tracking-[-0.03em]">
           {number(total)}
         </span>
+        {note && <span className="-mt-1 mb-2.5 block text-[15px] leading-tight text-[#48655C]">{note}</span>}
         <span
           className={`mt-auto w-fit whitespace-nowrap rounded-full px-3 py-1 text-[14px] font-bold ${
             today ? 'bg-[#CFF5E4] text-emerald-900' : 'bg-[#EFF3F1] text-[#48655C]'
@@ -193,7 +208,7 @@ function Overview() {
     <TabState data={data} failed={failed} onRetry={load}>
       {data && (
         <>
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5 max-md:[&>:last-child]:col-span-2">
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-6">
             {data.main.map(({ tab, ...stat }) => (
               <Stat key={stat.label} {...stat} onClick={tab && (() => open(tab))} />
             ))}
