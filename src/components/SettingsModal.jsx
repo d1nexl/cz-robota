@@ -1,833 +1,531 @@
-import { useEffect, useMemo, useState } from 'react';
-import {
-  AlertTriangle,
-  Briefcase,
-  Building2,
-  Check,
-  Info,
-  Mail,
-  MapPin,
-  Phone,
-  Plus,
-  Save,
-  ShieldAlert,
-  Sparkles,
-  Star,
-  Trash2,
-  User,
-  UserCheck,
-  X,
-} from 'lucide-react';
-import { useAuth } from '../components/contexts/AuthContext';
-import { useToast } from './ToastContainer';
+import { useEffect, useId, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Eye, EyeOff, Settings, Trash2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { loadOwnContacts } from '../utils/contacts';
+import { useAuth } from './contexts/AuthContext';
+import { useToast } from './ToastContainer';
+import Icon3D from './Icon3D';
+import Modal from './Modal';
+import SlideTabs from './SlideTabs';
+import { field } from './detail/ApplyModal';
+import { ErrorText, Group, TagsField, TextField } from './post/fields';
+import { CITIES } from './post/options';
+import { mainButton, softButton } from './profile/ProfileText';
 
-const overlayClass =
-  'fixed inset-0 z-[3000] flex items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_20%_10%,rgba(16,185,129,0.14),transparent_28%),rgba(15,23,42,0.58)] p-3 backdrop-blur-md max-[640px]:items-end';
-
-const modalClass =
-  'relative flex max-h-[92dvh] w-full max-w-[760px] flex-col overflow-hidden rounded-[32px] border border-white/80 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.10),transparent_34%),linear-gradient(180deg,#ffffff,#f8fafc)] shadow-[0_32px_100px_rgba(15,23,42,0.30)] ring-1 ring-slate-200/70 max-[640px]:max-h-[95dvh] max-[640px]:rounded-b-none max-[380px]:rounded-t-[26px]';
-
-const sectionClass =
-  'rounded-[26px] border border-slate-200/80 bg-white/85 p-4 shadow-[0_12px_35px_rgba(15,23,42,0.045)] ring-1 ring-white/70 max-[380px]:rounded-[22px] max-[380px]:p-3';
-
-const inputClass =
-  'min-h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-emerald-200 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-100 max-[380px]:text-[16px]';
-
-const textareaClass =
-  'min-h-[104px] w-full resize-none rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold leading-6 text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-emerald-200 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-100 max-[380px]:text-[16px]';
-
-const labelClass =
-  'mb-2 flex items-center gap-2 text-[13px] font-black leading-snug text-slate-700';
-
-const primaryButtonClass =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-5 text-sm font-black text-white shadow-[0_16px_34px_rgba(16,185,129,0.28)] transition hover:-translate-y-0.5 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0';
-
-const secondaryButtonClass =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 text-sm font-black text-slate-600 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 active:translate-y-0';
-
-const dangerButtonClass =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-red-100 bg-red-50 px-5 text-sm font-black text-red-600 transition hover:-translate-y-0.5 hover:bg-red-100 active:translate-y-0';
-
-const tabs = [
-  { id: 'basic', label: 'Основне', Icon: User },
-  { id: 'work', label: 'Профіль', Icon: Briefcase },
-  { id: 'danger', label: 'Безпека', Icon: ShieldAlert },
+const TABS = [
+  { id: 'main', label: 'Основне', icon: 'people' },
+  { id: 'about', label: 'Про мене', icon: 'star' },
+  { id: 'account', label: 'Акаунт', icon: 'shield' },
 ];
 
-function SettingsModal({ isOpen, onClose, profile, onProfileUpdate }) {
-  const { updateUserRole, logout } = useAuth();
-  const { showToast } = useToast();
+const ROLES = [
+  { id: 'jobseeker', icon: 'budivn', tone: 'bg-[#FFF1CC]', title: 'Шукаю роботу', text: 'Відгукуюсь на вакансії' },
+  { id: 'employer', icon: 'work', tone: 'bg-[#D5F6E9]', title: 'Роботодавець', text: 'Даю вакансії, шукаю людей' },
+];
 
-  const [isLoading, setIsLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState('basic');
+const SKILLS = ['Права категорії B', 'Своє авто', 'Навантажувач', 'Зварювання', 'Чеська мова'];
+const TEXTS = ['name', 'phone', 'email', 'location', 'bio', 'experience'];
+const SHOWS = ['showPhone', 'showEmail', 'showLocation'];
+const CONFIRM = 'ВИДАЛИТИ';
 
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [deleteConfirmText, setDeleteConfirmText] = useState('');
-  const [isDeleting, setIsDeleting] = useState(false);
+const toForm = (profile) => ({
+  ...Object.fromEntries(TEXTS.map((key) => [key, profile[key] || ''])),
+  ...Object.fromEntries(SHOWS.map((key) => [key, Boolean(profile.privacy_settings?.[key])])),
+  skills: profile.skills || [],
+  role: profile.role || 'jobseeker',
+});
 
-  const [editForm, setEditForm] = useState({
-    name: '',
-    phone: '',
-    email: '',
-    location: '',
-    bio: '',
-    experience: '',
-    skills: [],
-    role: '',
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// Лише те, що людина справді змінила
+function changesOf(form, profile) {
+  const start = toForm(profile);
+  const patch = {};
+  TEXTS.forEach((key) => {
+    if (form[key].trim() !== start[key].trim()) patch[key] = form[key].trim();
   });
-
-  const [newSkill, setNewSkill] = useState('');
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const originalOverflow = document.body.style.overflow;
-    const originalPosition = document.body.style.position;
-    const originalWidth = document.body.style.width;
-
-    document.body.style.overflow = 'hidden';
-
-    return () => {
-      document.body.style.overflow = originalOverflow;
-      document.body.style.position = originalPosition;
-      document.body.style.width = originalWidth;
+  if (!same(form.skills, start.skills)) patch.skills = form.skills;
+  if (form.role !== start.role) patch.role = form.role;
+  if (SHOWS.some((key) => form[key] !== start[key])) {
+    patch.privacy_settings = {
+      ...profile.privacy_settings,
+      ...Object.fromEntries(SHOWS.map((key) => [key, form[key]])),
     };
-  }, [isOpen]);
+  }
+  return patch;
+}
+
+function findErrors(form, changes) {
+  const errors = {};
+  if (!form.name.trim()) errors.name = "Напишіть ім'я";
+  if (changes.email && !/^\S+@\S+\.\S+$/.test(changes.email)) errors.email = 'Перевірте адресу, має бути як name@email.cz';
+  if (changes.phone && changes.phone.replace(/\D/g, '').length < 9) errors.phone = 'У номері замало цифр';
+  return errors;
+}
+
+// Ім'я міняють раз на місяць. Повертає дату, з якої знову можна
+function nameLockedUntil(profile) {
+  if (!profile.last_name_change) return null;
+  const next = new Date(profile.last_name_change);
+  next.setMonth(next.getMonth() + 1);
+  return next > new Date() ? next : null;
+}
+
+// Поле контакту з оком: показувати його в профілі чи ні
+function ContactField({ label, shown, onShow, error, children, ...input }) {
+  const id = useId();
+  const filled = Boolean(input.value.trim());
+  return (
+    <div className="grid min-w-0 content-start gap-2">
+      <div className="flex items-baseline justify-between gap-3">
+        <label htmlFor={id} className="text-base font-semibold">
+          {label}
+        </label>
+        {filled && (
+          <span className="text-[15px] text-[#48655C]">{shown ? 'видно в профілі' : 'приховано'}</span>
+        )}
+      </div>
+      <div className="relative">
+        <input
+          id={id}
+          type="text"
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${id}-error` : undefined}
+          className={`${field} h-14 !pr-16 ${error ? '!border-[#E5697D] !bg-[#FFF1F3]' : ''}`}
+          {...input}
+        />
+        {filled && (
+          <button
+            type="button"
+            aria-pressed={shown}
+            aria-label={`${label}: показувати в профілі`}
+            title={shown ? 'Сховати' : 'Показати в профілі'}
+            onClick={() => onShow(!shown)}
+            className={`press absolute right-1.5 top-1.5 grid h-11 w-11 place-items-center rounded-[14px] transition ${
+              shown ? 'bg-emerald-700 text-white' : 'bg-white text-[#48655C] hover:text-emerald-700'
+            }`}
+          >
+            {shown ? <Eye size={19} /> : <EyeOff size={19} />}
+          </button>
+        )}
+      </div>
+      <ErrorText id={`${id}-error`}>{error}</ErrorText>
+      {children}
+    </div>
+  );
+}
+
+function LongField({ label, ...input }) {
+  return (
+    <label className="grid gap-2 text-base font-semibold">
+      {label}
+      <textarea
+        rows={4}
+        maxLength={1500}
+        className={`detail-scroll ${field} resize-y py-3.5 !font-normal leading-relaxed`}
+        {...input}
+      />
+    </label>
+  );
+}
+
+function MainTab({ form, set, errors, lockedUntil }) {
+  const text = (key) => ({ value: form[key], onChange: (event) => set({ [key]: event.target.value }), error: errors[key] });
+  return (
+    <div className="grid gap-6">
+      <TextField
+        label="Ім'я"
+        hint={
+          lockedUntil
+            ? `можна змінити з ${lockedUntil.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' })}`
+            : 'можна міняти раз на місяць'
+        }
+        disabled={Boolean(lockedUntil)}
+        className="disabled:cursor-not-allowed disabled:text-[#48655C]"
+        maxLength={80}
+        autoComplete="name"
+        {...text('name')}
+      />
+      <div className="grid gap-6 sm:grid-cols-2 sm:gap-4">
+        <ContactField
+          label="Телефон"
+          type="tel"
+          autoComplete="tel"
+          placeholder="+420 777 123 456"
+          shown={form.showPhone}
+          onShow={(showPhone) => set({ showPhone })}
+          {...text('phone')}
+        />
+        <ContactField
+          label="Пошта"
+          type="email"
+          autoComplete="email"
+          placeholder="name@email.cz"
+          shown={form.showEmail}
+          onShow={(showEmail) => set({ showEmail })}
+          {...text('email')}
+        />
+      </div>
+      <p className="-mt-3 text-[15px] leading-snug text-[#48655C]">
+        Це пошта для зв'язку. Вхід на сайт лишається з тією, що й був.
+      </p>
+      <ContactField
+        label="Місто"
+        autoComplete="off"
+        placeholder="Почніть писати або оберіть нижче"
+        shown={form.showLocation}
+        onShow={(showLocation) => set({ showLocation })}
+        {...text('location')}
+      >
+        <div className="flex flex-wrap gap-1.5">
+          {CITIES.map((city) => (
+            <button
+              key={city}
+              type="button"
+              aria-pressed={form.location === city}
+              onClick={() => set({ location: city })}
+              className="choice choice--small"
+            >
+              {city}
+            </button>
+          ))}
+        </div>
+      </ContactField>
+    </div>
+  );
+}
+
+function AboutTab({ form, set }) {
+  return (
+    <div className="grid gap-6">
+      <LongField
+        label="Про себе"
+        value={form.bio}
+        onChange={(event) => set({ bio: event.target.value })}
+        placeholder={
+          form.role === 'employer'
+            ? 'Чим займається ваша фірма і кого зазвичай шукаєте'
+            : 'Хто ви, яку роботу шукаєте і коли можете почати'
+        }
+      />
+      <LongField
+        label="Досвід"
+        value={form.experience}
+        onChange={(event) => set({ experience: event.target.value })}
+        placeholder="Де працювали, що робили, скільки часу"
+      />
+      <TagsField
+        label="Навички"
+        value={form.skills}
+        onChange={(skills) => set({ skills })}
+        placeholder="Своя навичка"
+        ideas={SKILLS}
+      />
+    </div>
+  );
+}
+
+function DeleteAccount({ onDelete }) {
+  const [asking, setAsking] = useState(false);
+  const [word, setWord] = useState('');
+  const [busy, setBusy] = useState(false);
+  const boxRef = useRef(null);
 
   useEffect(() => {
-    if (!profile || !isOpen) return;
+    if (!asking) return undefined;
+    // Після автофокуса, інакше браузер прокрутить лише до поля
+    const timer = setTimeout(() => boxRef.current?.scrollIntoView({ block: 'end' }), 60);
+    return () => clearTimeout(timer);
+  }, [asking]);
 
-    setEditForm({
-      name: profile.name || '',
-      phone: profile.phone || '',
-      email: profile.email || '',
-      location: profile.location || '',
-      bio: profile.bio || '',
-      experience: profile.experience || '',
-      skills: [...(profile.skills || [])],
-      role: profile.role || 'jobseeker',
-    });
-
-    setNewSkill('');
-    setDeleteConfirmText('');
-    setShowDeleteConfirm(false);
-    setActiveTab('basic');
-  }, [profile, isOpen]);
-
-  const changedFields = useMemo(() => {
-    if (!profile) return [];
-
-    const changed = [];
-
-    if (editForm.name !== (profile.name || '')) changed.push('name');
-    if (editForm.email !== (profile.email || '')) changed.push('email');
-    if (editForm.phone !== (profile.phone || '')) changed.push('phone');
-    if (editForm.location !== (profile.location || ''))
-      changed.push('location');
-    if (editForm.bio !== (profile.bio || '')) changed.push('bio');
-    if (editForm.experience !== (profile.experience || '')) {
-      changed.push('experience');
-    }
-    if (editForm.role !== (profile.role || 'jobseeker')) changed.push('role');
-
-    if (
-      JSON.stringify(editForm.skills || []) !==
-      JSON.stringify(profile.skills || [])
-    ) {
-      changed.push('skills');
-    }
-
-    return changed;
-  }, [editForm, profile]);
-
-  if (!isOpen) return null;
-
-  const canChangeName = () => {
-    if (!profile?.lastNameChange) return true;
-
-    const lastChange = new Date(profile.lastNameChange);
-    const now = new Date();
-
-    const diffMonths =
-      (now.getFullYear() - lastChange.getFullYear()) * 12 +
-      now.getMonth() -
-      lastChange.getMonth();
-
-    return diffMonths >= 1;
+  const submit = async (event) => {
+    event.preventDefault();
+    setBusy(true);
+    await onDelete();
+    setBusy(false);
   };
 
-  const handleAddSkill = () => {
-    const value = newSkill.trim();
+  return (
+    <section ref={boxRef} className="scroll-mb-6 rounded-[24px] bg-[#FFF1F3] p-4 sm:p-5">
+      <div className="flex items-center gap-3.5">
+        <Icon3D name="warn" className="h-14 w-14 shrink-0" />
+        <div className="min-w-0 leading-snug">
+          <h3 className="text-[17px] font-bold">Видалити акаунт</h3>
+          <p className="mt-0.5 text-[15px] text-[#6B3540]">
+            Зникнуть профіль, вакансії, фушки, резюме й відгуки про вас. Повернути їх не вийде.
+          </p>
+        </div>
+      </div>
+      {asking ? (
+        <form onSubmit={submit} className="mt-4 grid gap-3">
+          <TextField
+            label={`Щоб підтвердити, напишіть ${CONFIRM}`}
+            value={word}
+            onChange={(event) => setWord(event.target.value)}
+            autoFocus
+            className="!bg-white"
+          />
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setAsking(false);
+                setWord('');
+              }}
+              className={`${softButton} !min-h-[52px] !rounded-[18px] !bg-white`}
+            >
+              Залишити
+            </button>
+            <button
+              type="submit"
+              disabled={busy || word.trim().toUpperCase() !== CONFIRM}
+              className="press min-h-[52px] rounded-[18px] bg-[#C22F49] px-4 text-base font-semibold text-white transition hover:bg-[#A92039] disabled:opacity-50"
+            >
+              {busy ? 'Видаляємо' : 'Видалити'}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setAsking(true)}
+          className="press mt-4 inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-[18px] bg-white text-base font-semibold text-[#B4233B] transition hover:bg-[#FFE1E6]"
+        >
+          <Trash2 size={18} />
+          Видалити акаунт
+        </button>
+      )}
+    </section>
+  );
+}
 
-    if (!value) return;
+function AccountTab({ form, set, onDelete }) {
+  return (
+    <div className="grid gap-7">
+      <Group label="Хто ви на сайті">
+        <div className="grid grid-cols-2 gap-2.5">
+          {ROLES.map(({ id, icon, tone, title, text }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={form.role === id}
+              onClick={() => set({ role: id })}
+              className="choice choice--tile group !min-h-[178px] !px-3"
+            >
+              <span className={`choice__tile !h-[72px] !w-[72px] !rounded-[22px] ${tone}`}>
+                <Icon3D name={icon} className="h-[64px] w-[64px]" />
+              </span>
+              <span className="leading-snug">
+                <span className="block text-[17px] font-bold">{title}</span>
+                <span className="mt-0.5 block text-[15px] font-normal opacity-85">{text}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </Group>
+      <DeleteAccount onDelete={onDelete} />
+    </div>
+  );
+}
 
-    if (editForm.skills.includes(value)) {
-      showToast('Така навичка вже додана', 'info', 2000);
-      return;
-    }
+function Loading() {
+  return (
+    <div aria-busy="true" aria-label="Завантаження налаштувань" className="grid gap-5">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="skeleton h-[84px] rounded-[20px]" />
+      ))}
+    </div>
+  );
+}
 
-    setEditForm((prev) => ({
-      ...prev,
-      skills: [...prev.skills, value],
-    }));
-    setNewSkill('');
-  };
+function SettingsModal({ isOpen, onClose }) {
+  const { user, patchUser, logout } = useAuth();
+  const { showToast } = useToast();
+  const navigate = useNavigate();
+  const [profile, setProfile] = useState(null);
+  const [form, setForm] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [tab, setTab] = useState('main');
+  const [errors, setErrors] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const bodyRef = useRef(null);
 
-  const handleRemoveSkill = (skill) => {
-    setEditForm((prev) => ({
-      ...prev,
-      skills: prev.skills.filter((s) => s !== skill),
-    }));
-  };
-
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setEditForm((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleRoleChange = (role) => {
-    setEditForm((prev) => ({ ...prev, role }));
-  };
-
-  const handleSave = async () => {
-    if (!profile?.id) return;
-
-    setIsLoading(true);
-
-    try {
-      const updates = {};
-
-      if (editForm.name !== (profile.name || '')) {
-        if (!canChangeName()) {
-          showToast(
-            "Змінювати ім'я можна не частіше 1 разу на місяць",
-            'error',
-            3000,
-          );
-
-          setEditForm((prev) => ({ ...prev, name: profile.name || '' }));
-          setIsLoading(false);
-          return;
-        }
-
-        updates.name = editForm.name.trim();
-        updates.last_name_change = new Date().toISOString();
-      }
-
-      if (editForm.email !== (profile.email || '')) {
-        updates.email = editForm.email.trim();
-      }
-
-      if (editForm.phone !== (profile.phone || '')) {
-        updates.phone = editForm.phone.trim();
-      }
-
-      if (editForm.location !== (profile.location || '')) {
-        updates.location = editForm.location.trim();
-      }
-
-      if (editForm.bio !== (profile.bio || '')) {
-        updates.bio = editForm.bio.trim();
-      }
-
-      if (editForm.experience !== (profile.experience || '')) {
-        updates.experience = editForm.experience.trim();
-      }
-
-      if (
-        JSON.stringify(editForm.skills || []) !==
-        JSON.stringify(profile.skills || [])
-      ) {
-        updates.skills = editForm.skills;
-      }
-
-      if (editForm.role !== (profile.role || 'jobseeker')) {
-        updates.role = editForm.role;
-      }
-
-      updates.updated_at = new Date().toISOString();
-
-      if (Object.keys(updates).length === 1 && updates.updated_at) {
-        showToast('Немає змін для збереження', 'info', 2000);
-        setIsLoading(false);
-        return;
-      }
-
-      const { error } = await supabase
-        .from('profiles')
-        .update(updates)
-        .eq('id', profile.id);
-
+  const userId = user?.id;
+  useEffect(() => {
+    if (!isOpen || !userId) return undefined;
+    let live = true;
+    setProfile(null);
+    setForm(null);
+    setFailed(false);
+    setErrors({});
+    setLeaving(false);
+    setTab('main');
+    (async () => {
+      const [{ data, error }, contacts] = await Promise.all([
+        supabase.from('profiles').select('*').eq('id', userId).single(),
+        loadOwnContacts(userId),
+      ]);
       if (error) throw error;
+      if (!live) return;
+      const next = { ...data, ...contacts };
+      setProfile(next);
+      setForm(toForm(next));
+    })().catch((error) => {
+      console.error('Settings load error:', error);
+      if (live) setFailed(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [isOpen, userId, attempt]);
 
-      if (updateUserRole && editForm.role !== profile.role) {
-        updateUserRole(editForm.role);
-      }
+  const changes = form ? changesOf(form, profile) : {};
+  const dirty = Object.keys(changes).length > 0;
 
-      const updatedProfile = { ...profile, ...updates };
-      onProfileUpdate?.(updatedProfile);
-
-      showToast(
-        'Налаштування збережено! Сторінка оновиться...',
-        'success',
-        2000,
-      );
-
-      setTimeout(() => {
-        window.location.reload();
-      }, 1400);
-
-      onClose();
-    } catch (error) {
-      console.error('Error saving settings:', error);
-      showToast(`Помилка при збереженні: ${error.message}`, 'error', 3000);
-    } finally {
-      setIsLoading(false);
-    }
+  const set = (patch) => {
+    setForm((prev) => ({ ...prev, ...patch }));
+    setLeaving(false);
+    setErrors((prev) => {
+      const next = { ...prev };
+      Object.keys(patch).forEach((key) => delete next[key]);
+      return next;
+    });
   };
 
-  const handleDeleteAccount = async () => {
-    if (deleteConfirmText !== 'ВИДАЛИТИ') {
-      showToast('Введіть "ВИДАЛИТИ" для підтвердження', 'error', 3000);
+  const openTab = (next) => {
+    setTab(next);
+    bodyRef.current?.scrollTo({ top: 0 });
+  };
+
+  // Незбережене не губимо мовчки: спершу питаємо
+  const close = () => {
+    if (busy) return;
+    if (dirty && !leaving) setLeaving(true);
+    else onClose();
+  };
+
+  const save = async () => {
+    const found = findErrors(form, changes);
+    setErrors(found);
+    if (Object.keys(found).length) {
+      openTab('main');
+      setLeaving(false);
       return;
     }
-
-    setIsDeleting(true);
-
-    try {
-      await supabase.from('jobs').delete().eq('user_id', profile.id);
-      await supabase.from('resumes').delete().eq('user_id', profile.id);
-
-      await supabase
-        .from('profile_reviews')
-        .delete()
-        .eq('reviewer_id', profile.id);
-
-      await supabase
-        .from('profile_reviews')
-        .delete()
-        .eq('profile_id', profile.id);
-
-      await supabase.from('admins').delete().eq('user_id', profile.id);
-      await supabase.from('profiles').delete().eq('id', profile.id);
-
-      const { error } = await supabase.auth.admin.deleteUser(profile.id);
-
-      if (error) {
-        console.error('Admin delete error:', error);
-        showToast(
-          'Профіль видалено. Для повного видалення Auth-акаунта зверніться в підтримку',
-          'warning',
-          3500,
-        );
-      }
-
-      await logout();
-
-      showToast('Ваш акаунт видалено', 'success', 2500);
-
-      setTimeout(() => {
-        window.location.href = '/';
-      }, 1000);
-
-      onClose();
-    } catch (error) {
-      console.error('Error deleting account:', error);
-      showToast('Помилка при видаленні акаунта', 'error', 3000);
-    } finally {
-      setIsDeleting(false);
-      setShowDeleteConfirm(false);
-      setDeleteConfirmText('');
+    setBusy(true);
+    const now = new Date().toISOString();
+    const patch = { ...changes, updated_at: now, ...(changes.name && { last_name_change: now }) };
+    const { data, error } = await supabase.from('profiles').update(patch).eq('id', userId).select('id');
+    setBusy(false);
+    if (error || !data?.length) {
+      console.error('Settings save error:', error || 'nothing was updated');
+      showToast('Не вдалося зберегти. Спробуйте ще раз', 'error', 3500);
+      return;
     }
-  };
-
-  const handleClose = () => {
-    setShowDeleteConfirm(false);
-    setDeleteConfirmText('');
+    patchUser({ ...(changes.name && { name: changes.name }), ...(changes.role && { role: changes.role }) });
+    window.dispatchEvent(new CustomEvent('profile-changed', { detail: patch }));
+    showToast('Налаштування збережено', 'success', 2500);
     onClose();
   };
 
-  const currentRoleLabel =
-    editForm.role === 'employer' ? 'Роботодавець' : 'Шукач роботи';
+  const remove = async () => {
+    try {
+      // Профіль останнім: якщо щось не видалилось, людина ще може спробувати знову
+      const steps = [
+        ['jobs', 'user_id'],
+        ['gigs', 'user_id'],
+        ['resumes', 'user_id'],
+        ['profile_reviews', 'reviewer_id'],
+        ['profile_reviews', 'profile_id'],
+        ['admins', 'user_id'],
+      ];
+      for (const [table, column] of steps) {
+        const { error } = await supabase.from(table).delete().eq(column, userId);
+        if (error) throw error;
+      }
+      const { data, error } = await supabase.from('profiles').delete().eq('id', userId).select('id');
+      if (error) throw error;
+      if (!data?.length) throw new Error('Profile was not deleted');
+    } catch (error) {
+      console.error('Account delete error:', error);
+      showToast('Не вдалося видалити все. Спробуйте ще раз або напишіть у підтримку', 'error', 6000);
+      return;
+    }
+    window.dispatchEvent(new CustomEvent('refresh-jobs'));
+    await logout();
+    onClose();
+    navigate('/');
+    // Сам вхід (пошту й пароль) із сайту стерти не можна, це робить лише підтримка
+    showToast('Профіль та оголошення видалено. Щоб стерти й сам вхід, напишіть у підтримку', 'info', 8000);
+  };
 
-  return (
-    <div className={overlayClass} onClick={handleClose}>
-      <div className={modalClass} onClick={(e) => e.stopPropagation()}>
-        <div className="relative border-b border-slate-200/80 bg-white/85 px-4 py-4 backdrop-blur-2xl sm:px-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.12em] text-emerald-700">
-                <Sparkles size={13} />
-                Акаунт Robota-CZ
-              </div>
+  let content = <Loading />;
+  if (failed) {
+    content = (
+      <div className="grid justify-items-center py-8 text-center">
+        <Icon3D name="alert" className="h-24 w-24" />
+        <p className="mb-5 mt-4 text-lg font-semibold">Налаштування не завантажились</p>
+        <button type="button" onClick={() => setAttempt((n) => n + 1)} className={mainButton}>
+          Спробувати ще раз
+        </button>
+      </div>
+    );
+  } else if (form && tab === 'main') {
+    content = <MainTab form={form} set={set} errors={errors} lockedUntil={nameLockedUntil(profile)} />;
+  } else if (form && tab === 'about') {
+    content = <AboutTab form={form} set={set} />;
+  } else if (form) {
+    content = <AccountTab form={form} set={set} onDelete={remove} />;
+  }
 
-              <h2 className="mt-3 truncate text-2xl font-black tracking-[-0.05em] text-slate-950 max-[380px]:text-xl">
-                Налаштування профілю
-              </h2>
-
-              <p className="mt-1 text-sm font-semibold leading-5 text-slate-500 max-[380px]:text-xs">
-                Оновіть дані, які допомагають роботодавцям або кандидатам краще
-                розуміти ваш профіль.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-500 transition hover:rotate-90 hover:bg-white hover:text-slate-900"
-              onClick={handleClose}
-              aria-label="Закрити"
-            >
-              <X size={20} />
-            </button>
-          </div>
-
-          <div className="mt-4 grid grid-cols-3 gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 p-1 max-[380px]:gap-1 max-[380px]:rounded-xl">
-            {tabs.map(({ id, label, Icon }) => {
-              const isActive = activeTab === id;
-
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setActiveTab(id)}
-                  className={`inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-black transition max-[360px]:text-[11px] ${
-                    isActive
-                      ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-[0_10px_22px_rgba(16,185,129,0.24)]'
-                      : 'text-slate-500 hover:bg-white hover:text-slate-800'
-                  }`}
-                >
-                  <Icon size={14} className="shrink-0" />
-                  <span className="truncate">{label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 [-webkit-overflow-scrolling:touch] sm:px-5">
-          {activeTab === 'basic' && (
-            <div className="grid gap-4">
-              <section className={sectionClass}>
-                <SectionTitle
-                  icon={<User size={16} />}
-                  title="Особисті дані"
-                  subtitle="Базова інформація для вашого профілю"
-                />
-
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <Field
-                    icon={<User size={16} />}
-                    label="Ім’я"
-                    hint={
-                      canChangeName()
-                        ? 'Ім’я можна змінювати раз на місяць'
-                        : 'Ім’я тимчасово не можна змінити'
-                    }
-                  >
-                    <input
-                      type="text"
-                      name="name"
-                      value={editForm.name}
-                      onChange={handleInputChange}
-                      placeholder="Ваше ім’я"
-                      className={inputClass}
-                    />
-                  </Field>
-
-                  <Field
-                    icon={<MapPin size={16} />}
-                    label="Місто"
-                    hint="Наприклад: Praha, Brno, Plzeň"
-                  >
-                    <input
-                      type="text"
-                      name="location"
-                      value={editForm.location}
-                      onChange={handleInputChange}
-                      placeholder="Praha, Brno, Ostrava..."
-                      className={inputClass}
-                    />
-                  </Field>
-                </div>
-              </section>
-
-              <section className={sectionClass}>
-                <SectionTitle
-                  icon={<Phone size={16} />}
-                  title="Контакти"
-                  subtitle="Контакти можна показувати або приховувати в приватності профілю"
-                />
-
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <Field icon={<Mail size={16} />} label="Email">
-                    <input
-                      type="email"
-                      name="email"
-                      value={editForm.email}
-                      onChange={handleInputChange}
-                      placeholder="example@email.com"
-                      className={inputClass}
-                    />
-                  </Field>
-
-                  <Field icon={<Phone size={16} />} label="Телефон">
-                    <input
-                      type="tel"
-                      name="phone"
-                      value={editForm.phone}
-                      onChange={handleInputChange}
-                      placeholder="+420 XXX XXX XXX"
-                      className={inputClass}
-                    />
-                  </Field>
-                </div>
-              </section>
-
-              <section className={sectionClass}>
-                <SectionTitle
-                  icon={<Briefcase size={16} />}
-                  title="Тип акаунта"
-                  subtitle={`Зараз: ${currentRoleLabel}`}
-                />
-
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <RoleOption
-                    active={editForm.role === 'jobseeker'}
-                    icon={<UserCheck size={19} />}
-                    title="Шукаю роботу"
-                    text="Для кандидатів, які відгукуються на вакансії"
-                    onClick={() => handleRoleChange('jobseeker')}
-                  />
-
-                  <RoleOption
-                    active={editForm.role === 'employer'}
-                    icon={<Building2 size={19} />}
-                    title="Роботодавець"
-                    text="Для тих, хто розміщує вакансії та відповідає кандидатам"
-                    onClick={() => handleRoleChange('employer')}
-                  />
-                </div>
-              </section>
-            </div>
-          )}
-
-          {activeTab === 'work' && (
-            <div className="grid gap-4">
-              <section className={sectionClass}>
-                <SectionTitle
-                  icon={<User size={16} />}
-                  title="Про себе"
-                  subtitle="Коротко поясніть, хто ви і що шукаєте"
-                />
-
-                <div className="mt-4">
-                  <textarea
-                    name="bio"
-                    value={editForm.bio}
-                    onChange={handleInputChange}
-                    rows={4}
-                    placeholder={
-                      editForm.role === 'employer'
-                        ? 'Наприклад: Ми шукаємо працівників на склади та виробництво в Чехії...'
-                        : 'Наприклад: Шукаю роботу на складі/виробництві, готовий до змін, маю досвід...'
-                    }
-                    className={textareaClass}
-                  />
-                </div>
-              </section>
-
-              <section className={sectionClass}>
-                <SectionTitle
-                  icon={<Briefcase size={16} />}
-                  title="Досвід роботи"
-                  subtitle="Додайте важливий досвід, який може допомогти"
-                />
-
-                <div className="mt-4">
-                  <textarea
-                    name="experience"
-                    value={editForm.experience}
-                    onChange={handleInputChange}
-                    rows={4}
-                    placeholder="Опишіть ваш досвід, попередні роботи, обов’язки або сферу..."
-                    className={textareaClass}
-                  />
-                </div>
-              </section>
-
-              <section className={sectionClass}>
-                <SectionTitle
-                  icon={<Star size={16} />}
-                  title="Навички"
-                  subtitle="Додайте ключові навички, мови або документи"
-                />
-
-                <div className="mt-4">
-                  {editForm.skills.length > 0 ? (
-                    <div className="mb-3 flex flex-wrap gap-2">
-                      {editForm.skills.map((skill, index) => (
-                        <span
-                          key={`${skill}-${index}`}
-                          className="inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 text-xs font-black text-emerald-700"
-                        >
-                          <span className="truncate">{skill}</span>
-                          <button
-                            type="button"
-                            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-emerald-600 transition hover:bg-red-50 hover:text-red-500"
-                            onClick={() => handleRemoveSkill(skill)}
-                            aria-label={`Видалити ${skill}`}
-                          >
-                            <X size={13} />
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="mb-3 rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-4 text-center text-sm font-bold text-slate-400">
-                      Навички ще не додані
-                    </div>
-                  )}
-
-                  <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-                    <input
-                      type="text"
-                      placeholder="Наприклад: чеська мова, VZV, водійські права..."
-                      value={newSkill}
-                      onChange={(e) => setNewSkill(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          handleAddSkill();
-                        }
-                      }}
-                      className={inputClass}
-                    />
-
-                    <button
-                      type="button"
-                      className={`${primaryButtonClass} px-4`}
-                      onClick={handleAddSkill}
-                    >
-                      <Plus size={17} />
-                      Додати
-                    </button>
-                  </div>
-                </div>
-              </section>
-            </div>
-          )}
-
-          {activeTab === 'danger' && (
-            <div className="grid gap-4">
-              <section className={sectionClass}>
-                <SectionTitle
-                  icon={<Info size={16} />}
-                  title="Стан змін"
-                  subtitle={
-                    changedFields.length > 0
-                      ? `Є незбережені зміни: ${changedFields.length}`
-                      : 'Всі зміни збережені або змін немає'
-                  }
-                />
-
-                <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold leading-6 text-slate-500">
-                  Перед виходом із модалки натисніть “Зберегти”, якщо змінювали
-                  контактні дані, роль, опис або навички.
-                </div>
-              </section>
-
-              <section className="rounded-[26px] border border-red-100 bg-[linear-gradient(180deg,#fff7f7,#fff1f1)] p-4 shadow-[0_12px_35px_rgba(220,38,38,0.06)] max-[380px]:rounded-[22px] max-[380px]:p-3">
-                <SectionTitle
-                  danger
-                  icon={<ShieldAlert size={16} />}
-                  title="Небезпечна зона"
-                  subtitle="Видалення акаунта прибере профіль, вакансії, резюме та відгуки"
-                />
-
-                {!showDeleteConfirm ? (
-                  <button
-                    type="button"
-                    className={`${dangerButtonClass} mt-4 w-full`}
-                    onClick={() => setShowDeleteConfirm(true)}
-                  >
-                    <Trash2 size={17} />
-                    Видалити акаунт
-                  </button>
-                ) : (
-                  <div className="mt-4 rounded-[22px] border border-red-200 bg-white p-4">
-                    <div className="flex items-start gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-red-50 text-red-600 ring-1 ring-red-100">
-                        <AlertTriangle size={21} />
-                      </div>
-
-                      <div className="min-w-0">
-                        <h3 className="text-sm font-black text-red-700">
-                          Ви впевнені?
-                        </h3>
-                        <p className="mt-1 text-xs font-semibold leading-5 text-red-500">
-                          Цю дію не можна скасувати. Для підтвердження введіть{' '}
-                          <strong>ВИДАЛИТИ</strong>.
-                        </p>
-                      </div>
-                    </div>
-
-                    <input
-                      type="text"
-                      placeholder="Введіть ВИДАЛИТИ"
-                      value={deleteConfirmText}
-                      onChange={(e) => setDeleteConfirmText(e.target.value)}
-                      className="mt-4 min-h-12 w-full rounded-2xl border border-red-200 bg-white px-4 text-sm font-black text-red-700 outline-none transition placeholder:text-red-300 focus:border-red-400 focus:ring-4 focus:ring-red-100 max-[380px]:text-[16px]"
-                    />
-
-                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                      <button
-                        type="button"
-                        className={secondaryButtonClass}
-                        onClick={() => {
-                          setShowDeleteConfirm(false);
-                          setDeleteConfirmText('');
-                        }}
-                      >
-                        Скасувати
-                      </button>
-
-                      <button
-                        type="button"
-                        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-red-600 px-4 text-sm font-black text-white shadow-[0_14px_28px_rgba(220,38,38,0.22)] transition hover:-translate-y-0.5 hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
-                        onClick={handleDeleteAccount}
-                        disabled={isDeleting}
-                      >
-                        <Trash2 size={16} />
-                        {isDeleting ? 'Видалення...' : 'Підтвердити'}
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </section>
-            </div>
-          )}
-        </div>
-
-        <div className="sticky bottom-0 z-20 grid gap-2 border-t border-slate-200/80 bg-white/90 px-4 py-4 backdrop-blur-2xl sm:grid-cols-2 sm:px-5 max-[380px]:py-3">
-          <button
-            type="button"
-            className={secondaryButtonClass}
-            onClick={handleClose}
-          >
-            Скасувати
+  let footer = null;
+  if (form && leaving) {
+    footer = (
+      <div className="grid gap-3">
+        <p role="alert" className="text-center text-base font-semibold">
+          Зміни ще не збережені
+        </p>
+        <div className="grid grid-cols-2 gap-2.5">
+          <button type="button" onClick={onClose} className={`${softButton} !min-h-[56px] !rounded-[20px]`}>
+            Не зберігати
           </button>
-
-          <button
-            type="button"
-            className={primaryButtonClass}
-            onClick={handleSave}
-            disabled={isLoading}
-          >
-            <Save size={16} />
-            {isLoading
-              ? 'Збереження...'
-              : changedFields.length > 0
-                ? `Зберегти (${changedFields.length})`
-                : 'Зберегти'}
+          <button type="button" onClick={save} disabled={busy} className={`${mainButton} !min-h-[56px] !rounded-[20px]`}>
+            {busy ? 'Зберігаємо' : 'Зберегти'}
           </button>
         </div>
       </div>
-    </div>
-  );
-}
-
-function SectionTitle({ icon, title, subtitle, danger = false }) {
-  return (
-    <div className="flex items-start gap-3">
-      <div
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ring-1 ${
-          danger
-            ? 'bg-red-50 text-red-600 ring-red-100'
-            : 'bg-emerald-50 text-emerald-600 ring-emerald-100'
-        }`}
+    );
+  } else if (form) {
+    footer = (
+      <button
+        type="button"
+        onClick={save}
+        disabled={busy || !dirty}
+        className={`${mainButton} !min-h-[56px] w-full !rounded-[20px] !text-[17px]`}
       >
-        {icon}
-      </div>
+        {busy ? 'Зберігаємо' : dirty ? 'Зберегти зміни' : 'Усе збережено'}
+      </button>
+    );
+  }
 
-      <div className="min-w-0">
-        <h3
-          className={`text-base font-black tracking-[-0.03em] ${
-            danger ? 'text-red-700' : 'text-slate-950'
-          }`}
-        >
-          {title}
-        </h3>
-
-        {subtitle && (
-          <p
-            className={`mt-1 text-xs font-semibold leading-5 ${
-              danger ? 'text-red-500' : 'text-slate-500'
-            }`}
-          >
-            {subtitle}
-          </p>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function Field({ icon, label, hint, children }) {
   return (
-    <div className="min-w-0">
-      <label className={labelClass}>
-        <span className="text-emerald-600">{icon}</span>
-        {label}
-      </label>
-
-      {children}
-
-      {hint && (
-        <p className="mt-1.5 text-[11px] font-semibold leading-4 text-slate-400">
-          {hint}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function RoleOption({ active, icon, title, text, onClick }) {
-  return (
-    <button
-      type="button"
-      className={`group relative min-h-[118px] overflow-hidden rounded-[24px] border p-4 text-left transition hover:-translate-y-0.5 active:translate-y-0 ${
-        active
-          ? 'border-emerald-200 bg-emerald-50 text-emerald-800 shadow-[0_16px_35px_rgba(16,185,129,0.12)]'
-          : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-emerald-200 hover:bg-white'
-      }`}
-      onClick={onClick}
+    <Modal
+      open={isOpen && Boolean(userId)}
+      onClose={close}
+      icon={Settings}
+      title="Налаштування"
+      width="sm:max-w-[640px]"
+      above={<SlideTabs id="settings-tab" label="Розділи налаштувань" options={TABS} value={tab} onChange={openTab} compact />}
+      bodyRef={bodyRef}
+      footer={footer}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ring-1 transition ${
-            active
-              ? 'bg-white text-emerald-600 ring-emerald-100'
-              : 'bg-white text-slate-500 ring-slate-100 group-hover:text-emerald-600'
-          }`}
-        >
-          {icon}
-        </div>
-
-        {active && (
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white shadow-sm">
-            <Check size={15} strokeWidth={3} />
-          </span>
-        )}
-      </div>
-
-      <div className="mt-3">
-        <h4 className="text-sm font-black">{title}</h4>
-        <p className="mt-1 text-xs font-semibold leading-5 text-slate-500">
-          {text}
-        </p>
-      </div>
-    </button>
+      {/* Однакова висота, щоб перемикач не стрибав між розділами */}
+      <div className="sm:min-h-[min(470px,calc(88dvh-320px))]">{content}</div>
+    </Modal>
   );
 }
 

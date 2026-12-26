@@ -93,6 +93,15 @@ export function useProfile(id, currentUser, refreshKey) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshKey]);
 
+  // Налаштування збережено в окремому вікні
+  useEffect(() => {
+    if (!id || currentUser?.id !== id) return undefined;
+    const onChange = ({ detail }) =>
+      setProfile((prev) => prev && { ...prev, ...detail, privacy: detail.privacy_settings || prev.privacy });
+    window.addEventListener('profile-changed', onChange);
+    return () => window.removeEventListener('profile-changed', onChange);
+  }, [id, currentUser?.id]);
+
   // patch: колонки таблиці profiles
   const save = useCallback(
     async (patch) => {

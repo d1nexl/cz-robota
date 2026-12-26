@@ -29,7 +29,6 @@ import EmployerApplications from '../src/components/EmployerApplications';
 import LegalPages from './components/LegalPages';
 import SettingsModal from './components/SettingsModal';
 import { supabase } from './lib/supabase';
-import { loadOwnContacts } from './utils/contacts';
 import RoleSelectionModal from './components/Auth/RoleSelectionModal';
 import { SavedJobsProvider } from '../src/components/contexts/SavedJobsContext';
 import { AuthProvider, useAuth } from '../src/components/contexts/AuthContext';
@@ -238,7 +237,6 @@ function AppContent() {
   // null: закрито, 'choose': вибір типу, 'job' або 'gig': одразу форма
   const [postWindow, setPostWindow] = useState(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [profileData, setProfileData] = useState(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -247,29 +245,6 @@ function AppContent() {
 
     return () => clearTimeout(timer);
   }, [location.pathname]);
-
-  useEffect(() => {
-    if (isSettingsOpen && (currentUser?.id || user?.id)) {
-      const fetchProfile = async () => {
-        const targetUserId = currentUser?.id || user?.id;
-        try {
-          const { data, error } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', targetUserId)
-            .single();
-
-          if (!error && data) {
-            console.log('🔄 Loaded fresh profile for settings:', data);
-            setProfileData({ ...data, ...(await loadOwnContacts(targetUserId)) });
-          }
-        } catch (err) {
-          console.error('Failed to load profile:', err);
-        }
-      };
-      fetchProfile();
-    }
-  }, [isSettingsOpen, currentUser?.id, user?.id]);
 
   useEffect(() => {
     const checkAdmin = async () => {
@@ -442,34 +417,6 @@ function AppContent() {
       behavior: 'smooth',
     });
   }
-
-  const handleProfileUpdate = async (updatedData) => {
-    console.log('🔄 handleProfileUpdate called with:', updatedData);
-
-    // Оновлюємо локальний стан
-    setProfileData((prev) => ({ ...prev, ...updatedData }));
-
-    // Оновлюємо профіль з БД
-    const targetUserId = currentUser?.id || user?.id;
-    if (targetUserId) {
-      try {
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', targetUserId)
-          .single();
-
-        if (error) {
-          console.error('Error fetching profile:', error);
-        } else if (data) {
-          console.log('✅ Profile refreshed from DB:', data);
-          setProfileData({ ...data, ...(await loadOwnContacts(targetUserId)) });
-        }
-      } catch (err) {
-        console.error('Failed to refresh profile:', err);
-      }
-    }
-  };
 
   // Часткова зміна фільтрів з головного екрана. Галузь і житло є лише у вакансій.
   const handleFiltersPatch = (patch) => {
@@ -772,8 +719,6 @@ function AppContent() {
       <SettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
-        profile={profileData || user}
-        onProfileUpdate={handleProfileUpdate}
       />
 
       <MobileTabBar

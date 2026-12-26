@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { SlidersHorizontal, X } from 'lucide-react';
 import Icon3D from './Icon3D';
 import Modal from './Modal';
+import SlideTabs from './SlideTabs';
 import { useGigs } from './contexts/GigsContext';
 import { useJobs } from './contexts/JobsContext';
 import { useResumes } from './contexts/ResumesContext';
@@ -262,32 +263,13 @@ function Filters({ listingType, onListingTypeChange, filters, onFilterChange }) 
   return (
     <div className="mb-7 grid gap-3.5">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div role="group" aria-label="Що показати" className="flex rounded-full bg-[#DDF3EA] p-1">
-          {TYPES.map(({ id, label, icon }) => {
-            const active = listingType === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onListingTypeChange(id)}
-                className={`group relative flex min-h-[50px] flex-1 items-center justify-center gap-1.5 rounded-full pl-2.5 pr-3.5 text-base font-semibold transition-colors sm:pl-3.5 sm:pr-5 ${
-                  active ? 'text-emerald-800' : 'text-[#2F5247] hover:text-ink'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId={calm ? undefined : 'listing-type'}
-                    transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-                    className="absolute inset-0 rounded-full bg-white shadow-[0_8px_18px_-10px_rgba(4,90,72,0.7)]"
-                  />
-                )}
-                <Icon3D name={icon} className="relative h-8 w-8" />
-                <span className="relative">{label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <SlideTabs
+          id="listing-type"
+          label="Що показати"
+          options={TYPES}
+          value={listingType}
+          onChange={onListingTypeChange}
+        />
 
         <div className="scroll-row -mx-4 flex items-center gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
           {items.length > 0 && (

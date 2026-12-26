@@ -407,6 +407,9 @@ useEffect(() => {
     await supabase.auth.signOut();
   };
 
+  // Зміни профілю одразу в шапці й меню, без перезавантаження сторінки
+  const patchUser = (patch) => setUser((prev) => (prev ? { ...prev, ...patch } : prev));
+
   const getUserRole = () => user?.role || null;
 
   useEffect(() => {
@@ -468,6 +471,7 @@ useEffect(() => {
         register,
         logout,
         updateUserRole,
+        patchUser,
         getUserRole,
         updatePassword,
       }}
