@@ -222,9 +222,9 @@ function Header({
             Питання
           </Link>
           <Link
-            to="/terms"
-            className={`${navBtn(activeLink === 'terms')} max-xl:hidden`}
-            onClick={linkClick(() => onNavigate('terms', 'terms'))}
+            to="/rules"
+            className={`${navBtn(['rules', 'terms', 'privacy', 'cookies'].includes(activeLink))} max-xl:hidden`}
+            onClick={linkClick(() => onNavigate('rules', 'rules'))}
           >
             Правила
           </Link>

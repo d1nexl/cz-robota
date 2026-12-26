@@ -1,7 +1,6 @@
 import { Fragment, useState, useMemo, useEffect } from 'react';
 import JobCard from './JobCard';
 import { useJobs } from '../components/contexts/JobsContext';
-import ScrollToTop from './ScrollToTop';
 import SalaryCalculator from './SalaryCalculator';
 import TelegramBanner from './TelegramBanner';
 import SortMenu from './SortMenu';
@@ -160,7 +159,6 @@ function JobList({ filters, searchQuery = '', onReset }) {
       )}
 
       <TelegramBanner />
-      <ScrollToTop />
     </div>
   );
 }

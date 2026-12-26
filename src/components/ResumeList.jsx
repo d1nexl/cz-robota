@@ -4,7 +4,6 @@ import { Users } from "lucide-react";
 import ResumeCard from "./ResumeCard";
 import { useResumes } from "../components/contexts/ResumesContext";
 import ListHeader from "./ListHeader";
-import ScrollToTop from "./ScrollToTop";
 import { salaryRank } from "../utils/salary";
 
 function ResumeList({ filters, searchQuery = "", onAddPostClick }) {
@@ -82,7 +81,6 @@ function ResumeList({ filters, searchQuery = "", onAddPostClick }) {
           ))}
         </div>
       )}
-      <ScrollToTop />
     </div>
   );
 }

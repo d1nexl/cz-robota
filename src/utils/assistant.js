@@ -130,7 +130,7 @@ export async function reply(text, { jobs, last }) {
   if (!known || (onlyWords && strange.length > 0) || (strange.length > 2 && said.length > 60)) {
     try {
       const answer = await askAi(text, last?.said);
-      if (answer.kind === 'talk') return { text: answer.answer };
+      if (answer.kind === 'talk') return { text: answer.answer, note: 'Це написав ШІ, він може помилятись. Важливе перевірте на suip.gov.cz' };
       const smart = mergeQuery(query, readAnswer(answer, jobs));
       if (!known || smart.industries.length) smart.words = [];
       if (describe(smart).length || smart.pay) return searchReply(jobs, smart);

@@ -52,6 +52,7 @@ import SEO from './components/SEO';
 import { STATIC_PAGES, LEGACY_REDIRECTS, isNoindexPath } from './seo/config';
 import JobsListingPage from './components/JobsListingPage';
 import AIAssistant from './components/AIAssistant';
+import ScrollToTop from './components/ScrollToTop';
 import GigList from './components/GigList';
 import GigDetail from './components/GigDetail';
 import { GigsProvider } from './components/contexts/GigsContext';
@@ -494,6 +495,13 @@ function AppContent() {
     }
   };
 
+  // Відкрити головну зі списком вакансій за готовими умовами
+  const showJobs = (found) => {
+    setSearchQuery('');
+    setFilters({ ...EMPTY_FILTERS, ...found });
+    handleNavigate('home', 'vacancies');
+  };
+
   const isHomePage = pageLocation.pathname === '/';
   const openLogin = useCallback(() => setIsLoginOpen(true), [setIsLoginOpen]);
   const goBack = useCallback(() => navigate(-1), [navigate]);
@@ -576,7 +584,7 @@ function AppContent() {
           }
         />
 
-        <Route path="/insights" element={<MarketInsights />} />
+        <Route path="/insights" element={<MarketInsights onShowJobs={showJobs} />} />
         <Route path="/auth/callback" element={<AuthCallback />} />
 
         {/* РЕДИРЕКТИ */}
@@ -646,12 +654,12 @@ function AppContent() {
           path="/saved"
           element={<SavedJobs onNavigate={handleNavigate} />}
         />
-        <Route path="/faq" element={<FAQ onNavigate={handleNavigate} />} />
+        <Route path="/faq" element={<FAQ onShowJobs={showJobs} />} />
         <Route path="/support" element={<SupportPage />} />
-        <Route path="/terms" element={<LegalPages page="terms" />} />
-        <Route path="/privacy" element={<LegalPages page="privacy" />} />
-        <Route path="/cookies" element={<LegalPages page="cookies" />} />
-        <Route path="/rules" element={<LegalPages page="rules" />} />
+        <Route path="/terms" element={<LegalPages page="terms" onAddPost={() => setPostWindow('choose')} />} />
+        <Route path="/privacy" element={<LegalPages page="privacy" onAddPost={() => setPostWindow('choose')} />} />
+        <Route path="/cookies" element={<LegalPages page="cookies" onAddPost={() => setPostWindow('choose')} />} />
+        <Route path="/rules" element={<LegalPages page="rules" onAddPost={() => setPostWindow('choose')} />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         <Route
@@ -676,14 +684,11 @@ function AppContent() {
         <Route path="*" element={<NotFound />} />
       </Routes>
 
+      <ScrollToTop />
       <AIAssistant
         onAddPost={() => setPostWindow('choose')}
         onNavigate={handleNavigate}
-        onShowAll={(found) => {
-          setSearchQuery('');
-          setFilters({ ...EMPTY_FILTERS, ...found });
-          handleNavigate('home', 'vacancies');
-        }}
+        onShowAll={showJobs}
       />
 
       <AnimatePresence>

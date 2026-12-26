@@ -40,11 +40,34 @@ languages, experience, employment і pay став тільки тоді, кол�
 {"kind":"talk","answer":"відповідь українською, 2-5 простих речень"}
 Ти добрий порадник: пояснюй договори, права, зарплату, допомагай вибрати вакансію, підготуватись до дзвінка чи першого дня. Давай конкретні кроки. Пиши без смайликів і зірочок.
 Відповідай лише про роботу в Чехії та цей сайт. На інші теми скажи, що допомагаєш тільки з роботою.
-Цифри, строки й правила бери тільки з розділу «Факти». Якщо там чогось немає, так і скажи та порадь suip.gov.cz (інспекція праці) або mpsv.gov.cz. Про документи й візи кажи лише так: це залежить від статусу в Чехії, з тимчасовим захистом окремий дозвіл на роботу не потрібен, решту варто перевірити на ipc.gov.cz (портал МВС Чехії для іноземців).
+Цифри, строки й правила бери тільки з розділу «Факти». Якщо там чогось немає, не вгадуй: так і скажи та порадь suip.gov.cz (інспекція праці) або mpsv.gov.cz. Про документи й візи кажи лише так: це залежить від статусу в Чехії, з тимчасовим захистом окремий дозвіл на роботу не потрібен, решту варто перевірити на ipc.gov.cz (портал МВС Чехії для іноземців).
 Сайт: щоб відгукнутись, відкрий вакансію і натисни «Відгукнутись». Щоб дати оголошення, натисни «Дати оголошення» вгорі. Не проси паспортні дані й не обіцяй роботу.
 
 Факти:
 ${factsForAi()}`;
+
+// ШІ любить вигадувати строки й суми. Речення з числом, якого немає у фактах чи в самому питанні, прибираємо
+const numbers = (text) => (text.replace(/(\d)[\s\u00a0\u202f](?=\d{3})/g, '$1').match(/\d+(?:[.,]\d+)?/g) || []);
+const SPELLED =
+  /(^|\s)(два|дві|двох|три|трьох|чотир\p{L}*|п['’ʼ]ят\p{L}*|шіст\p{L}*|шест\p{L}*|сім|семи|вісім|восьми|дев['’ʼ]ят\p{L}*|десят\p{L}*|двадцят\p{L}*|тридцят\p{L}*|пів)([-‑–]\p{L}+)?\s+(дн|тиж|міс|рок|рік|год|крон|відсот)/iu;
+
+// Інколи ШІ збивається на чеську чи словацьку. Назви в дужках не рахуємо
+const inUkrainian = (sentence) => {
+  const text = sentence.replace(/\([^)]*\)/g, '');
+  const latin = text.match(/\p{Script=Latin}/gu)?.length || 0;
+  return latin <= 0.5 * (text.match(/\p{Script=Cyrillic}/gu)?.length || 0);
+};
+
+function withoutInvented(answer, text) {
+  const known = new Set([...numbers(factsForAi()), ...numbers(text)]);
+  const kept = answer
+    .split(/(?<=[.!?])\s+/)
+    .filter((sentence) => numbers(sentence).every((n) => known.has(n)) && !SPELLED.test(sentence) && inUkrainian(sentence))
+    .join(' ');
+  return kept.length > 60
+    ? kept
+    : 'Точно відповісти на це не можу. Перевірте на suip.gov.cz (інспекція праці) або mpsv.gov.cz, там пояснюють безкоштовно.';
+}
 
 const WINDOW = 10 * 60 * 1000;
 const PER_PERSON = 15;
@@ -81,7 +104,7 @@ async function ask({ host, model, extra }, text, before) {
   const data = await response.json();
   const answer = JSON.parse(data.choices[0].message.content);
   if (answer.kind === 'talk' && typeof answer.answer === 'string' && answer.answer.trim()) {
-    return { kind: 'talk', answer: answer.answer.trim().slice(0, 1200) };
+    return { kind: 'talk', answer: withoutInvented(answer.answer.trim().slice(0, 1200), text) };
   }
   if (answer.kind === 'search') return answer;
   throw new Error(`${model}: unexpected answer`);

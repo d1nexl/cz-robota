@@ -4,7 +4,9 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowUp, Check, ChevronDown, ChevronRight, RotateCcw, X } from 'lucide-react';
 import { useJobs } from './contexts/JobsContext';
 import Icon3D from './Icon3D';
+import RichText, { Links } from './RichText';
 import Robot from './Robot';
+import { ASK_ROBIK } from '../utils/askRobik';
 import { reply, searchReply } from '../utils/assistant';
 import { startQuery } from '../utils/jobSearch';
 import { QUESTIONS } from '../utils/jobAdvice';
@@ -86,14 +88,20 @@ function Contract({ name, full, tone, lines }) {
 }
 
 function Answer({ message, last, onMore, onRefine, onAction, onShowAll, onAsk }) {
-  const { text, jobs = [], shown = STEP, action, refine = [], filters, cards = [], asks = [], find } = message;
+  const { text, jobs = [], shown = STEP, action, refine = [], filters, cards = [], asks = [], find, note } = message;
   const left = jobs.length - shown;
 
   return (
     <div className="grid gap-2">
-      <p className="max-w-[88%] justify-self-start whitespace-pre-line break-words rounded-[22px] rounded-bl-md bg-white px-4 py-3 text-[15px] leading-relaxed">
-        {text}
-      </p>
+      <RichText
+        text={text}
+        className="max-w-[88%] justify-self-start rounded-[22px] rounded-bl-md bg-white px-4 py-3 text-[15px] leading-relaxed"
+      />
+      {note && (
+        <p className="max-w-[88%] px-4 text-[13px] leading-snug text-[#48655C]">
+          <Links text={note} />
+        </p>
+      )}
       {cards.map((card) => (
         <Contract key={card.name} {...card} />
       ))}
@@ -428,6 +436,33 @@ function AIAssistant({ onAddPost, onNavigate, onShowAll }) {
     };
   }, []);
 
+  // На телефоні робот ховається за край, поки гортають униз, щоб не закривати текст
+  const spotRef = useRef(null);
+  useEffect(() => {
+    if (!phone) return undefined;
+    const spot = spotRef.current;
+    let before = window.scrollY;
+    const onScroll = () => {
+      const now = window.scrollY;
+      if (Math.abs(now - before) < 12) return;
+      spot.toggleAttribute('data-away', now > before && now > 160);
+      before = now;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      spot.removeAttribute('data-away');
+    };
+  }, [phone]);
+
+  // Запитання з інших сторінок: askRobik('текст')
+  const askRef = useRef(null);
+  useEffect(() => {
+    const onAsk = ({ detail }) => askRef.current(detail);
+    window.addEventListener(ASK_ROBIK, onAsk);
+    return () => window.removeEventListener(ASK_ROBIK, onAsk);
+  }, []);
+
   // Відповідаємо, щойно є список вакансій
   useEffect(() => {
     if (!waiting || isLoading) return undefined;
@@ -472,9 +507,16 @@ function AIAssistant({ onAddPost, onNavigate, onShowAll }) {
     setWaiting({ text, query });
   };
 
+  askRef.current = (text) => {
+    setHello(false);
+    setOpen(true);
+    if (text && !waiting) say(text);
+  };
+
   const close = () => {
     setOpen(false);
-    setTimeout(() => buttonRef.current?.focus({ preventScroll: true }), 0);
+    // Кнопка ще мить невидима, а невидима не приймає фокус
+    setTimeout(() => buttonRef.current?.focus({ preventScroll: true }), 80);
   };
 
   const leave = (run) => {
@@ -484,7 +526,7 @@ function AIAssistant({ onAddPost, onNavigate, onShowAll }) {
 
   return (
     <>
-      <div className="robot-spot" data-open={open || undefined}>
+      <div ref={spotRef} className="robot-spot" data-open={open || undefined}>
         <AnimatePresence>
           {hello && !open && (
             <motion.span

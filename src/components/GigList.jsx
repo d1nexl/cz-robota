@@ -3,7 +3,6 @@ import { useState, useMemo } from 'react';
 import { CalendarDays } from 'lucide-react';
 import GigCard from './GigCard';
 import { useGigs } from './contexts/GigsContext';
-import ScrollToTop from './ScrollToTop';
 import ListHeader from './ListHeader';
 import TelegramBanner from './TelegramBanner';
 import { filterItems } from '../utils/jobFilters';
@@ -125,7 +124,6 @@ function GigList({ filters, searchQuery = '', onAddPostClick }) {
       )}
 
       <TelegramBanner />
-      <ScrollToTop />
     </div>
   );
 }

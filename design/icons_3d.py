@@ -597,6 +597,98 @@ def coin():
     box(c, (.1, -.18, -.27), (.15, .12, .56), white, .05, (0, math.radians(-42), 0))
 
 
+def chart():
+    """Стовпчики зарплат: найвищий жовтий, зверху монета."""
+    base, blue, green, gold, gold2, white = (mat('#FFFFFF', .45), mat('#2F9BE0', .3), mat('#12A47E', .3),
+                                             mat('#FFC21F', .24, .1), mat('#F0A51F', .28, .15), mat('#FFFFFF', .35))
+    e = empty((2, 0, 24))
+    box(e, (0, 0, -1.24), (3.0, 1.35, .24), base, .1)
+    for x, h, m in ((-.92, .85, blue), (0, 1.45, green), (.92, 2.0, gold)):
+        box(e, (x, 0, -1.12 + h / 2), (.7, .8, h), m, .14)
+    c = empty((4, -8, -8), (-.62, -.1, .72))
+    c.parent = e
+    cyl(c, (0, 0, 0), .6, .22, gold, .07, (math.pi / 2, 0, 0))
+    torus(c, (0, -.11, 0), .45, .035, gold2, (math.pi / 2, 0, 0))
+    box(c, (-.12, -.13, 0), (.11, .08, .5), white, .035)
+    box(c, (.05, -.13, .12), (.1, .08, .34), white, .035, (0, math.radians(42), 0))
+    box(c, (.06, -.13, -.12), (.1, .08, .34), white, .035, (0, math.radians(-42), 0))
+
+
+def ask():
+    """Хмарка зі знаком питання."""
+    green, yellow, white = mat('#0E9C7C', .3), mat('#FFC93C', .3), mat('#FFFFFF', .35)
+    e = empty((-3, 6, 18))
+    slab(e, (.55, .34, -.42), 1.7, 1.25, .4, .42, yellow, .12)
+    plate(e, (1.0, .34, -1.1), [(-.36, .25), (.3, .25), (.42, -.42)], .34, yellow, .08)
+    slab(e, (-.2, -.2, .28), 2.2, 1.95, .46, .6, green, .14)
+    plate(e, (-.75, -.2, -.78), [(-.32, .25), (.4, .25), (-.42, -.5)], .38, green, .08)
+    cu = bpy.data.curves.new('q', 'CURVE')
+    cu.dimensions, cu.bevel_depth, cu.bevel_resolution = '3D', .125, 8
+    cu.use_fill_caps = True
+    pts = [(.4 * math.cos(math.radians(a)), .62 + .36 * math.sin(math.radians(a))) for a in range(172, -50, -12)]
+    pts += [(.1, .2), (.02, .08), (0, -.06)]
+    sp = cu.splines.new('POLY')
+    sp.points.add(len(pts) - 1)
+    for q, (x, z) in zip(sp.points, pts):
+        q.co = (x - .2, -.52, z, 1)
+    o = bpy.data.objects.new('q', cu)
+    bpy.context.collection.objects.link(o)
+    cu.materials.append(white)
+    o.parent = e
+    for x, z in (pts[0], pts[-1]):
+        ball(e, (x - .2, -.52, z), .125, white)
+    ball(e, (-.2, -.52, -.34), .155, white)
+
+
+def rules():
+    """Планшет зі списком: два пункти можна, один не можна."""
+    board, paper, line, ok_, no_, clip, white = (mat('#0E8C74', .32), mat('#FFFFFF', .5), mat('#BFE6D8', .5), mat('#1DB386', .35),
+                                                 mat('#E93F62', .3), mat('#FFC21F', .25), mat('#FFFFFF', .4))
+    e = empty((-4, 7, 20))
+    slab(e, (0, .06, -.08), 2.2, 2.66, .26, .32, board, .08)
+    slab(e, (0, -.14, -.16), 1.8, 2.2, .14, .18, paper, .04)
+    slab(e, (0, -.2, 1.2), .96, .4, .3, .16, clip, .08)
+    ball(e, (0, -.2, 1.46), .2, clip, (1, .7, 1))
+    for i, m in enumerate((ok_, ok_, no_)):
+        z = .52 - i * .66
+        cyl(e, (-.5, -.27, z), .26, .16, m, .05, (math.pi / 2, 0, 0))
+        if m is ok_:
+            check(e, -.5, -.36, z, .44, white, .17)
+        else:
+            for a in (45, -45):
+                box(e, (-.5, -.37, z), (.3, .06, .08), white, .025, (0, math.radians(a), 0))
+        slab(e, (.3, -.24, z), .84 if i != 1 else .7, .16, .1, .07, line, .03)
+
+
+def lock():
+    gold, gold2, steel = mat('#FFC21F', .26), mat('#0B7A63', .4), mat('#B9CBD6', .25, .5)
+    e = empty((-3, 7, 20))
+    slab(e, (0, 0, -.42), 2.0, 1.65, .8, .42, gold, .16)
+    cu = bpy.data.curves.new('bow', 'CURVE')
+    cu.dimensions, cu.bevel_depth, cu.bevel_resolution = '3D', .17, 8
+    pts = [(-.6, .2)] + [(-.6 * math.cos(math.radians(a)), .72 + .6 * math.sin(math.radians(a))) for a in range(0, 181, 9)] + [(.6, .2)]
+    sp = cu.splines.new('POLY')
+    sp.points.add(len(pts) - 1)
+    for q, (x, z) in zip(sp.points, pts):
+        q.co = (x, 0, z, 1)
+    o = bpy.data.objects.new('bow', cu)
+    bpy.context.collection.objects.link(o)
+    cu.materials.append(steel)
+    o.parent = e
+    cyl(e, (0, -.4, -.3), .24, .12, gold2, .04, (math.pi / 2, 0, 0))
+    box(e, (0, -.4, -.62), (.2, .1, .5), gold2, .05)
+
+
+def cookie():
+    dough, rim, choc = mat('#E9B36A', .6), mat('#D99A4C', .6), mat('#5B3420', .35)
+    e = empty((-4, 8, 22))
+    cyl(e, (0, 0, 0), 1.36, .5, dough, .2, (math.pi / 2, 0, 0))
+    for x, z, r in ((-.62, .55, .2), (.1, .28, .22), (-.25, -.35, .2), (.62, -.4, .21), (-.85, -.3, .15), (.1, -.92, .17),
+                    (-.2, .98, .15), (.8, .3, .16)):
+        ball(e, (x, -.26, z), r, choc, (1, .5, 1))
+    torus(e, (0, -.06, 0), 1.24, .16, rim, (math.pi / 2, 0, 0))
+
+
 def star():
     pts = []
     for i in range(10):
@@ -702,7 +794,7 @@ def area(loc, size, power, col):
 
 ICONS = (helmet, cv, gig, zavod, sklad, budivn, pryb, vodiy, kuhnia, it, office, med, education, work,
          heart, letter, people, tg, ok, alert, no, info, warn, crown, shield, lupa, pin, home, clock, doc, talk,
-         coin, star, rocket, eye, flake, hat, drift)
+         coin, chart, ask, rules, lock, cookie, star, rocket, eye, flake, hat, drift)
 for build in ICONS:
     name = build.__name__
     if ONLY and name not in ONLY:

@@ -4,6 +4,9 @@ import Icon3D from '../Icon3D';
 import { mainButton } from '../profile/ProfileText';
 import { useAuth } from '../contexts/AuthContext';
 
+// Не даємо назві сайту розірватись на дефісі
+const keepName = (text) => (typeof text === 'string' ? text.replaceAll('Robota-CZ', 'Robota-\u2060CZ') : text);
+
 // Однакова основа для сторінок акаунта: обране, вакансії, відгуки, кандидати
 export function Page({ title, text, image, children }) {
   return (
@@ -11,7 +14,7 @@ export function Page({ title, text, image, children }) {
       <header className="account-head relative flex items-center justify-between gap-4 overflow-hidden rounded-[28px] p-6 sm:rounded-[32px] sm:p-9">
         <div className="min-w-0">
           <h1 className="text-[clamp(32px,5vw,48px)] font-bold leading-[1.08] tracking-[-0.03em]">{title}</h1>
-          <p className="mt-2 max-w-[52ch] text-[17px] leading-snug text-[#1E4A3E]">{text}</p>
+          <p className="mt-2 max-w-[52ch] text-[17px] [text-wrap:balance] leading-snug text-[#1E4A3E]">{keepName(text)}</p>
         </div>
         {image && <Icon3D name={image} className="page-icon h-[84px] w-[84px] shrink-0 sm:h-[130px] sm:w-[130px]" />}
       </header>
