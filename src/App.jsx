@@ -35,6 +35,9 @@ import { SavedJobsProvider } from '../src/components/contexts/SavedJobsContext';
 import { AuthProvider, useAuth } from '../src/components/contexts/AuthContext';
 import { JobsProvider } from '../src/components/contexts/JobsContext';
 import { ResumesProvider } from '../src/components/contexts/ResumesContext';
+import { EMPTY_FILTERS } from './utils/jobFilters';
+import Snow from './components/Snow';
+import { SnowButton } from './components/SnowSwitch';
 import { ToastProvider, useToast } from './components/ToastContainer';
 import CampaignTracker from './components/CampaignTracker';
 import TelegramPopup from './components/TelegramPopup';
@@ -229,25 +232,10 @@ function AppContent() {
   const { showToast } = useToast();
   const [listingType, setListingType] = useState('vacancy');
   const [searchQuery, setSearchQuery] = useState('');
-  const [resetTrigger, setResetTrigger] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [filters, setFilters] = useState({
-    cities: [],
-    industries: [],
-    languages: [],
-    workType: [],
-    contracts: [],
-    employment: [],
-    experience: [],
-    housing: [],
-    insurance: [],
-    advances: [],
-    genderAudience: [],
-    couples: null,
-    remote: null,
-  });
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [isAdmin, setIsAdmin] = useState(false);
-  // null: закрито, 'choose': вибір типу, 'gig': одразу форма фушки
+  // null: закрито, 'choose': вибір типу, 'job' або 'gig': одразу форма
   const [postWindow, setPostWindow] = useState(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [profileData, setProfileData] = useState(null);
@@ -441,22 +429,7 @@ function AppContent() {
 
   function handleReset() {
     setSearchQuery('');
-    setResetTrigger((prev) => prev + 1);
-    setFilters({
-      cities: [],
-      industries: [],
-      languages: [],
-      workType: [],
-      contracts: [],
-      employment: [],
-      experience: [],
-      housing: [],
-      insurance: [],
-      advances: [],
-      genderAudience: [],
-      couples: null,
-      remote: null,
-    });
+    setFilters(EMPTY_FILTERS);
     showToast('Всі фільтри та пошук скинуто', 'info', 2000);
   }
 
@@ -498,10 +471,6 @@ function AppContent() {
     }
   };
 
-  const handleFilterChange = useCallback((newFilters) => {
-    setFilters(newFilters);
-  }, []);
-
   // Часткова зміна фільтрів з головного екрана. Галузь і житло є лише у вакансій.
   const handleFiltersPatch = (patch) => {
     if (patch.industries || patch.housing) setListingType('vacancy');
@@ -519,6 +488,7 @@ function AppContent() {
   };
 
   const handlePublished = (type) => {
+    if (type === 'job') window.dispatchEvent(new CustomEvent('refresh-jobs'));
     setRefreshKey((prev) => prev + 1);
     setListingType({ job: 'vacancy', resume: 'resume', gig: 'gigs' }[type]);
   };
@@ -588,6 +558,7 @@ function AppContent() {
 
   return (
     <div className="app">
+      <Snow color="#bfe0f5" density={0.4} className="fixed inset-0 -z-10 max-md:hidden" />
       <CampaignTracker />
 
       <Header
@@ -604,6 +575,7 @@ function AppContent() {
       />
 
       <TelegramPopup />
+      <SnowButton />
 
       <RouteSEO />
 
@@ -624,9 +596,8 @@ function AppContent() {
   <Filters
     listingType={listingType}
     onListingTypeChange={setListingType}
-    onFilterChange={handleFilterChange}
-    resetTrigger={resetTrigger}
-    currentFilters={filters}
+    filters={filters}
+    onFilterChange={setFilters}
   />
   {listingType === 'vacancy' && (
     <JobList
@@ -750,7 +721,7 @@ function AppContent() {
 
         <Route path="/applications/inbox" element={<EmployerApplications />} />
         <Route path="/applications/my" element={<MyApplications />} />
-        <Route path="/my-jobs" element={<MyJobs />} />
+        <Route path="/my-jobs" element={<MyJobs onAddPost={() => setPostWindow('job')} />} />
         <Route path="/admin" element={<AdminPanel />} />
 
         <Route path="/gig/:id/:slug?" element={<GigDetail onLoginClick={() => setIsLoginOpen(true)} />} />

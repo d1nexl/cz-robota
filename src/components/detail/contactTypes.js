@@ -30,7 +30,7 @@ const TYPES = {
     icon: FaTelegramPlane,
     tone: 'bg-[#26A5E4] text-white',
     masked: '@••••••••••',
-    link: (value) => `https://t.me/${value.replace('@', '')}`,
+    link: (value) => `https://t.me/${value.replace(/[@\s]/g, '')}`,
   },
   email: {
     label: 'Email',

@@ -53,7 +53,7 @@ function Row({ icon: Icon, label, onClick, danger = false, className = '' }) {
     <button
       type="button"
       onClick={onClick}
-      className={`press group flex min-h-[50px] min-w-0 items-center gap-2.5 rounded-[18px] px-3.5 text-left text-[15px] font-semibold transition-colors ${
+      className={`press group flex min-h-[50px] min-w-0 items-center gap-2 rounded-[18px] px-2.5 text-left text-[15px] font-semibold transition-colors ${
         danger ? 'text-[#B4233B] hover:bg-[#FFF1F3]' : 'hover:bg-[#EAF7F1]'
       } ${className}`}
     >

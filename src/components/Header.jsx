@@ -5,6 +5,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import AccountMenu from './AccountMenu';
 import MobileMenu from './MobileMenu';
 import NotificationBell from './NotificationBell';
+import { HeaderSnow, LogoHat } from './Winter';
 
 import logo from '../img/logo3.png';
 
@@ -175,13 +176,17 @@ function Header({
             : 'top-3 bg-white/85 shadow-[0_14px_40px_-24px_rgba(4,90,72,0.6)] sm:top-[18px]'
         }`}
       >
+        <HeaderSnow />
         <Link
           to="/"
           onClick={linkClick(handleLogoClick)}
           className="flex shrink-0 items-center gap-2 text-ink sm:gap-2.5"
           aria-label="Robota-CZ головна"
         >
-          <img src={logo} alt="" className="h-9 w-auto sm:h-11" />
+          <span className="relative shrink-0">
+            <img src={logo} alt="" className="h-9 w-auto sm:h-11" />
+            <LogoHat />
+          </span>
           <span className="whitespace-nowrap text-[18px] font-bold tracking-[-0.02em] sm:text-xl">
             Robota-CZ
           </span>

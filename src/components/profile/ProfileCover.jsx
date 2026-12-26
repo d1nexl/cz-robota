@@ -1,8 +1,7 @@
-import { CalendarDays, Camera, Clock, Crown, Settings, Share2 } from 'lucide-react';
-import cityAvif from '../../img/hero/prague-1600.avif';
-import cityWebp from '../../img/hero/prague-1600.webp';
+import { CalendarDays, Camera, Clock, Settings, Share2 } from 'lucide-react';
+import city from '../../utils/cityImages';
 import { Avatar } from '../AccountMenu';
-import VerifiedBadge from '../VerifiedBadge';
+import RoleBadge from '../RoleBadge';
 import { CoverButton } from '../detail/parts';
 
 function lastSeen({ is_online: online, last_seen: seen }) {
@@ -44,8 +43,8 @@ function ProfileCover({ profile, isOwn, onPickPhoto, onShare, onSettings, childr
 
       <div aria-hidden="true" className="detail-cover__city mt-10 sm:mt-6">
         <picture>
-          <source type="image/avif" srcSet={cityAvif} />
-          <img src={cityWebp} alt="" />
+          <source type="image/avif" srcSet={city.midAvif} />
+          <img src={city.midWebp} alt="" />
         </picture>
       </div>
 
@@ -77,22 +76,10 @@ function ProfileCover({ profile, isOwn, onPickPhoto, onShare, onSettings, childr
                 {profile.name}
               </h1>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px] text-[#48655C]">
-                <span
-                  className={`rounded-full px-3 py-1.5 font-semibold ${
-                    profile.role === 'employer'
-                      ? 'bg-[#DDF7EC] text-emerald-800'
-                      : 'bg-[#DDF3FE] text-[#075985]'
-                  }`}
-                >
-                  {profile.role === 'employer' ? 'Роботодавець' : 'Шукає роботу'}
-                </span>
-                {profile.isAdmin && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF0C2] px-3 py-1.5 font-semibold text-[#6B4100]">
-                    <Crown size={15} />
-                    Команда Robota-CZ
-                  </span>
-                )}
-                {profile.role === 'employer' && profile.is_verified_employer && <VerifiedBadge />}
+                <RoleBadge
+                  role={profile.role !== 'employer' ? 'worker' : profile.is_verified_employer ? 'verified' : 'employer'}
+                />
+                {profile.isAdmin && <RoleBadge role="team" />}
                 {joined && (
                   <span className="inline-flex items-center gap-1.5">
                     <CalendarDays size={16} />

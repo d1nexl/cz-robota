@@ -6,126 +6,13 @@ import { useGigs } from './contexts/GigsContext';
 import ScrollToTop from './ScrollToTop';
 import ListHeader from './ListHeader';
 import TelegramBanner from './TelegramBanner';
+import { filterItems } from '../utils/jobFilters';
 import { plural } from '../utils/plural';
 
 function GigList({ filters, searchQuery = '', onAddPostClick }) {
   const { gigs, loading } = useGigs();
 
   const [sort, setSort] = useState('newest');
-
-  const CITY_ID_TO_NORMALIZED = {
-    praha: 'Praha',
-    brno: 'Brno',
-    plzen: 'Plzeň',
-    ostrava: 'Ostrava',
-    mlada: 'Mladá Boleslav',
-    liberec: 'Liberec',
-    olomouc: 'Olomouc',
-    ceske: 'České Budějovice',
-    hradec: 'Hradec Králové',
-  };
-
-  const KNOWN_NORMALIZED_CITIES = Object.values(CITY_ID_TO_NORMALIZED);
-
-  const normalizeFallbackCity = (value = '') =>
-    value
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[.,/\\;:_|()[\]{}]+/g, ' ')
-      .replace(/[-–—]+/g, ' ')
-      .replace(/\bčr\b/g, 'cesko')
-      .replace(/\bcz\b/g, 'cesko')
-      .replace(/\bceska republika\b/g, 'cesko')
-      .replace(/\bchehiya\b/g, 'cesko')
-      .replace(/\bchexiya\b/g, 'cesko')
-      .replace(/\bokres\b/g, ' ')
-      .replace(/\bokoli\b/g, ' ')
-      .replace(/\bokolice\b/g, ' ')
-      .replace(/\bbilya\b/g, ' ')
-      .replace(/\bnear\b/g, ' ')
-      .replace(/\bmesto\b/g, ' mesto ')
-      .replace(/\s+/g, ' ')
-      .trim();
-
-  const fallbackNormalizeToCanonical = (city) => {
-    const normalized = normalizeFallbackCity(city);
-    if (!normalized) return null;
-
-    if (
-      normalized.includes('praha') ||
-      normalized.includes('prague') ||
-      normalized.includes('praga') ||
-      normalized.includes('прага')
-    ) {
-      return 'Praha';
-    }
-
-    if (normalized.includes('brno') || normalized.includes('брно')) {
-      return 'Brno';
-    }
-
-    if (
-      normalized.includes('plzen') ||
-      normalized.includes('pilsen') ||
-      normalized.includes('plzen mesto') ||
-      normalized.includes('пльзень') ||
-      normalized.includes('плзень')
-    ) {
-      return 'Plzeň';
-    }
-
-    if (normalized.includes('ostrava') || normalized.includes('острава')) {
-      return 'Ostrava';
-    }
-
-    if (
-      normalized.includes('mlada boleslav') ||
-      normalized.includes('млада болеслав')
-    ) {
-      return 'Mladá Boleslav';
-    }
-
-    if (normalized.includes('liberec') || normalized.includes('ліберець')) {
-      return 'Liberec';
-    }
-
-    if (normalized.includes('olomouc') || normalized.includes('оломоуц')) {
-      return 'Olomouc';
-    }
-
-    if (
-      normalized.includes('ceske budejovice') ||
-      normalized.includes('budejovice') ||
-      normalized.includes('будейовіце')
-    ) {
-      return 'České Budějovice';
-    }
-
-    if (
-      normalized.includes('hradec kralove') ||
-      normalized.includes('градец')
-    ) {
-      return 'Hradec Králové';
-    }
-
-    return normalized || null;
-  };
-
-  const isCityMatch = (gig, selectedCities) => {
-    if (!selectedCities || selectedCities.length === 0) return true;
-
-    const normalizedJobCity = fallbackNormalizeToCanonical(gig?.city || '');
-
-    if (!normalizedJobCity) return false;
-
-    return selectedCities.some((cityId) => {
-      if (cityId === 'other') {
-        return !KNOWN_NORMALIZED_CITIES.includes(normalizedJobCity);
-      }
-      return CITY_ID_TO_NORMALIZED[cityId] === normalizedJobCity;
-    });
-  };
 
   const isSearchMatch = (gig, searchQueryValue) => {
     if (!searchQueryValue || searchQueryValue.trim() === '') return true;
@@ -147,17 +34,7 @@ function GigList({ filters, searchQuery = '', onAddPostClick }) {
   };
 
   const filteredGigs = useMemo(() => {
-    if (!gigs || !Array.isArray(gigs)) return [];
-
-    let result = [...gigs];
-
-    if (filters.cities && filters.cities.length > 0) {
-      result = result.filter((gig) => isCityMatch(gig, filters.cities));
-    }
-
-    result = result.filter((gig) => isSearchMatch(gig, searchQuery));
-
-    return result;
+    return filterItems('gigs', gigs, filters).filter((gig) => isSearchMatch(gig, searchQuery));
   }, [gigs, filters, searchQuery]);
 
   const displayedGigs = useMemo(() => {

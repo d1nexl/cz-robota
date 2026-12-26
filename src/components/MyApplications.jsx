@@ -1,633 +1,268 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import {
-  ArrowLeft,
-  Briefcase,
-  Calendar,
-  CheckCircle,
-  ChevronRight,
-  Clock,
-  Eye,
-  FileSearch,
-  Inbox,
-  Mail,
-  MapPin,
-  MessageCircle,
-  MessageSquare,
-  Phone,
-  Send,
-  Sparkles,
-  XCircle,
-} from 'lucide-react';
-import { useAuth } from '../components/contexts/AuthContext';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ArrowRight, Check, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { useAuth } from './contexts/AuthContext';
+import { useJobs } from './contexts/JobsContext';
+import Icon3D from './Icon3D';
+import ContactLinks from './page/ContactLinks';
+import { Bubble, Page, PageEmpty, PageError, PageLogin, PageSkeleton, Tabs } from './page/parts';
+import { softButton } from './profile/ProfileText';
+import { shortDate } from '../utils/dateUtils';
+import { industryLook } from '../utils/industryLook';
+import { plural } from '../utils/plural';
+import { salaryParts } from '../utils/salary';
+import { useDetailLink } from '../utils/useDetailLink';
 
-const pageClass =
-  'min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.10),transparent_30%),radial-gradient(circle_at_top_right,rgba(59,130,246,0.07),transparent_26%),linear-gradient(135deg,#f8fafc_0%,#f1f5f9_52%,#edf7f4_100%)] px-3 pb-8 pt-[88px] sm:px-5 sm:pt-[104px] lg:px-8';
-
-const containerClass = 'mx-auto w-full max-w-[1180px]';
-
-const glassCardClass =
-  'rounded-[28px] border border-white/80 bg-white/90 shadow-[0_20px_60px_rgba(15,23,42,0.07)] ring-1 ring-slate-200/60 backdrop-blur-xl';
-
-const compactButtonClass =
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white/85 px-4 text-sm font-black text-slate-600 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-white hover:text-emerald-700 active:translate-y-0';
-
-const statusConfig = {
+// step: скільки кроків пройдено з трьох (надіслано, переглянули, відповіли)
+const STATUS = {
   pending: {
-    label: 'Очікує відповіді',
-    shortLabel: 'Очікує',
-    Icon: Clock,
-    tone: 'border-amber-100 bg-amber-50 text-amber-700 ring-amber-100',
-    dot: 'bg-amber-500',
-    line: 'from-amber-400 to-orange-500',
-    helper: 'Роботодавець ще не переглянув або не відповів.',
+    step: 1,
+    icon: 'clock',
+    tone: 'bg-[#EAF3FD]',
+    title: 'Чекаємо на відповідь',
+    text: 'Роботодавець ще не відкрив ваш відгук.',
   },
   viewed: {
-    label: 'Переглянуто',
-    shortLabel: 'Переглянуто',
-    Icon: Eye,
-    tone: 'border-blue-100 bg-blue-50 text-blue-700 ring-blue-100',
-    dot: 'bg-blue-500',
-    line: 'from-blue-400 to-sky-500',
-    helper: 'Ваш відгук вже бачили, чекайте рішення.',
+    step: 2,
+    icon: 'eye',
+    tone: 'bg-[#E4F6F0]',
+    title: 'Ваш відгук переглянули',
+    text: 'Роботодавець думає над відповіддю.',
   },
   accepted: {
-    label: 'Зацікавились',
-    shortLabel: 'Прийнято',
-    Icon: CheckCircle,
-    tone: 'border-emerald-100 bg-emerald-50 text-emerald-700 ring-emerald-100',
-    dot: 'bg-emerald-500',
-    line: 'from-emerald-500 to-teal-600',
-    helper: 'Роботодавець відповів позитивно. Перевірте контакти нижче.',
+    step: 3,
+    icon: 'ok',
+    tone: 'bg-[#CFF5E4]',
+    title: 'Вами зацікавились',
+    text: 'Подзвоніть або напишіть роботодавцю, поки місце вільне.',
   },
   rejected: {
-    label: 'Відхилено',
-    shortLabel: 'Відхилено',
-    Icon: XCircle,
-    tone: 'border-red-100 bg-red-50 text-red-600 ring-red-100',
-    dot: 'bg-red-500',
-    line: 'from-red-400 to-rose-500',
-    helper: 'Цей відгук закрито. Можна спробувати інші вакансії.',
+    step: 3,
+    icon: 'no',
+    tone: 'bg-[#EFF3F1]',
+    title: 'Цього разу не підійшло',
+    text: 'Буває. Гляньте схожі вакансії, нові додають щодня.',
   },
 };
+const STEPS = ['Надіслано', 'Переглянули', 'Відповіли'];
 
-const filters = [
-  { id: 'all', label: 'Всі', Icon: Inbox },
-  { id: 'pending', label: 'Очікують', Icon: Clock },
-  { id: 'viewed', label: 'Переглянуті', Icon: Eye },
-  { id: 'accepted', label: 'Зацікавились', Icon: CheckCircle },
-  { id: 'rejected', label: 'Відхилені', Icon: XCircle },
-];
+const statusOf = (app) => (STATUS[app.status] ? app.status : 'pending');
 
-function MyApplications() {
-  const { user } = useAuth();
-  const navigate = useNavigate();
+function Track({ status }) {
+  const { step } = STATUS[status];
+  const refused = status === 'rejected';
+  return (
+    <ol aria-label="Де зараз ваш відгук" className="relative z-0 grid grid-cols-3">
+      {STEPS.map((label, i) => {
+        const done = i < step;
+        const last = refused && i === 2;
+        const Mark = last ? X : Check;
+        return (
+          <li
+            key={label}
+            aria-current={i === step - 1 ? 'step' : undefined}
+            className={`relative grid justify-items-center gap-1.5 text-center text-sm ${done ? 'font-semibold' : 'text-[#5F7A72]'}`}
+          >
+            {i > 0 && (
+              <span
+                aria-hidden="true"
+                className={`absolute right-1/2 top-[13px] h-1 w-full ${done ? (last ? 'bg-[#B9C7C2]' : 'bg-emerald-600') : 'bg-[#DDEBE6]'}`}
+              />
+            )}
+            <span
+              className={`relative z-10 grid h-[30px] w-[30px] place-items-center rounded-full border-4 border-white ${
+                done ? (last ? 'bg-[#7F938C] text-white' : 'bg-emerald-600 text-white') : 'bg-[#DDEBE6]'
+              }`}
+            >
+              {done && <Mark size={13} strokeWidth={3.4} />}
+            </span>
+            {last ? 'Відмовили' : label}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
-  const [applications, setApplications] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [filter, setFilter] = useState('all');
+function Application({ app, job, closed }) {
+  const { state } = useDetailLink('');
+  const status = statusOf(app);
+  const look = STATUS[status];
+  const { icon, tone } = industryLook(job?.industry);
+  const { amount, period } = salaryParts(job?.salary);
+  const title = job?.title || app.job_title || 'Вакансія';
 
-  useEffect(() => {
-    fetchMyApplications();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
-
-  const fetchMyApplications = async () => {
-    if (!user?.id) {
-      setIsLoading(false);
-      return;
-    }
-
-    setIsLoading(true);
-
-    try {
-      const { data, error } = await supabase
-        .from('job_applications')
-        .select('*')
-        .eq('applicant_id', user.id)
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-
-      setApplications(data || []);
-    } catch (error) {
-      console.error('Error fetching my applications:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const counts = useMemo(() => {
-    return applications.reduce(
-      (acc, app) => {
-        acc.all += 1;
-        acc[app.status || 'pending'] = (acc[app.status || 'pending'] || 0) + 1;
-        return acc;
-      },
-      {
-        all: 0,
-        pending: 0,
-        viewed: 0,
-        accepted: 0,
-        rejected: 0,
-      },
-    );
-  }, [applications]);
-
-  const filteredApplications = useMemo(() => {
-    if (filter === 'all') return applications;
-    return applications.filter((app) => (app.status || 'pending') === filter);
-  }, [applications, filter]);
-
-  const acceptedCount = counts.accepted || 0;
-  const waitingCount = (counts.pending || 0) + (counts.viewed || 0);
-
-  const handleContactClick = (contact) => {
-    if (!contact?.value) return;
-
-    const rawValue = String(contact.value).trim();
-    let link = '';
-
-    switch (contact.type) {
-      case 'phone':
-        link = `tel:${rawValue.replace(/[^0-9+]/g, '')}`;
-        break;
-      case 'whatsapp':
-        link = `https://wa.me/${rawValue.replace(/[^0-9]/g, '')}`;
-        break;
-      case 'viber':
-        link = `viber://chat?number=${rawValue.replace(/[^0-9]/g, '')}`;
-        break;
-      case 'telegram':
-        link = `https://t.me/${rawValue.replace('@', '')}`;
-        break;
-      case 'email':
-        link = `mailto:${rawValue}`;
-        break;
-      default:
-        break;
-    }
-
-    if (link) window.open(link, '_blank');
-  };
-
-  if (isLoading) {
-    return (
-      <div className={pageClass}>
-        <div className="flex min-h-[62vh] flex-col items-center justify-center gap-4">
-          <div className="relative">
-            <div className="h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-emerald-500" />
-            <div className="absolute inset-0 rounded-full bg-emerald-400/10 blur-xl" />
-          </div>
-          <p className="text-sm font-black text-slate-500">
-            Завантаження моїх відгуків...
+  return (
+    <article className="flex h-full min-w-0 flex-col gap-5 rounded-[28px] bg-white p-5 shadow-[0_10px_30px_-18px_rgba(4,90,72,0.35)] sm:p-6">
+      <div className="flex items-start gap-3.5">
+        <span className={`grid h-[68px] w-[68px] shrink-0 place-items-center rounded-[21px] ${tone} ${closed ? 'grayscale' : ''}`}>
+          <Icon3D name={icon} className="h-[60px] w-[60px]" />
+        </span>
+        <div className="min-w-0 flex-1 leading-snug">
+          <h2 className="line-clamp-2 text-[19px] font-bold leading-tight [overflow-wrap:anywhere]">
+            {app.job_id && !closed ? (
+              <Link to={`/job/${app.job_id}`} state={state} className="card-title">
+                {title}
+              </Link>
+            ) : (
+              title
+            )}
+          </h2>
+          {amount && (
+            <p className="mt-1 text-[17px]">
+              <span className="font-bold text-emerald-700">{amount}</span>{' '}
+              <span className="text-[15px] text-[#48655C]">{period}</span>
+            </p>
+          )}
+          <p className="mt-0.5 text-[15px] text-[#48655C]">
+            {closed ? 'Вакансію вже прибрали з сайту' : [job?.company, job?.city].filter(Boolean).join(', ')}
           </p>
         </div>
       </div>
-    );
-  }
 
-  if (!user) {
-    return (
-      <div className={pageClass}>
-        <div className={containerClass}>
-          <EmptyState
-            title="Спочатку увійдіть в акаунт"
-            text="Після входу ви зможете бачити всі вакансії, на які відгукнулись."
-            actionLabel="На головну"
-            onAction={() => navigate('/')}
-          />
+      <Track status={status} />
+
+      <div className={`flex items-center gap-3 rounded-[22px] p-3.5 pr-4 ${look.tone}`}>
+        <Icon3D name={look.icon} className="h-[54px] w-[54px] shrink-0" />
+        <div className="min-w-0 leading-snug">
+          <p className="text-[17px] font-bold">{look.title}</p>
+          <p className="mt-0.5 text-[15px] text-[#2F5247]">{look.text}</p>
         </div>
       </div>
-    );
-  }
 
-  return (
-    <div className={pageClass}>
-      <div className={containerClass}>
-        <button
-          type="button"
-          className={`${compactButtonClass} mb-4`}
-          onClick={() => navigate('/')}
-        >
-          <ArrowLeft size={16} />
-          На головну
-        </button>
-
-        <section
-          className={`${glassCardClass} relative overflow-hidden p-4 sm:p-6`}
-        >
-          <div className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-emerald-300/20 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-20 left-10 h-44 w-44 rounded-full bg-blue-300/20 blur-3xl" />
-
-          <div className="relative grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
-            <div className="min-w-0">
-              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.12em] text-emerald-700">
-                <Send size={13} />
-                Відгуки на роботу
-              </div>
-
-              <h1 className="mt-3 text-[30px] font-black leading-tight tracking-[-0.055em] text-slate-950 max-[380px]:text-[25px] sm:text-4xl">
-                Мої відгуки
-              </h1>
-
-              <p className="mt-2 max-w-2xl text-sm font-semibold leading-6 text-slate-500 sm:text-[15px]">
-                Тут зібрані вакансії, на які ви відгукнулись. Перевіряйте
-                статуси, відповіді роботодавців та контакти для зв’язку.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 max-[420px]:grid-cols-1 sm:min-w-[420px]">
-              <SummaryPill
-                Icon={Briefcase}
-                label="Всього"
-                value={applications.length}
-              />
-              <SummaryPill
-                Icon={Clock}
-                label="В очікуванні"
-                value={waitingCount}
-              />
-              <SummaryPill
-                Icon={CheckCircle}
-                label="Відповіли"
-                value={acceptedCount}
-                active
-              />
-            </div>
-          </div>
-        </section>
-
-        <div className="mt-4 overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch]">
-          <div className={`${glassCardClass} flex min-w-max gap-1.5 p-1.5`}>
-            {filters.map(({ id, label, Icon }) => {
-              const isActive = filter === id;
-              const count = counts[id] || 0;
-
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setFilter(id)}
-                  className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-3.5 text-xs font-black transition sm:px-4 ${
-                    isActive
-                      ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-[0_10px_24px_rgba(16,185,129,0.24)]'
-                      : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
-                  }`}
-                >
-                  <Icon size={15} />
-                  <span>{label}</span>
-                  <span
-                    className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] ${
-                      isActive
-                        ? 'bg-white/20 text-white'
-                        : 'bg-slate-100 text-slate-500'
-                    }`}
-                  >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <main className="mt-4">
-          {filteredApplications.length === 0 ? (
-            <EmptyState
-              title={
-                applications.length === 0
-                  ? 'Ви ще не відгукувались'
-                  : 'Немає відгуків у цьому статусі'
-              }
-              text={
-                applications.length === 0
-                  ? 'Коли ви відгукнетесь на вакансії, вони з’являться тут.'
-                  : 'Спробуйте обрати інший фільтр або повернутись до всіх відгуків.'
-              }
-              actionLabel={
-                applications.length === 0 ? 'Дивитись вакансії' : 'Показати всі'
-              }
-              onAction={() =>
-                applications.length === 0 ? navigate('/') : setFilter('all')
-              }
-            />
-          ) : (
-            <div className="grid gap-3 sm:gap-4">
-              {filteredApplications.map((app, index) => (
-                <ApplicationCard
-                  key={app.id}
-                  app={app}
-                  index={index}
-                  onContactClick={handleContactClick}
-                />
-              ))}
-            </div>
-          )}
-        </main>
-      </div>
-    </div>
-  );
-}
-
-function SummaryPill({ Icon, label, value, active = false }) {
-  return (
-    <div
-      className={`flex min-h-[74px] items-center gap-3 rounded-[22px] border px-3 py-3 ${
-        active
-          ? 'border-emerald-100 bg-emerald-50/90 text-emerald-700'
-          : 'border-slate-200 bg-white/80 text-slate-600'
-      }`}
-    >
-      <div
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ring-1 ${
-          active
-            ? 'bg-white text-emerald-600 ring-emerald-100'
-            : 'bg-slate-50 text-slate-500 ring-slate-100'
-        }`}
-      >
-        <Icon size={18} />
-      </div>
-
-      <div className="min-w-0">
-        <div className="text-xl font-black leading-none tracking-[-0.04em] text-slate-950">
-          {value}
-        </div>
-        <div className="mt-1 truncate text-[11px] font-black uppercase tracking-[0.08em] text-slate-500">
-          {label}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ApplicationCard({ app, index, onContactClick }) {
-  const config = statusConfig[app.status || 'pending'] || statusConfig.pending;
-  const StatusIcon = config.Icon;
-
-  const hasReply = Boolean(app.employer_reply);
-  const contacts = Array.isArray(app.job_contacts) ? app.job_contacts : [];
-
-  return (
-    <article
-      className={`${glassCardClass} group relative overflow-hidden p-4 transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_70px_rgba(15,23,42,0.10)] sm:p-5`}
-      style={{
-        animation: `fadeInUp 420ms ease ${Math.min(index * 45, 360)}ms both`,
-      }}
-    >
-      <style>
-        {`
-          @keyframes fadeInUp {
-            from { opacity: 0; transform: translateY(14px); }
-            to { opacity: 1; transform: translateY(0); }
-          }
-        `}
-      </style>
-
-      <div
-        className={`absolute left-0 top-0 h-full w-1 bg-gradient-to-b ${config.line}`}
-      />
-      <div className="pointer-events-none absolute -right-20 -top-20 h-40 w-40 rounded-full bg-emerald-300/0 blur-3xl transition group-hover:bg-emerald-300/15" />
-
-      <div className="relative grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.08em] ring-1 ${config.tone}`}
-                >
-                  <StatusIcon size={13} strokeWidth={2.5} />
-                  {config.shortLabel}
-                </span>
-
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-bold text-slate-500">
-                  <Calendar size={12} />
-                  {formatDate(app.created_at)}
-                </span>
-              </div>
-
-              <h2 className="mt-3 text-xl font-black leading-tight tracking-[-0.04em] text-slate-950 max-[380px]:text-[18px] sm:text-2xl">
-                {app.job_title || 'Вакансія'}
-              </h2>
-
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-500">
-                <span className="inline-flex min-w-0 items-center gap-1.5">
-                  <Briefcase size={15} className="shrink-0 text-slate-400" />
-                  <span className="truncate">
-                    {app.company || 'Роботодавець'}
-                  </span>
-                </span>
-
-                {app.city && (
-                  <>
-                    <span className="text-slate-300">•</span>
-                    <span className="inline-flex min-w-0 items-center gap-1.5">
-                      <MapPin size={15} className="shrink-0 text-slate-400" />
-                      <span className="truncate">{app.city}</span>
-                    </span>
-                  </>
-                )}
-              </div>
-            </div>
-
-            <div className="hidden rounded-2xl bg-slate-50 px-3 py-2 text-xs font-bold leading-5 text-slate-500 ring-1 ring-slate-100 lg:block lg:max-w-[230px]">
-              {config.helper}
-            </div>
-          </div>
-
+      {(app.message || app.employer_reply) && (
+        <div className="grid gap-3">
           {app.message && (
-            <MessageBox
-              title="Ваше повідомлення"
-              text={app.message}
-              Icon={MessageSquare}
-            />
+            <Bubble own who="Ви" date={shortDate(app.created_at)}>
+              {app.message}
+            </Bubble>
           )}
-
-          {hasReply && (
-            <MessageBox
-              title="Відповідь роботодавця"
-              text={app.employer_reply}
-              Icon={CheckCircle}
-              positive
-            />
-          )}
-
-          {hasReply && contacts.length > 0 && (
-            <div className="mt-4 rounded-[24px] border border-emerald-100 bg-emerald-50/55 p-3">
-              <div className="mb-3 flex items-center gap-2 text-xs font-black uppercase tracking-[0.1em] text-emerald-700">
-                <Sparkles size={14} />
-                Контакти роботодавця
-              </div>
-
-              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                {contacts.map((contact, contactIndex) => (
-                  <ContactButton
-                    key={`${contact.type}-${contact.value}-${contactIndex}`}
-                    contact={contact}
-                    onClick={() => onContactClick(contact)}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {app.replied_at && (
-            <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-slate-50 px-3 py-2 text-xs font-bold text-slate-500 ring-1 ring-slate-100">
-              <MessageSquare size={13} />
-              Відповідь: {formatDate(app.replied_at)}
-            </div>
+          {app.employer_reply && (
+            <Bubble who="Роботодавець" date={shortDate(app.replied_at)}>
+              {app.employer_reply}
+            </Bubble>
           )}
         </div>
+      )}
 
-        <div className="flex items-center justify-between gap-3 rounded-[22px] border border-slate-200 bg-slate-50/70 p-3 lg:w-[230px] lg:flex-col lg:items-start">
-          <div className="flex items-center gap-3">
-            <div
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border ring-1 ${config.tone}`}
-            >
-              <StatusIcon size={20} />
-            </div>
+      {status !== 'rejected' && <ContactLinks contacts={Array.isArray(app.job_contacts) ? app.job_contacts : []} />}
 
-            <div>
-              <div className="text-xs font-bold text-slate-400">Статус</div>
-              <div className="text-sm font-black text-slate-800">
-                {config.label}
-              </div>
-            </div>
-          </div>
-
-          <ChevronRight
-            className="hidden text-slate-300 transition group-hover:translate-x-1 group-hover:text-emerald-500 lg:block"
-            size={20}
-          />
-        </div>
+      <div className="mt-auto flex items-center justify-between gap-3 text-[15px] text-[#48655C]">
+        <span>{app.created_at && `Надіслано: ${shortDate(app.created_at).toLowerCase()}`}</span>
+        {app.job_id && !closed && (
+          <Link to={`/job/${app.job_id}`} state={state} className={`${softButton} group`}>
+            Вакансія
+            <ArrowRight size={17} className="transition-transform duration-300 group-hover:translate-x-1" />
+          </Link>
+        )}
       </div>
     </article>
   );
 }
 
-function MessageBox({ title, text, Icon, positive = false }) {
-  return (
-    <div
-      className={`mt-4 rounded-[22px] border p-4 ${
-        positive
-          ? 'border-emerald-100 bg-emerald-50/70'
-          : 'border-slate-200 bg-slate-50/70'
-      }`}
-    >
-      <div
-        className={`mb-2 flex items-center gap-2 text-xs font-black uppercase tracking-[0.1em] ${
-          positive ? 'text-emerald-700' : 'text-slate-500'
-        }`}
-      >
-        <Icon size={14} />
-        {title}
-      </div>
+function MyApplications() {
+  const { user, isLoading: authLoading } = useAuth();
+  const { jobs, isLoading: jobsLoading, error: jobsError } = useJobs();
+  const navigate = useNavigate();
+  const calm = useReducedMotion();
+  const [apps, setApps] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [tab, setTab] = useState('all');
 
-      <p className="whitespace-pre-wrap break-words text-sm font-semibold leading-6 text-slate-700">
-        {text}
-      </p>
-    </div>
-  );
-}
+  const userId = user?.id;
+  const load = useCallback(async () => {
+    if (!userId) return;
+    setFailed(false);
+    const { data, error } = await supabase
+      .from('job_applications')
+      .select('*')
+      .eq('applicant_id', userId)
+      .order('created_at', { ascending: false });
+    if (error) {
+      console.error('My applications load error:', error);
+      setFailed(true);
+    } else {
+      setApps(data || []);
+    }
+  }, [userId]);
 
-function ContactButton({ contact, onClick }) {
-  const { Icon, label } = getContactMeta(contact.type);
+  useEffect(() => {
+    load();
+  }, [load]);
 
-  return (
-    <button
-      type="button"
-      className="group/contact flex min-h-12 w-full min-w-0 items-center gap-3 rounded-2xl border border-emerald-100 bg-white px-3 text-left text-sm font-black text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:text-emerald-700"
-      onClick={onClick}
-    >
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100 transition group-hover/contact:scale-105">
-        <Icon size={16} />
-      </span>
+  const total = apps?.length || 0;
+  const count = (status) => (apps || []).filter((app) => statusOf(app) === status).length;
+  const good = count('accepted');
+  const shown = (apps || []).filter((app) => tab === 'all' || statusOf(app) === tab);
+  const jobsReady = !jobsLoading && !jobsError && jobs?.length > 0;
 
-      <span className="min-w-0">
-        <span className="block text-[11px] font-black uppercase tracking-[0.08em] text-slate-400">
-          {label}
-        </span>
-        <span className="block truncate">{contact.value}</span>
-      </span>
-    </button>
-  );
-}
+  let text = 'Вакансії, на які ви відгукнулись';
+  if (good) text = `${good} ${plural(good, 'роботодавець зацікавився', 'роботодавці зацікавились', 'роботодавців зацікавились')} вами`;
+  else if (total) text = `${total} ${plural(total, 'відгук', 'відгуки', 'відгуків')} надіслано, чекаємо на відповіді`;
 
-function EmptyState({ title, text, actionLabel, onAction }) {
-  return (
-    <section
-      className={`${glassCardClass} relative overflow-hidden px-5 py-12 text-center sm:px-8`}
-    >
-      <div className="pointer-events-none absolute left-1/2 top-0 h-48 w-48 -translate-x-1/2 rounded-full bg-emerald-300/15 blur-3xl" />
-
-      <div className="relative mx-auto flex h-20 w-20 items-center justify-center rounded-[28px] border border-emerald-100 bg-emerald-50 text-emerald-600 shadow-inner">
-        <FileSearch size={38} />
-      </div>
-
-      <h2 className="relative mt-5 text-2xl font-black tracking-[-0.045em] text-slate-950 max-[380px]:text-xl">
-        {title}
-      </h2>
-
-      <p className="relative mx-auto mt-2 max-w-md text-sm font-semibold leading-6 text-slate-500">
-        {text}
-      </p>
-
-      {actionLabel && (
-        <button
-          type="button"
-          className="relative mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-5 text-sm font-black text-white shadow-[0_14px_30px_rgba(16,185,129,0.25)] transition hover:-translate-y-0.5 active:translate-y-0"
-          onClick={onAction}
-        >
-          {actionLabel}
-          <ChevronRight size={16} />
-        </button>
-      )}
-    </section>
-  );
-}
-
-function getContactMeta(type) {
-  switch (type) {
-    case 'phone':
-      return { Icon: Phone, label: 'Телефон' };
-    case 'whatsapp':
-      return { Icon: MessageCircle, label: 'WhatsApp' };
-    case 'viber':
-      return { Icon: MessageSquare, label: 'Viber' };
-    case 'telegram':
-      return { Icon: Send, label: 'Telegram' };
-    case 'email':
-      return { Icon: Mail, label: 'Email' };
-    default:
-      return { Icon: Phone, label: type || 'Контакт' };
+  let content;
+  if (!user && !authLoading) {
+    content = <PageLogin image="letter-big" text="Після входу тут будуть ваші відгуки й відповіді роботодавців." />;
+  } else if (failed) {
+    content = <PageError onRetry={load} />;
+  } else if (!apps) {
+    content = <PageSkeleton />;
+  } else if (!total) {
+    content = (
+      <PageEmpty
+        image="letter-big"
+        title="Ви ще не відгукувались"
+        text="Оберіть вакансію й натисніть «Відгукнутись». Відповідь роботодавця з'явиться тут."
+        action="Знайти роботу"
+        onAction={() => navigate('/')}
+      />
+    );
+  } else {
+    content = (
+      <>
+        <Tabs
+          label="Які відгуки показати"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { id: 'all', label: 'Усі', icon: 'letter', count: total },
+            { id: 'accepted', label: 'Зацікавились', icon: 'ok', count: good },
+            { id: 'viewed', label: 'Переглянули', icon: 'eye', count: count('viewed') },
+            { id: 'pending', label: 'Чекають', icon: 'clock', count: count('pending') },
+            { id: 'rejected', label: 'Не підійшло', icon: 'no', count: count('rejected') },
+          ]}
+        />
+        <div className="mt-4 grid gap-[18px] lg:grid-cols-2">
+          <AnimatePresence mode="popLayout" initial={false}>
+            {shown.map((app) => {
+              const job = jobs?.find(({ id }) => id === app.job_id);
+              return (
+                <motion.div
+                  key={app.id}
+                  layout={!calm}
+                  initial={{ opacity: 0, scale: calm ? 1 : 0.94 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: calm ? 1 : 0.92, transition: { duration: 0.16 } }}
+                  transition={{ type: 'spring', stiffness: 340, damping: 34 }}
+                  className="min-w-0"
+                >
+                  <Application app={app} job={job} closed={jobsReady && !job} />
+                </motion.div>
+              );
+            })}
+          </AnimatePresence>
+        </div>
+      </>
+    );
   }
-}
 
-function formatDate(dateString) {
-  if (!dateString) return 'Без дати';
-
-  const date = new Date(dateString);
-  const now = new Date();
-
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const itemDate = new Date(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate(),
+  return (
+    <Page title="Мої відгуки" text={text} image={total > 0 && 'letter-big'}>
+      {content}
+    </Page>
   );
-
-  const diffDays = Math.floor((today - itemDate) / (1000 * 60 * 60 * 24));
-
-  if (diffDays === 0) return 'Сьогодні';
-  if (diffDays === 1) return 'Вчора';
-
-  return date.toLocaleDateString('uk-UA', {
-    day: 'numeric',
-    month: 'short',
-    year: date.getFullYear() !== now.getFullYear() ? 'numeric' : undefined,
-  });
 }
 
 export default MyApplications;

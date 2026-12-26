@@ -1,5 +1,4 @@
-import cityAvif from '../../img/hero/prague-1600.avif';
-import cityWebp from '../../img/hero/prague-1600.webp';
+import city from '../../utils/cityImages';
 
 // Обкладинка оголошення: небо й Прага з головної, знизу біла картка з оплатою
 function DetailCover({
@@ -48,8 +47,8 @@ function DetailCover({
 
       <div aria-hidden="true" className="detail-cover__city">
         <picture>
-          <source type="image/avif" srcSet={cityAvif} />
-          <img src={cityWebp} alt="" />
+          <source type="image/avif" srcSet={city.midAvif} />
+          <img src={city.midWebp} alt="" />
         </picture>
       </div>
 

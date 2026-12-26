@@ -1,4 +1,4 @@
-# 3D-іконки сайту: вікно «Дати оголошення», галузі, меню профілю, Telegram.
+# 3D-іконки сайту: вікно «Дати оголошення», галузі, меню профілю, Telegram, сповіщення, статуси, фільтри, зима.
 # blender -b -P design/icons_3d.py -- <тека для png> <розмір> <семпли> [назви]
 import bpy, math, sys
 from mathutils import Vector
@@ -422,6 +422,275 @@ def tg():
     plate(e, (-.04, -.46, -.02), [(-.22, -.18), (.56, .44), (-.02, -.34), (-.14, -.52)], .06, grey, .02)
 
 
+def disc(col, rim):
+    """Кругла печатка для сповіщень і статусів."""
+    e = empty((-4, 8, 20))
+    cyl(e, (0, 0, 0), 1.36, .5, mat(col, .28), .17, (math.pi / 2, 0, 0))
+    torus(e, (0, -.24, 0), 1.06, .07, mat(rim, .3), (math.pi / 2, 0, 0))
+    return e
+
+
+def ok():
+    e = disc('#10A97C', '#7BE3BF')
+    check(e, 0, -.36, .02, 1.5, mat('#FFFFFF', .35), .17)
+
+
+def alert():
+    e, white = disc('#E93F62', '#FFA9BC'), mat('#FFFFFF', .35)
+    slab(e, (0, -.36, .2), .3, .84, .24, .14, white, .06)
+    ball(e, (0, -.38, -.5), .19, white, (1, .7, 1))
+
+
+def no():
+    e, white = disc('#8FA39C', '#D3DEDA'), mat('#FFFFFF', .35)
+    for a in (-45, 45):
+        box(e, (0, -.36, 0), (.26, .2, 1.2), white, .09, (0, math.radians(a), 0))
+
+
+def info():
+    e, white = disc('#2F8FEA', '#A9D6FF'), mat('#FFFFFF', .35)
+    slab(e, (0, -.36, -.2), .3, .8, .24, .14, white, .06)
+    ball(e, (0, -.38, .5), .19, white, (1, .7, 1))
+
+
+def rounded(pts, r, n=8):
+    """Скруглює кути контуру."""
+    out = []
+    for i, p in enumerate(pts):
+        p, a, b = Vector(p), Vector(pts[i - 1]), Vector(pts[(i + 1) % len(pts)])
+        s, t = p + (a - p).normalized() * r, p + (b - p).normalized() * r
+        out += [tuple(s * (1 - k / n) ** 2 + p * 2 * (k / n) * (1 - k / n) + t * (k / n) ** 2) for k in range(n + 1)]
+    return out
+
+
+def warn():
+    e, dark = empty((-4, 8, 20)), mat('#5B3A00', .4)
+    plate(e, (0, 0, -.1), rounded([(-1.55, -1.15), (1.55, -1.15), (0, 1.55)], .5), .55, mat('#FFC21F', .28), .16)
+    slab(e, (0, -.34, .02), .28, .8, .16, .13, dark, .05)
+    ball(e, (0, -.36, -.68), .17, dark, (1, .6, 1))
+
+
+def crown():
+    gold, deep, red, blue = mat('#FFC21F', .22, .25), mat('#EE9A12', .28, .2), mat('#E93F62', .15), mat('#2F8FEA', .15)
+    e = empty((12, 0, 14))
+    seg, n = 160, 8
+    prof, vs = [], []
+    for z in range(9):
+        for i in range(seg):
+            a = 2 * math.pi * i / seg
+            wave = abs(((i * n / seg) % 1) - .5) * 2
+            h = -.85 + z / 8 * (.75 + 1.15 * wave ** 1.3)
+            r = 1.12 + .16 * (h + .85) / 1.9
+            vs.append((r * math.sin(a), -r * math.cos(a), h))
+    fs = [(k*seg+i, k*seg+(i+1) % seg, (k+1)*seg+(i+1) % seg, (k+1)*seg+i) for k in range(8) for i in range(seg)]
+    me = bpy.data.meshes.new('crown')
+    me.from_pydata(vs, [], fs)
+    o = bpy.data.objects.new('crown', me)
+    bpy.context.collection.objects.link(o)
+    so = o.modifiers.new('s', 'SOLIDIFY')
+    so.thickness = .16
+    bv = o.modifiers.new('b', 'BEVEL')
+    bv.width, bv.segments = .05, 4
+    finish(o, gold, 0, e)
+    torus(e, (0, 0, -.82), 1.12, .17, deep)
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        ball(e, (1.3 * math.sin(a), -1.3 * math.cos(a), 1.12), .19, gold)
+        a += math.pi / n
+        ball(e, (1.2 * math.sin(a), -1.2 * math.cos(a), -.42), .15, red if i % 2 else blue)
+
+
+def shield():
+    pts = []
+    for i in range(41):
+        t = i / 40
+        pts.append((1.2 * (1 - t ** 2.6), .85 - 2.25 * t))
+    pts = pts[:-1] + [(-x, z) for x, z in reversed(pts)]
+    top = [(-1.2, .95), (-.6, 1.02), (0, 1.3), (.6, 1.02)]
+    e = empty((-4, 8, 20))
+    plate(e, (0, 0, .05), pts + top, .5, mat('#0E8C74', .3), .14)
+    plate(e, (0, -.24, .06), [(x * .76, z * .76) for x, z in pts + top], .16, mat('#35C39C', .3), .05)
+    check(e, 0, -.4, .02, 1.3, mat('#FFFFFF', .35), .17)
+
+
+def lupa():
+    ring, glass, grip, gold = mat('#2F7FE0', .28), mat('#CDEBFF', .08), mat('#1B4F9C', .4), mat('#FFC21F', .28)
+    e = empty((-4, 8, 18), (.12, 0, .16))
+    torus(e, (-.25, 0, .3), .98, .19, ring, (math.pi / 2, 0, 0))
+    cyl(e, (-.25, 0, .3), .95, .14, glass, .05, (math.pi / 2, 0, 0))
+    ball(e, (-.6, -.12, .68), .17, mat('#FFFFFF', .3), (1.3, .3, .8))
+    box(e, (.62, 0, -.57), (.24, .24, .4), gold, .07, (0, math.radians(-45), 0))
+    box(e, (1.02, 0, -.97), (.4, .4, .95), grip, .17, (0, math.radians(-45), 0))
+
+
+def pin():
+    e = empty((4, 6, 18))
+    prof = [(.001, -1.42), (.12, -1.3), (.4, -.75), (.78, -.1), (.98, .35)]
+    prof += [(1.02 * math.cos(math.radians(a)), .55 + 1.02 * math.sin(math.radians(a))) for a in range(0, 90, 9)] + [(.001, 1.57)]
+    lathe(e, prof, mat('#E93F62', .24))
+    ball(e, (0, -.86, .62), .42, mat('#FFFFFF', .35), (1, .5, 1))
+    torus(e, (0, 0, -1.4), .72, .07, mat('#0E8C74', .4))
+
+
+def home():
+    wall, roof, door, win, white = mat('#FFF1D6', .5), mat('#E8562F', .4), mat('#0E8C74', .4), mat('#FFC93C', .3), mat('#FFFFFF', .5)
+    e = empty((4, 0, 28))
+    box(e, (0, 0, -.5), (1.9, 1.7, 1.5), wall, .07)
+    plate(e, (0, 0, .22), [(-.95, 0), (.95, 0), (0, .95)], 1.7, wall, .04)
+    for sx in (-1, 1):
+        box(e, (sx * .62, 0, .74), (1.72, 2.12, .2), roof, .07, (0, sx * math.radians(45), 0))
+    box(e, (.62, .3, 1.02), (.36, .36, .8), white, .06)
+    slab(e, (-.4, -.88, -.78), .56, .94, .14, .14, door, .04)
+    ball(e, (-.22, -.98, -.78), .06, win)
+    slab(e, (.46, -.88, -.45), .56, .56, .12, .1, win, .03)
+    cyl(e, (0, -.88, .52), .2, .12, win, .03, (math.pi / 2, 0, 0))
+
+
+def clock():
+    e, dark, red = empty((-4, 8, 20)), mat('#23405E', .4), mat('#E8622C', .35)
+    cyl(e, (0, 0, 0), 1.36, .5, mat('#2F7FE0', .28), .16, (math.pi / 2, 0, 0))
+    cyl(e, (0, -.2, 0), 1.08, .2, mat('#FFFFFF', .4), .05, (math.pi / 2, 0, 0))
+    for i in range(12):
+        a = math.pi * i / 6
+        ball(e, (.86 * math.sin(a), -.31, .86 * math.cos(a)), .07 if i % 3 else .11, dark, (1, .5, 1))
+    box(e, (0, -.38, .28), (.15, .1, .72), dark, .045)
+    box(e, (.2, -.4, -.12), (.13, .1, .56), red, .045, (0, math.radians(118), 0))
+    cyl(e, (0, -.42, 0), .14, .16, dark, .04, (math.pi / 2, 0, 0))
+
+
+def doc():
+    paper, line, green, gold, white = (mat('#FFFFFF', .5), mat('#BFE6D8', .5), mat('#0E8C74', .4), mat('#FFC21F', .28), mat('#FFFFFF', .4))
+    e = empty((-4, 7, 20))
+    slab(e, (0, 0, 0), 2.0, 2.56, .22, .24, paper, .06)
+    slab(e, (-.3, -.14, .88), .98, .22, .1, .1, green, .03)
+    for i, w in enumerate((1.5, 1.3, 1.5)):
+        slab(e, (-.75 + w / 2, -.14, .42 - i * .32), w, .14, .1, .06, line, .03)
+    c = empty((0, 0, 0), (.62, -.28, -.78))
+    c.parent = e
+    cyl(c, (0, 0, 0), .52, .2, gold, .06, (math.pi / 2, 0, 0))
+    check(c, 0, -.13, 0, .84, white, .15)
+
+
+def talk():
+    blue, yellow, white = mat('#2F7FE0', .3), mat('#FFC93C', .3), mat('#FFFFFF', .4)
+    e = empty((-3, 6, 18))
+    slab(e, (.35, .3, .5), 1.9, 1.3, .4, .42, yellow, .12)
+    plate(e, (.9, .3, -.2), [(-.3, .2), (.3, .2), (.42, -.42)], .34, yellow, .08)
+    slab(e, (-.3, -.2, -.25), 2.1, 1.45, .42, .46, blue, .13)
+    plate(e, (-.85, -.2, -1.05), [(-.32, .25), (.36, .25), (-.44, -.46)], .36, blue, .08)
+    for x in (-.55, 0, .55):
+        ball(e, (-.3 + x, -.44, -.25), .17, white, (1, .55, 1))
+
+
+def coin():
+    gold, gold2, white = mat('#FFC21F', .24, .15), mat('#F0A51F', .28, .15), mat('#FFFFFF', .35)
+    e = empty((0, 0, 10))
+    for i in range(4):
+        cyl(e, (.5 + (.05 if i % 2 else -.04), .2, -1.05 + i * .24), .84, .22, gold if i % 2 == 0 else gold2, .06)
+    c = empty((4, -10, 14), (-.42, -.85, .02))
+    c.parent = e
+    cyl(c, (0, 0, 0), 1.0, .3, gold, .08, (math.pi / 2, 0, 0))
+    torus(c, (0, -.15, 0), .77, .05, gold2, (math.pi / 2, 0, 0))
+    # літера K з галочкою: крона
+    box(c, (-.2, -.18, -.08), (.17, .12, .84), white, .05)
+    box(c, (.08, -.18, .13), (.15, .12, .56), white, .05, (0, math.radians(42), 0))
+    box(c, (.1, -.18, -.27), (.15, .12, .56), white, .05, (0, math.radians(-42), 0))
+
+
+def star():
+    pts = []
+    for i in range(10):
+        a, r = math.pi / 2 + i * math.pi / 5, 1.5 if i % 2 == 0 else .74
+        pts.append((r * math.cos(a), r * math.sin(a)))
+    e = empty((-4, 8, 20))
+    plate(e, (0, 0, -.1), rounded(pts, .3), .7, mat('#FFC21F', .24, .1), .24)
+
+
+def rocket():
+    white, red, glass, flame, core = (mat('#FFFFFF', .3), mat('#E93F62', .3), mat('#2F8FEA', .15), mat('#FF9A2E', .4), mat('#FFD75E', .4))
+    e = empty((10, 34, 10), (.1, 0, .1))
+    lathe(e, [(.001, -.75), (.42, -.75), (.62, -.3), (.68, .15), (.6, .7), (.4, 1.15), (.001, 1.62)], white)
+    lathe(e, [(.615, .66), (.41, 1.14), (.2, 1.46), (.001, 1.66)], red)
+    cyl(e, (0, 0, -.8), .4, .2, red, .05)
+    for i in range(3):
+        a = 2 * math.pi * i / 3 - math.pi / 2 + .5
+        f = empty((0, 0, math.degrees(a)))
+        f.parent = e
+        plate(f, (0, .06, 0), rounded([(.5, .05), (1.12, -.55), (1.08, -1.05), (.44, -.6)], .1), .18, red, .05)
+    cyl(e, (0, -.62, .3), .27, .22, red, .05, (math.pi / 2, 0, 0))
+    ball(e, (0, -.7, .3), .2, glass, (1, .5, 1))
+    lathe(e, [(.001, -1.75), (.2, -1.35), (.32, -1.05), (.26, -.86), (.001, -.84)], flame)
+    lathe(e, [(.001, -1.42), (.12, -1.2), (.18, -1.02), (.001, -.86)], core).location = (0, -.2, 0)
+
+
+def eye():
+    white, iris, dark = mat('#FFFFFF', .25), mat('#2F8FEA', .2), mat('#12324F', .25)
+    e = empty((-4, 8, 16))
+    pts = [(1.55 * math.cos(t), .98 * math.sin(t) * abs(math.sin(t)) ** .35) for t in [2 * math.pi * i / 80 for i in range(80)]]
+    plate(e, (0, .1, 0), pts, .5, mat('#0E8C74', .35), .16)
+    plate(e, (0, -.12, 0), [(x * .84, z * .8) for x, z in pts], .3, white, .1)
+    ball(e, (0, -.3, 0), .56, iris, (1, .42, 1))
+    ball(e, (0, -.47, 0), .29, dark, (1, .42, 1))
+    ball(e, (.16, -.58, .17), .1, white)
+
+
+def flake():
+    ice, pale = mat('#7CC9F5', .2), mat('#D9F2FF', .25)
+    e = empty((-4, 10, 18))
+    for i in range(6):
+        a = i * 60
+        r = empty((0, a, 0))
+        r.parent = e
+        box(r, (0, 0, .72), (.24, .26, 1.44), ice, .1)
+        ball(r, (0, 0, 1.46), .19, pale)
+        for sx in (-1, 1):
+            box(r, (sx * .24, 0, 1.0), (.18, .22, .62), ice, .08, (0, math.radians(sx * 52), 0))
+    ball(e, (0, 0, 0), .36, pale, (1, .8, 1))
+
+
+def hat():
+    red, white = mat('#E5304F', .5), mat('#FFFFFF', .8)
+    e = empty((6, 0, 10))
+    prof = [(1.12, 0, 0), (1.05, .45, .02), (.88, .9, .1), (.64, 1.28, .28), (.42, 1.5, .55), (.28, 1.5, .85), (.2, 1.32, 1.12), (.14, 1.08, 1.3)]
+    vs, seg = [], 48
+    for i, (r, z, x) in enumerate(prof):
+        tilt = math.radians((0, 4, 14, 34, 62, 95, 125, 140)[i])
+        for k in range(seg):
+            a = 2 * math.pi * k / seg
+            vs.append((x + r * math.cos(a) * math.cos(tilt), r * math.sin(a), z - r * math.cos(a) * math.sin(tilt)))
+    fs = [(k*seg+i, k*seg+(i+1) % seg, (k+1)*seg+(i+1) % seg, (k+1)*seg+i) for k in range(len(prof) - 1) for i in range(seg)]
+    me = bpy.data.meshes.new('hat')
+    me.from_pydata(vs, [], fs)
+    o = bpy.data.objects.new('hat', me)
+    bpy.context.collection.objects.link(o)
+    ss = o.modifiers.new('ss', 'SUBSURF')
+    ss.levels = ss.render_levels = 2
+    finish(o, red, 0, e).location = (-.2, 0, -.7)
+    torus(e, (-.2, 0, -.72), 1.1, .29, white)
+    ball(e, (1.16, 0, .22), .3, white)
+
+
+def drift():
+    """Кучугура, що лежить на краю шапки сайту. Низ рівний."""
+    import random
+    rnd = random.Random(4)
+    mb = bpy.data.metaballs.new('snow')
+    mb.resolution, mb.render_resolution, mb.threshold = .1, .035, .35
+    o = bpy.data.objects.new('snow', mb)
+    bpy.context.collection.objects.link(o)
+    for i in range(60):
+        x = -4.3 + 8.6 * i / 59
+        env = max(.1, 1 - abs(x / 4.5) ** 2.4) * (.66 + .34 * math.sin(x * 1.7 + .7))
+        el = mb.elements.new()
+        el.co, el.radius = (x, rnd.uniform(-.25, .25), .22 * env), .4 + .62 * env * rnd.uniform(.88, 1.08)
+    # краплі звисають донизу
+    for x, z, r in ((-3.3, -.2, .5), (-2.35, -.34, .62), (-1.2, -.24, .5), (.2, -.36, .6), (1.0, -.5, .66),
+                    (2.2, -.3, .56), (3.2, -.2, .5)):
+        el = mb.elements.new()
+        el.co, el.radius = (x, -.45, z), r
+    mb.materials.append(mat('#E6F1FB', .85))
+
+
 def area(loc, size, power, col):
     l = bpy.data.lights.new('a', 'AREA')
     l.size, l.energy, l.color = size, power, lin(col)[:3]
@@ -432,7 +701,8 @@ def area(loc, size, power, col):
 
 
 ICONS = (helmet, cv, gig, zavod, sklad, budivn, pryb, vodiy, kuhnia, it, office, med, education, work,
-         heart, letter, people, tg)
+         heart, letter, people, tg, ok, alert, no, info, warn, crown, shield, lupa, pin, home, clock, doc, talk,
+         coin, star, rocket, eye, flake, hat, drift)
 for build in ICONS:
     name = build.__name__
     if ONLY and name not in ONLY:
@@ -461,6 +731,9 @@ for build in ICONS:
     sc.cycles.use_denoising = True
     sc.render.film_transparent = True
     sc.render.resolution_x = sc.render.resolution_y = SIZE
+    if build is drift:
+        cam.type, cam.ortho_scale = 'ORTHO', 9.6
+        sc.render.resolution_x, sc.render.resolution_y = SIZE * 4, SIZE
     sc.view_settings.view_transform = 'Standard'
     sc.render.image_settings.file_format = 'PNG'
     sc.render.image_settings.color_mode = 'RGBA'

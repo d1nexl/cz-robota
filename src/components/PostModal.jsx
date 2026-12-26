@@ -253,7 +253,7 @@ function PostModal({ open, onClose, onPublished }) {
   };
 
   useEffect(() => {
-    if (open === 'gig') start('gig');
+    if (open === 'gig' || open === 'job') start(open);
   }, [open]);
 
   // Чернетка належить тому, хто її писав

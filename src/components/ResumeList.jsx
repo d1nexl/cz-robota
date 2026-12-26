@@ -1,3 +1,4 @@
+import { filterItems } from "../utils/jobFilters";
 import { useState, useMemo } from "react";
 import { Users } from "lucide-react";
 import ResumeCard from "./ResumeCard";
@@ -24,86 +25,10 @@ function ResumeList({ filters, searchQuery = "", onAddPostClick }) {
     );
   };
 
-  const isCityMatch = (resumeCity, selectedCities) => {
-    if (!selectedCities || selectedCities.length === 0) return true;
-
-    const cityMap = {
-      praha: ["Praha", "Prague"],
-      brno: ["Brno"],
-      plzen: ["Plzeň", "Pilsen"],
-      ostrava: ["Ostrava"],
-      mlada: ["Mladá Boleslav", "Mlada Boleslav"],
-      liberec: ["Liberec"],
-      olomouc: ["Olomouc"],
-      ceske: ["České Budějovice", "Ceske Budejovice"],
-      hradec: ["Hradec Králové", "Hradec Kralove"],
-      other: [],
-    };
-
-    const knownCities = [
-      "Praha",
-      "Prague",
-      "Brno",
-      "Plzeň",
-      "Pilsen",
-      "Ostrava",
-      "Mladá Boleslav",
-      "Mlada Boleslav",
-      "Liberec",
-      "Olomouc",
-      "České Budějovice",
-      "Ceske Budejovice",
-      "Hradec Králové",
-      "Hradec Kralove",
-    ];
-
-    return selectedCities.some((cityId) => {
-      if (cityId === "other") {
-        return !knownCities.some((knownCity) => resumeCity.includes(knownCity));
-      }
-      const cityNames = cityMap[cityId] || [];
-      return cityNames.some((cityName) => resumeCity.includes(cityName));
-    });
-  };
-
   const filteredResumes = useMemo(() => {
-    if (!resumes || !Array.isArray(resumes)) return [];
-
-    let result = [...resumes];
-
-    if (filters.cities && filters.cities.length > 0) {
-      result = result.filter(
-        (resume) => resume?.city && isCityMatch(resume.city, filters.cities),
-      );
-    }
-
-    if (filters.experience && filters.experience.length > 0) {
-      result = result.filter((resume) =>
-        filters.experience.includes(resume.experience),
-      );
-    }
-
-    if (filters.languages && filters.languages.length > 0) {
-      result = result.filter((resume) =>
-        filters.languages.includes(resume.language),
-      );
-    }
-
-    if (filters.employment && filters.employment.length > 0) {
-      result = result.filter((resume) => {
-        return filters.employment.some((empId) => {
-          if (empId === "full") return resume.schedule === "Повна зайнятість";
-          if (empId === "part")
-            return resume.schedule === "Часткова зайнятість";
-          if (empId === "shift") return resume.schedule === "Змінний графік";
-          return false;
-        });
-      });
-    }
-
-    result = result.filter((resume) => isSearchMatch(resume, searchQuery));
-
-    return result;
+    return filterItems("resume", resumes, filters).filter((resume) =>
+      isSearchMatch(resume, searchQuery),
+    );
   }, [resumes, filters, searchQuery]);
 
   const getSortedResumes = () => {

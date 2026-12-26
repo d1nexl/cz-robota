@@ -1,13 +1,10 @@
 import { useEffect, useRef } from 'react';
-import wideAvif from '../img/hero/prague-2560.avif';
-import wideWebp from '../img/hero/prague-2560.webp';
-import midAvif from '../img/hero/prague-1600.avif';
-import midWebp from '../img/hero/prague-1600.webp';
-import phoneAvif from '../img/hero/prague-mobile.avif';
-import phoneWebp from '../img/hero/prague-mobile.webp';
 import balloonBlue from '../img/hero/balloon-blue.webp';
 import balloonTeal from '../img/hero/balloon-teal.webp';
 import cloud from '../img/hero/cloud.webp';
+import Snow from './Snow';
+import { TreeLights } from './Winter';
+import city from '../utils/cityImages';
 
 const PHONE = '(max-width: 639px)';
 const WIDE_SIZES = 'max(100vw, 1380px)';
@@ -49,23 +46,27 @@ function HeroScene() {
       <div className="hero-balloon hero-balloon--teal">
         <img src={balloonTeal} alt="" />
       </div>
-      <picture>
-        <source media={PHONE} type="image/avif" srcSet={phoneAvif} />
-        <source media={PHONE} type="image/webp" srcSet={phoneWebp} />
-        <source
-          type="image/avif"
-          srcSet={`${midAvif} 1600w, ${wideAvif} 2560w`}
-          sizes={WIDE_SIZES}
-        />
-        <img
-          src={midWebp}
-          srcSet={`${midWebp} 1600w, ${wideWebp} 2560w`}
-          sizes={WIDE_SIZES}
-          alt=""
-          fetchpriority="high"
-          className="hero-city"
-        />
-      </picture>
+      <div className="hero-city">
+        <picture>
+          <source media={PHONE} type="image/avif" srcSet={city.phoneAvif} />
+          <source media={PHONE} type="image/webp" srcSet={city.phoneWebp} />
+          <source
+            type="image/avif"
+            srcSet={`${city.midAvif} 1600w, ${city.wideAvif} 2560w`}
+            sizes={WIDE_SIZES}
+          />
+          <img
+            src={city.midWebp}
+            srcSet={`${city.midWebp} 1600w, ${city.wideWebp} 2560w`}
+            sizes={WIDE_SIZES}
+            alt=""
+            fetchpriority="high"
+            className="block h-auto w-full"
+          />
+        </picture>
+        <TreeLights />
+      </div>
+      <Snow density={1.1} />
     </div>
   );
 }

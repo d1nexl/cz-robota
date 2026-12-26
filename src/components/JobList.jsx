@@ -5,7 +5,7 @@ import ScrollToTop from './ScrollToTop';
 import SalaryCalculator from './SalaryCalculator';
 import TelegramBanner from './TelegramBanner';
 import SortMenu from './SortMenu';
-import { jobCityId } from '../utils/cityMatch';
+import { filterItems } from '../utils/jobFilters';
 import { plural } from '../utils/plural';
 import { salaryRank } from '../utils/salary';
 
@@ -24,9 +24,6 @@ function JobList({ filters, searchQuery = '', onReset }) {
   useEffect(() => {
     setVisibleCount(FIRST_PAGE);
   }, [filters, searchQuery, sort]);
-
-  const isCityMatch = (job, selectedCities) =>
-    !selectedCities?.length || selectedCities.includes(jobCityId(job));
 
   const isSearchMatch = (job, searchQueryValue) => {
     if (!searchQueryValue || searchQueryValue.trim() === '') return true;
@@ -55,197 +52,7 @@ function JobList({ filters, searchQuery = '', onReset }) {
   };
 
   const filteredJobs = useMemo(() => {
-    if (!jobs || !Array.isArray(jobs)) return [];
-
-    let result = [...jobs];
-
-    if (filters.cities && filters.cities.length > 0) {
-      result = result.filter((job) => isCityMatch(job, filters.cities));
-    }
-
-    if (filters.industries && filters.industries.length > 0) {
-      result = result.filter((job) => {
-        if (!job.industry) return false;
-        return filters.industries.includes(job.industry.toLowerCase());
-      });
-    }
-
-    if (filters.languages && filters.languages.length > 0) {
-      result = result.filter((job) => {
-        if (!job.tags || !Array.isArray(job.tags)) return false;
-
-        const languageMap = {
-          bez: ['Без чеської', 'bez'],
-          bazova: ['Базова чеська', 'bazova'],
-          vilna: ['Вільна чеська', 'vilna'],
-        };
-
-        return filters.languages.some((langId) => {
-          const possibleValues = languageMap[langId] || [langId];
-
-          return job.tags.some((tag) => {
-            const tagLabel = typeof tag === 'object' ? tag.label : tag;
-
-            return (
-              tagLabel &&
-              possibleValues.some((val) =>
-                tagLabel.toLowerCase().includes(val.toLowerCase()),
-              )
-            );
-          });
-        });
-      });
-    }
-
-    if (filters.contracts && filters.contracts.length > 0) {
-      result = result.filter((job) => {
-        if (!job.tags || !Array.isArray(job.tags)) return false;
-
-        const contractMap = {
-          hpp: ['HPP', 'HPP (повна офіційна)', 'HPP (повна, офіційна)'],
-          dpc: [
-            'DPČ',
-            'DPČ (основна робота через агентуру)',
-            'DPC',
-            'DPC (основна робота через агентуру)',
-          ],
-          dpp: ['DPP', 'DPP (підробіток)'],
-        };
-
-        return filters.contracts.some((contractId) => {
-          const possibleValues = contractMap[contractId] || [
-            contractId.toUpperCase(),
-          ];
-
-          const hasInTags = job.tags.some((tag) => {
-            const tagLabel = typeof tag === 'object' ? tag.label : tag;
-
-            return (
-              tagLabel &&
-              possibleValues.some((val) =>
-                tagLabel.toUpperCase().includes(val.toUpperCase()),
-              )
-            );
-          });
-
-          const hasInField =
-            job.contractType &&
-            possibleValues.some((val) =>
-              job.contractType.toUpperCase().includes(val.toUpperCase()),
-            );
-
-          return hasInTags || hasInField;
-        });
-      });
-    }
-
-    if (filters.workType && filters.workType.length > 0) {
-      result = result.filter((job) => {
-        const workTypeMap = {
-          direct: ['Прямий роботодавець', 'direct', 'Direct'],
-          agency: ['Через агентство', 'agency', 'Agency'],
-        };
-
-        return filters.workType.some((workTypeId) => {
-          const possibleValues = workTypeMap[workTypeId] || [workTypeId];
-
-          const hasInTags =
-            job.tags &&
-            job.tags.some((tag) => {
-              const tagLabel = typeof tag === 'object' ? tag.label : tag;
-
-              return (
-                tagLabel &&
-                possibleValues.some((val) =>
-                  tagLabel.toLowerCase().includes(val.toLowerCase()),
-                )
-              );
-            });
-
-          const hasInField =
-            job.workType &&
-            possibleValues.some((val) =>
-              job.workType.toLowerCase().includes(val.toLowerCase()),
-            );
-
-          return hasInTags || hasInField;
-        });
-      });
-    }
-
-    if (filters.employment && filters.employment.length > 0) {
-      result = result.filter((job) => {
-        return filters.employment.some((employmentId) => {
-          if (employmentId === 'full')
-            return job.schedule === 'Повна зайнятість';
-          if (employmentId === 'part')
-            return job.schedule === 'Часткова зайнятість';
-          if (employmentId === 'shift')
-            return job.schedule === 'Змінний графік';
-          return false;
-        });
-      });
-    }
-
-    if (filters.experience && filters.experience.length > 0) {
-      result = result.filter((job) => {
-        return filters.experience.some((expId) => {
-          if (expId === 'no') return job.experience === 'no';
-          if (expId === 'junior') return job.experience === 'junior';
-          if (expId === 'senior') return job.experience === 'senior';
-          return false;
-        });
-      });
-    }
-
-    if (filters.housing && filters.housing.length > 0) {
-      result = result.filter((job) => {
-        return filters.housing.some((housingId) => {
-          if (housingId === 'provide') return job.housing === 'provide';
-          if (housingId === 'help') return job.housing === 'help';
-          if (housingId === 'not') return job.housing === 'not';
-          return false;
-        });
-      });
-    }
-
-    if (filters.insurance && filters.insurance.length > 0) {
-      result = result.filter((job) => {
-        return filters.insurance.some((insuranceId) => {
-          if (insuranceId === 'yes') return job.medical_insurance === true;
-          if (insuranceId === 'no') return job.medical_insurance === false;
-          return false;
-        });
-      });
-    }
-
-    if (filters.advances && filters.advances.length > 0) {
-      result = result.filter((job) => {
-        return filters.advances.some((advancesId) => {
-          if (advancesId === 'yes') return job.advances === true;
-          if (advancesId === 'no') return job.advances === false;
-          return false;
-        });
-      });
-    }
-
-    if (filters.genderAudience && filters.genderAudience.length > 0) {
-      result = result.filter((job) => {
-        return filters.genderAudience.includes(job.gender_audience);
-      });
-    }
-
-    if (filters.couples !== null && filters.couples !== undefined) {
-      result = result.filter((job) => job.couples === filters.couples);
-    }
-
-    if (filters.remote !== null && filters.remote !== undefined) {
-      result = result.filter((job) => job.remote === filters.remote);
-    }
-
-    result = result.filter((job) => isSearchMatch(job, searchQuery));
-
-    return result;
+    return filterItems('vacancy', jobs, filters).filter((job) => isSearchMatch(job, searchQuery));
   }, [jobs, filters, searchQuery]);
 
   // src/components/JobList.jsx - змінити функцію displayedJobs

@@ -2,6 +2,7 @@ import bpy, bmesh, math, random, sys
 from mathutils import Matrix, Vector
 argv=sys.argv[sys.argv.index('--')+1:]
 MODE,OUT,SCALE,SAMPLES=argv[0],argv[1],float(argv[2]),int(argv[3])
+WINTER='winter' in argv   # сніг на дахах і деревах, ялинка, більше світла у вікнах
 random.seed(11)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene
@@ -10,6 +11,8 @@ def lin(h):
     h=h.lstrip('#'); c=[int(h[i:i+2],16)/255 for i in (0,2,4)]
     return tuple((x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4) for x in c)+(1,)
 HAZE=lin('#CDEFF0')
+SNOWY=dict(roof=1.13,roof2=1.13,roof3=1.13,slate=.86,copper=.98,stone=1.25,stone2=1.2,trim=1.2,quay=1.1,grass=.5,leaf=.88,leaf2=.88,leaf3=.88,pine=1.0,dark=1.2,wood=1.3,teal=1.3,
+ cream=1.2,peach=1.2,rose=1.2,mint=1.2,white=1.2,butter=1.2,sky=1.2)
 def mat(name,col,rough=.7,emit=0,var=0,metal=0,haze=.42):
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; n=nt.nodes; l=nt.links
     b=n['Principled BSDF']; out=n['Material Output']
@@ -19,6 +22,15 @@ def mat(name,col,rough=.7,emit=0,var=0,metal=0,haze=.42):
         t=n.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value=var; g=n.new('ShaderNodeNewGeometry'); l.new(g.outputs['Position'],t.inputs['Vector'])
         r=n.new('ShaderNodeMapRange'); r.inputs[1].default_value=.3; r.inputs[2].default_value=.7; r.inputs[3].default_value=.86; r.inputs[4].default_value=1.12; l.new(t.outputs[0],r.inputs[0])
         hs=n.new('ShaderNodeHueSaturation'); hs.inputs['Color'].default_value=lin(col); l.new(r.outputs[0],hs.inputs['Value']); l.new(hs.outputs[0],b.inputs['Base Color'])
+    if WINTER and name in SNOWY:
+        # сніг лежить там, де поверхня дивиться вгору, з нерівним краєм
+        src=b.inputs['Base Color']; g2=n.new('ShaderNodeNewGeometry'); xyz=n.new('ShaderNodeSeparateXYZ'); l.new(g2.outputs['Normal'],xyz.inputs[0])
+        no=n.new('ShaderNodeTexNoise'); no.inputs['Scale'].default_value=.42; no.inputs['Detail'].default_value=2; l.new(g2.outputs['Position'],no.inputs['Vector'])
+        ad=n.new('ShaderNodeMath'); ad.operation='MULTIPLY_ADD'; ad.inputs[1].default_value=1.15; l.new(no.outputs[0],ad.inputs[0]); l.new(xyz.outputs[2],ad.inputs[2])
+        lo=SNOWY[name]; sr=n.new('ShaderNodeMapRange'); sr.inputs[1].default_value=lo; sr.inputs[2].default_value=lo+.1; l.new(ad.outputs[0],sr.inputs[0])
+        cm=n.new('ShaderNodeMix'); cm.data_type='RGBA'; l.new(sr.outputs[0],cm.inputs[0]); cm.inputs[6].default_value=src.default_value; cm.inputs[7].default_value=lin('#F6FBFF')
+        if src.links: l.new(src.links[0].from_socket,cm.inputs[6])
+        l.new(cm.outputs[2],src); bp=n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.6; bp.inputs['Distance'].default_value=.25; l.new(sr.outputs[0],bp.inputs['Height']); l.new(bp.outputs[0],b.inputs['Normal'])
     # повітряна димка з відстанню
     cd=n.new('ShaderNodeCameraData'); mr=n.new('ShaderNodeMapRange'); mr.inputs[1].default_value=85; mr.inputs[2].default_value=230; mr.inputs[3].default_value=0; mr.inputs[4].default_value=haze
     l.new(cd.outputs['View Z Depth'],mr.inputs[0]); em=n.new('ShaderNodeEmission'); em.inputs[0].default_value=HAZE; em.inputs[1].default_value=.95
@@ -30,7 +42,7 @@ M={k:mat(k,*v) for k,v in dict(
  stone=('#D9BE94',.85,0,.9),stone2=('#B8976D',.85,0,.9),dark=('#6B5542',.85),gold=('#FFC83D',.25,0,0,.8),
  glass=('#31585F',.2),lit=('#FFC65C',.5,1.6),trim=('#FFFDF5',.7),
  leaf=('#4FAE62',.85,0,.8),leaf2=('#2F9468',.85,0,.8),leaf3=('#8CC657',.85,0,.8),grass=('#79C267',.95,0,.25),quay=('#C9B08A',.9,0,.7),trunk=('#7A5437',.9),
- blue=('#1F6FE0',.5),yellow=('#FFD02E',.5),teal=('#0E9C8C',.5),red=('#E4483C',.5),wood=('#A8683A',.6),cloud=('#FFFFFF',1,.32,0,0,0)).items()}
+ blue=('#1F6FE0',.5),yellow=('#FFD02E',.5),teal=('#0E9C8C',.5),red=('#E4483C',.5),wood=('#A8683A',.6),cloud=('#FFFFFF',1,.32,0,0,0),pine=('#1F7A58',.85,0,.8),lamp=('#FFD76A',.4,3.2),lamp2=('#FF6B57',.4,1.6),lamp3=('#6FD6FF',.4,1.6)).items()}
 BUF={}
 def bm(m): 
     if m not in BUF: BUF[m]=bmesh.new()
@@ -56,7 +68,7 @@ def lathe(P,x,y,z,prof,m,seg=24):
     for a,c in zip(rings,rings[1:]):
         for i in range(seg): f=b.faces.new((a[i],a[(i+1)%seg],c[(i+1)%seg],c[i])); f.smooth=True
 def window(P,x,y,z,w,h,lit=.22,arch=False):
-    g='lit' if random.random()<lit else 'glass'
+    g='lit' if random.random()<(lit*2.1 if WINTER else lit) else 'glass'
     box(P,x,y,z-.06,w+.18,.10,h+(.06 if arch else .14),'trim'); box(P,x,y-.05,z,w,.08,h,g)
     if arch:
         R=P@Matrix.Translation((x,y,z+h-.02))@Matrix.Rotation(math.pi/2,4,'X'); cone(R,0,0,-.05,w/2+.09,w/2+.09,.1,'trim',24); cone(R,0,0,.01,w/2,w/2,.081,g,24)
@@ -237,6 +249,21 @@ box(Q0,8,3,-1,26,20,2.4,'quay'); box(Q0,8,3,1.4,25.4,19.4,.15,'grass')
 for x,y,w,h,c,r,f in ((3.4,-3,4.6,7.4,'butter','roof',True),(8.3,-3,4.8,8.6,'rose','roof2',False),(13.4,-3,5,7.6,'mint','roof3',True),(5,4,5,9,'white','roof',False),(11,4,6,10,'peach','roof2',False)): house(T(42+x,-1+y,1.5),w,4.6,h,c,r,f)
 for x,y in ((-3.2,-5.4),(-3,-2),(.2,-6.4),(5.8,-6.6),(11,-6.6)): tree(42+x,-1+y,1.5,1.35)
 
+# ---- ялинка на набережній
+def fir(x,y,z,s):
+    cone(I,x,y,z,.7*s,.6*s,1.6*s,'trunk',10); R=random.Random(3)
+    for k in range(6):
+        r0=(4.1-.62*k)*s; z0=z+(1.2+1.95*k)*s; seg=26; b=bm('pine'); rim=[]; top=b.verts.new((x,y,z0+3.4*s)); low=b.verts.new((x,y,z0+.35*s))
+        for i in range(seg*2):
+            a=2*math.pi*i/(seg*2); rr=r0*(1 if i%2 else .8)*R.uniform(.95,1.05); rim.append(b.verts.new((x+rr*math.cos(a),y+rr*math.sin(a),z0-(.35 if i%2 else .05)*s)))
+        for i in range(seg*2): b.faces.new((rim[i],rim[(i+1)%(seg*2)],top)); b.faces.new((rim[(i+1)%(seg*2)],rim[i],low))
+        for i in range(max(6,15-2*k)):
+            a=2*math.pi*(i+.5*(k%2))/max(6,15-2*k); t=.72; ball(I,x+r0*t*math.cos(a),y+r0*t*math.sin(a),z0+3.4*s*(1-t)+.12*s,.27*s,('lamp','lamp2','lamp','lamp3')[(i+k)%4])
+    zt=z+(1.2+1.95*5+3.4)*s; pts=[(math.pi/2+i*math.pi/5,1.15*s if i%2==0 else .5*s) for i in range(10)]; b=bm('lamp')
+    f=[b.verts.new((x+r*math.cos(a),y-.25*s,zt+.5*s+r*math.sin(a))) for a,r in pts]; c=b.verts.new((x,y-.6*s,zt+.5*s)); e=b.verts.new((x,y+.1*s,zt+.5*s))
+    for i in range(10): b.faces.new((f[i],f[(i+1)%10],c)); b.faces.new((f[(i+1)%10],f[i],e))
+if WINTER and MODE in ('wide','mobile'): fir(-31,bank(-31)+.6,1.4,1.02)
+
 # ---- човни
 def boat(x,y,rz,s,c):
     P=T(x,y,.05,rz,s); b=bm(c); n=14; rings=[]
@@ -299,9 +326,9 @@ nt.links.new(g.outputs['Position'],mp.inputs[0]); nt.links.new(mp.outputs[0],no.
 # ---- світло
 wd=bpy.data.worlds.new('w'); sc.world=wd; wd.use_nodes=True; n=wd.node_tree.nodes; l=wd.node_tree.links
 tc=n.new('ShaderNodeTexCoord'); sx=n.new('ShaderNodeSeparateXYZ'); cr=n.new('ShaderNodeValToRGB'); l.new(tc.outputs['Generated'],sx.inputs[0]); l.new(sx.outputs[2],cr.inputs[0])
-cr.color_ramp.elements[0].color=lin('#FFE3BF'); cr.color_ramp.elements[0].position=0; cr.color_ramp.elements[1].color=lin('#8FD8E8'); cr.color_ramp.elements[1].position=.55
+cr.color_ramp.elements[0].color=lin('#FFE3BF'); cr.color_ramp.elements[0].position=0; cr.color_ramp.elements[1].color=lin('#A9D2F2' if WINTER else '#8FD8E8'); cr.color_ramp.elements[1].position=.55
 l.new(cr.outputs[0],n['Background'].inputs[0]); n['Background'].inputs[1].default_value=.62
-s=bpy.data.lights.new('sun','SUN'); s.energy=6.2; s.angle=math.radians(1.6); s.color=(1,.79,.55); so=bpy.data.objects.new('sun',s); sc.collection.objects.link(so); so.rotation_euler=(math.radians(57),0,math.radians(-58))
+s=bpy.data.lights.new('sun','SUN'); s.energy=5.2 if WINTER else 6.2; s.angle=math.radians(1.6); s.color=(1,.79,.55); so=bpy.data.objects.new('sun',s); sc.collection.objects.link(so); so.rotation_euler=(math.radians(57),0,math.radians(-58))
 
 # ---- камера
 cam=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cam); sc.collection.objects.link(co); sc.camera=co; co.rotation_euler=(math.pi/2,0,0); cam.clip_end=1000
@@ -319,5 +346,5 @@ for t in ('OPTIX','CUDA'):
         cy.device='GPU'; break
     except Exception as e: print(e)
 sc.view_settings.view_transform='Khronos PBR Neutral'; sc.view_settings.exposure=-.25
-if MODE=='wide': bpy.ops.wm.save_as_mainfile(filepath=OUT.rsplit('/',1)[0]+'/prague.blend')
+if MODE=='wide' and not WINTER: bpy.ops.wm.save_as_mainfile(filepath=OUT.rsplit('/',1)[0]+'/prague.blend')
 bpy.ops.render.render(write_still=True)

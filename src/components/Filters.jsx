@@ -1,1482 +1,341 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { supabase } from '../lib/supabase';
+import { useMemo, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { SlidersHorizontal, X } from 'lucide-react';
+import Icon3D from './Icon3D';
+import Modal from './Modal';
+import { useGigs } from './contexts/GigsContext';
 import { useJobs } from './contexts/JobsContext';
+import { useResumes } from './contexts/ResumesContext';
 import {
-  MapPin,
-  Briefcase,
-  Building2,
-  FileText,
-  Home,
-  Laptop,
-  Clock,
-  BarChart3,
-  Languages,
-  Factory,
-  Shield,
-  Users,
-  HeartHandshake,
-  SlidersHorizontal,
-  X,
-  Check,
-  ChevronDown,
-  RotateCcw,
-} from 'lucide-react';
+  EMPTY_FILTERS,
+  FILTERS,
+  JOB_PERKS,
+  chosenFilters,
+  countOptions,
+  filterItems,
+  perkOn,
+} from '../utils/jobFilters';
+import { industryLook } from '../utils/industryLook';
+import { plural } from '../utils/plural';
 
-// Початкові масиви без count
-const CITIES_BASE = [
-  { id: 'praha', label: 'Praha', normalized: 'Praha' },
-  { id: 'brno', label: 'Brno', normalized: 'Brno' },
-  { id: 'plzen', label: 'Plzeň', normalized: 'Plzeň' },
-  { id: 'ostrava', label: 'Ostrava', normalized: 'Ostrava' },
-  {
-    id: 'mlada',
-    label: 'Mladá Boleslav',
-    normalized: 'Mladá Boleslav',
-  },
-  { id: 'liberec', label: 'Liberec', normalized: 'Liberec' },
-  { id: 'olomouc', label: 'Olomouc', normalized: 'Olomouc' },
-  {
-    id: 'ceske',
-    label: 'České Budějovice',
-    normalized: 'České Budějovice',
-  },
-  {
-    id: 'hradec',
-    label: 'Hradec Králové',
-    normalized: 'Hradec Králové',
-  },
-  { id: 'other', label: 'Інші міста', normalized: null },
+const TYPES = [
+  { id: 'vacancy', label: 'Вакансії', icon: 'work', words: ['вакансію', 'вакансії', 'вакансій'] },
+  { id: 'gigs', label: 'Фушки', icon: 'gig', words: ['фушку', 'фушки', 'фушок'] },
+  { id: 'resume', label: 'Резюме', icon: 'cv', words: ['резюме', 'резюме', 'резюме'] },
 ];
 
-const CITY_ID_TO_NORMALIZED = {
-  praha: 'Praha',
-  brno: 'Brno',
-  plzen: 'Plzeň',
-  ostrava: 'Ostrava',
-  mlada: 'Mladá Boleslav',
-  liberec: 'Liberec',
-  olomouc: 'Olomouc',
-  ceske: 'České Budějovice',
-  hradec: 'Hradec Králové',
-};
-
-const INDUSTRIES_BASE = [
-  {
-    id: 'sklad',
-    label: 'Склад / логістика',
-    keywords: ['Склад', 'логістика', 'Складський', 'Amazon', 'DPD'],
-  },
-  {
-    id: 'vodiy',
-    label: 'Водій',
-    keywords: ['Водій', 'Driver', 'Řidič', 'водій'],
-  },
-  {
-    id: 'zavod',
-    label: 'Завод / виробництво',
-    keywords: ['Виробництво', 'Оператор', 'Škoda'],
-  },
-  { id: 'budivn', label: 'Будівництво', keywords: ['Будівництво'] },
-  {
-    id: 'kuhnia',
-    label: 'Кухня / ресторан',
-    keywords: ['Ресторан', 'Кухня', 'Кухар', 'Kozlovna'],
-  },
-  {
-    id: 'pryb',
-    label: 'Прибирання',
-    keywords: ['Прибирання', 'Прибиральниця', 'Hilton'],
-  },
-  {
-    id: 'it',
-    label: 'IT / Технології',
-    keywords: ['IT', 'Технології', 'Програміст', 'Розробник'],
-  },
-  {
-    id: 'office',
-    label: 'Офіс / Адміністрування',
-    keywords: ['Офіс', 'Адміністрування', 'Менеджер', 'Секретар'],
-  },
-  {
-    id: 'med',
-    label: 'Медицина / Фармацевтика',
-    keywords: ['Медицина', 'Фармацевтика', 'Лікар', 'Медсестра'],
-  },
-  {
-    id: 'education',
-    label: 'Освіта / Наука',
-    keywords: ['Освіта', 'Наука', 'Викладач', 'Вчитель'],
-  },
-];
-
-const LANGUAGES_BASE = [
-  { id: 'bez', label: 'Без чеської', tag: 'Без чеської' },
-  { id: 'bazova', label: 'Базова чеська', tag: 'Базова чеська' },
-  { id: 'vilna', label: 'Вільна чеська', tag: 'Вільна чеська' },
-];
-
-const WORK_TYPE_BASE = [
-  { id: 'direct', label: 'Прямий роботодавець', tag: 'Прямий роботодавець' },
-  { id: 'agency', label: 'Через агентство', tag: 'Через агентство' },
-];
-
-const CONTRACTS_BASE = [
-  { id: 'hpp', label: 'HPP (повна, офіційна)', tag: 'HPP' },
-  { id: 'dpc', label: 'DPČ (основна робота через агентуру)', tag: 'DPČ' },
-  { id: 'dpp', label: 'DPP (підробіток)', tag: 'DPP' },
-];
-
-const EMPLOYMENT_TYPES_BASE = [
-  { id: 'full', label: 'Повна зайнятість', schedule: 'Повна зайнятість' },
-  { id: 'part', label: 'Часткова зайнятість', schedule: 'Часткова зайнятість' },
-  { id: 'shift', label: 'Змінний графік', schedule: 'Змінний графік' },
-];
-
-const EXPERIENCE_LEVELS_BASE = [
-  { id: 'no', label: 'Без досвіду', value: 'no' },
-  { id: 'junior', label: '1-3 роки', value: 'junior' },
-  { id: 'senior', label: '3+ роки', value: 'senior' },
-];
-
-const HOUSING_OPTIONS_BASE = [
-  { id: 'provide', label: 'Надається житло', value: 'provide' },
-  { id: 'help', label: 'Допомога з пошуком', value: 'help' },
-  { id: 'not', label: 'Не надається', value: 'not' },
-];
-
-const INSURANCE_OPTIONS_BASE = [
-  { id: 'yes', label: 'Є медстраховка', value: true },
-  { id: 'no', label: 'Без медстраховки', value: false },
-];
-
-const ADVANCES_OPTIONS_BASE = [
-  { id: 'yes', label: 'Є аванси', value: true },
-  { id: 'no', label: 'Без авансів', value: false },
-];
-
-const GENDER_AUDIENCE_OPTIONS = [
-  { id: 'male', label: 'Для чоловіків' },
-  { id: 'female', label: 'Для жінок' },
-  { id: 'all', label: 'Для всіх' },
-];
-
-// Компоненти
-function CheckboxGroup({ items, onChange, selected, isLoading }) {
-  const toggle = useCallback(
-    (id) => {
-      const newSelected = selected.includes(id)
-        ? selected.filter((s) => s !== id)
-        : [...selected, id];
-      onChange(newSelected);
-    },
-    [selected, onChange],
-  );
-
-  return (
-    <div className="grid gap-2">
-      {items.map((item) => {
-        const isChecked = selected.includes(item.id);
-
-        return (
-          <label
-            key={item.id}
-            className={`group flex min-w-0 cursor-pointer items-start gap-2.5 rounded-2xl border px-3 py-2.5 transition-all duration-200 active:scale-[0.99] max-[380px]:px-2.5 max-[380px]:py-2 ${
-              isChecked
-                ? 'border-emerald-200 bg-emerald-50/90 shadow-[0_10px_24px_rgba(16,185,129,0.10)]'
-                : 'border-slate-200 bg-white/70 hover:border-emerald-200 hover:bg-emerald-50/45'
-            } ${isLoading ? 'pointer-events-none opacity-70' : ''}`}
-          >
-            <input
-              type="checkbox"
-              checked={isChecked}
-              onChange={() => toggle(item.id)}
-              disabled={isLoading}
-              className="sr-only"
-            />
-
-            <span
-              aria-hidden="true"
-              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-lg border transition-all duration-200 ${
-                isChecked
-                  ? 'border-emerald-600 bg-gradient-to-br from-emerald-600 to-teal-500 text-white shadow-[0_8px_18px_rgba(16,185,129,0.22)]'
-                  : 'border-slate-300 bg-white text-transparent group-hover:border-emerald-400'
-              }`}
-            >
-              <Check size={13} strokeWidth={3} />
-            </span>
-
-            <span className="min-w-0 flex-1 whitespace-normal break-normal text-left text-[13px] font-bold leading-snug text-slate-700 transition group-hover:text-emerald-700 max-[380px]:text-[12px]">
-              {item.label}
-            </span>
-
-            {isLoading ? (
-              <span className="h-5 w-8 shrink-0 animate-pulse rounded-full bg-slate-200" />
-            ) : (
-              item.count !== undefined && (
-                <span
-                  className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-black ${
-                    isChecked
-                      ? 'bg-white text-emerald-700 ring-1 ring-emerald-100'
-                      : 'bg-slate-100 text-slate-400'
-                  }`}
-                >
-                  {item.count}
-                </span>
-              )
-            )}
-          </label>
-        );
-      })}
-    </div>
-  );
-}
-
-function ToggleSwitch({ label, value, onChange, onReset }) {
-  return (
-    <div className="rounded-2xl border border-slate-200 bg-white/70 p-3 shadow-sm">
-      <div className="mb-2 text-xs font-bold leading-5 text-slate-500">
-        {label}
-      </div>
-
-      <div className="flex items-center gap-2">
-        <div className="grid flex-1 grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-slate-50 p-1">
-          <button
-            type="button"
-            className={`min-h-10 rounded-xl text-sm font-black transition ${
-              value === true
-                ? 'bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-100'
-                : 'text-slate-500 hover:bg-white hover:text-slate-800'
-            }`}
-            onClick={() => onChange(true)}
-          >
-            Так
-          </button>
-          <button
-            type="button"
-            className={`min-h-10 rounded-xl text-sm font-black transition ${
-              value === false
-                ? 'bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-100'
-                : 'text-slate-500 hover:bg-white hover:text-slate-800'
-            }`}
-            onClick={() => onChange(false)}
-          >
-            Ні
-          </button>
-        </div>
-
-        {value !== null && (
-          <button
-            type="button"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-red-100 bg-red-50 text-red-500 transition hover:bg-red-100"
-            onClick={onReset}
-            title="Скинути"
-          >
-            <X size={15} />
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
-const LISTING_TYPES = [
-  ['vacancy', 'Вакансії'],
-  ['gigs', 'Фушки'],
-  ['resume', 'Резюме'],
-];
-
-const hasTag = (job, label) =>
-  (job.tags || []).some((tag) => (tag?.label ?? tag) === label);
+const togglePerk = (filters, perk) => ({ [perk.key]: perkOn(filters, perk) ? perk.off : perk.on });
+const toggleOption = (filters, key, id) => ({
+  [key]: filters[key].includes(id) ? filters[key].filter((item) => item !== id) : [...filters[key], id],
+});
 
 // Найчастіші умови: один дотик замість вікна фільтрів
-const QUICK_FILTERS = [
+const QUICK = [
   {
     label: 'З житлом',
-    match: (job) => job.housing === 'provide',
-    isOn: (f) => f.housing.includes('provide'),
-    toggle: (f, on) => ({ housing: on ? [] : ['provide'] }),
-  },
-  {
-    label: 'Для пар',
-    match: (job) => job.couples === true,
-    isOn: (f) => f.couples === true,
-    toggle: (f, on) => ({ couples: on ? null : true }),
+    icon: 'home',
+    isOn: (filters) => filters.housing.includes('provide'),
+    toggle: (filters) => toggleOption(filters, 'housing', 'provide'),
   },
   {
     label: 'Без чеської',
-    match: (job) => hasTag(job, 'Без чеської'),
-    isOn: (f) => f.languages.includes('bez'),
-    toggle: (f, on) => ({
-      languages: on
-        ? f.languages.filter((id) => id !== 'bez')
-        : [...f.languages, 'bez'],
-    }),
+    icon: 'talk',
+    isOn: (filters) => filters.languages.includes('bez'),
+    toggle: (filters) => toggleOption(filters, 'languages', 'bez'),
   },
-  {
-    label: 'Є аванси',
-    match: (job) => job.advances === true,
-    isOn: (f) => f.advances.includes('yes'),
-    toggle: (f, on) => ({ advances: on ? [] : ['yes'] }),
-  },
+  ...JOB_PERKS.filter(({ key }) => ['couples', 'advances'].includes(key)).map((perk) => ({
+    label: perk.key === 'couples' ? 'Для пар' : perk.label,
+    icon: perk.icon,
+    isOn: (filters) => perkOn(filters, perk),
+    toggle: (filters) => togglePerk(filters, perk),
+  })),
 ];
 
-function FilterToolbar({
-  listingType,
-  onListingTypeChange,
-  filters,
-  onFilterChange,
-  activeFiltersCount,
-  onOpen,
-}) {
-  const { jobs } = useJobs();
-  const quick = useMemo(
-    () =>
-      QUICK_FILTERS.map((item) => ({
-        ...item,
-        count: (jobs || []).filter(item.match).length,
-      })),
-    [jobs],
+const Count = ({ children }) => <span className="choice__hint tabular-nums">{children}</span>;
+
+function Chosen({ items, onRemove, onReset }) {
+  const calm = useReducedMotion();
+  return (
+    <ul className="flex flex-wrap gap-2">
+      <AnimatePresence mode="popLayout" initial={false}>
+        {items.map(({ id, label, without }) => (
+          <motion.li
+            key={id}
+            layout={!calm}
+            initial={{ opacity: 0, scale: calm ? 1 : 0.7 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: calm ? 1 : 0.7 }}
+            transition={{ type: 'spring', stiffness: 480, damping: 30 }}
+          >
+            <button
+              type="button"
+              aria-label={`Прибрати умову: ${label}`}
+              onClick={() => onRemove(without)}
+              className="close-btn press inline-flex min-h-11 items-center gap-2 rounded-full bg-[#065F4F] pl-4 pr-3 text-[15px] font-semibold text-white transition-colors hover:bg-[#04483C]"
+            >
+              {label}
+              <X size={16} className="text-[#FFD75E]" />
+            </button>
+          </motion.li>
+        ))}
+        {onReset && (
+          <motion.li key="reset" layout={!calm}>
+            <button
+              type="button"
+              onClick={onReset}
+              className="press min-h-11 rounded-full px-3.5 text-[15px] font-semibold text-emerald-800 transition hover:bg-[#DDF3EA]"
+            >
+              Скинути все
+            </button>
+          </motion.li>
+        )}
+      </AnimatePresence>
+    </ul>
+  );
+}
+
+function OptionGroup({ group, filters, counts, onPatch }) {
+  const id = `filter-${group.key}`;
+  return (
+    <section aria-labelledby={id} className="filter-card">
+      <h3 id={id} className="flex items-center gap-2.5 text-[17px] font-bold">
+        <Icon3D name={group.icon} className="h-9 w-9" />
+        {group.title}
+      </h3>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {group.options.map(([option, label, hint]) => {
+          const on = filters[group.key].includes(option);
+          const count = counts[`${group.key}:${option}`];
+          return (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onPatch(toggleOption(filters, group.key, option))}
+              className={`choice choice--small choice--card ${!count && !on ? 'opacity-55' : ''}`}
+            >
+              <span>
+                {label}
+                {hint && <span className="choice__hint"> {hint}</span>}
+              </span>
+              <Count>{count}</Count>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function FilterWindow({ open, onClose, type, items, filters, chosen, onPatch, onReset, onShow }) {
+  const { groups, perks } = FILTERS[type];
+  const counts = useMemo(() => (open ? countOptions(type, items, filters) : {}), [open, type, items, filters]);
+  const total = useMemo(() => (open ? filterItems(type, items, filters).length : 0), [open, type, items, filters]);
+  const { words } = TYPES.find(({ id }) => id === type);
+  const industries = groups.find(({ key }) => key === 'industries');
+  // Галузі, у яких немає жодної вакансії, не показуємо
+  const live = industries?.options.filter(
+    ([id]) => filters.industries.includes(id) || items.some((item) => industries.test(item, id)),
   );
 
   return (
-    <div className="mb-7 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-      <div className="flex rounded-full bg-[#DDF3EA] p-1 lg:w-auto">
-        {LISTING_TYPES.map(([id, label]) => (
+    <Modal
+      open={open}
+      onClose={onClose}
+      icon={SlidersHorizontal}
+      title="Фільтри"
+      width={groups.length > 1 ? 'sm:max-w-[860px]' : 'sm:max-w-[560px]'}
+      above={chosen.length > 0 && <Chosen items={chosen} onRemove={onPatch} />}
+      footer={
+        <div className="flex gap-2.5">
           <button
-            key={id}
             type="button"
-            aria-pressed={listingType === id}
-            onClick={() => onListingTypeChange(id)}
-            className={`min-h-11 flex-1 rounded-full px-5 text-base font-semibold transition ${
-              listingType === id
-                ? 'bg-white text-emerald-800 shadow-[0_6px_16px_-10px_rgba(4,90,72,0.7)]'
-                : 'text-[#2F5247] hover:text-ink'
-            }`}
+            onClick={onReset}
+            disabled={!chosen.length}
+            className="press min-h-[56px] shrink-0 rounded-[20px] bg-[#EAF7F1] px-5 text-base font-semibold text-emerald-800 transition hover:bg-[#D5F6E9] disabled:opacity-45"
           >
-            {label}
+            Скинути
           </button>
-        ))}
-      </div>
-
-      <div className="scroll-row -mx-4 flex items-center gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
-        <button
-          type="button"
-          onClick={onOpen}
-          className="inline-flex min-h-[46px] shrink-0 items-center gap-2 rounded-full px-4 text-[15px] font-semibold text-emerald-700 transition hover:bg-[#DDF3EA] max-lg:bg-[#DDF3EA] lg:order-last"
-        >
-          <SlidersHorizontal size={18} />
-          Усі фільтри
-          {activeFiltersCount > 0 && (
-            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-emerald-700 px-1.5 text-[13px] text-white">
-              {activeFiltersCount}
+          <button
+            type="button"
+            onClick={onShow}
+            disabled={total === 0}
+            className="brand-gradient min-h-[56px] min-w-0 flex-1 rounded-[20px] px-5 text-[17px] font-semibold text-white transition disabled:opacity-55"
+          >
+            <span aria-live="polite">
+              {total ? `Показати ${total} ${plural(total, ...words)}` : 'Нічого не підходить, приберіть умову'}
             </span>
-          )}
-        </button>
-        {listingType === 'vacancy' &&
-          quick.map(({ label, isOn, toggle, count }) => {
-            const on = isOn(filters);
+          </button>
+        </div>
+      }
+    >
+      <div className="grid gap-4">
+        {live?.length > 0 && (
+          <section aria-labelledby="filter-industries">
+            <h3 id="filter-industries" className="mb-3 text-[17px] font-bold">
+              Яка робота
+            </h3>
+            <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+              {live.map(([id, label]) => {
+                const { icon, tone } = industryLook(id);
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={filters.industries.includes(id)}
+                    onClick={() => onPatch(toggleOption(filters, 'industries', id))}
+                    className="choice choice--tile !gap-1.5"
+                  >
+                    <span className={`choice__tile ${tone}`}>
+                      <Icon3D name={icon} className="h-[50px] w-[50px]" />
+                    </span>
+                    <span className="leading-tight">
+                      {label}
+                      <span className="choice__hint block text-sm tabular-nums">{counts[`industries:${id}`]}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {perks.length > 0 && (
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {perks.map((perk) => (
+              <button
+                key={perk.key}
+                type="button"
+                aria-pressed={perkOn(filters, perk)}
+                onClick={() => onPatch(togglePerk(filters, perk))}
+                className="choice group !gap-2.5 !px-2.5 !text-[15px]"
+              >
+                <Icon3D name={perk.icon} className="h-10 w-10 shrink-0" />
+                <span className="min-w-0 leading-tight">
+                  {perk.label}
+                  <span className="choice__hint block text-sm tabular-nums">{counts[perk.key]}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div>
+          {groups
+            .filter(({ key }) => key === 'cities')
+            .map((group) => (
+              <OptionGroup key={group.key} group={group} filters={filters} counts={counts} onPatch={onPatch} />
+            ))}
+          <div className="gap-3 sm:columns-2">
+            {groups
+              .filter(({ key }) => key !== 'industries' && key !== 'cities')
+              .map((group) => (
+                <OptionGroup key={group.key} group={group} filters={filters} counts={counts} onPatch={onPatch} />
+              ))}
+          </div>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+function Filters({ listingType, onListingTypeChange, filters, onFilterChange }) {
+  const calm = useReducedMotion();
+  const { jobs } = useJobs();
+  const { gigs } = useGigs();
+  const { resumes } = useResumes();
+  const [open, setOpen] = useState(false);
+
+  const items = { vacancy: jobs, gigs, resume: resumes }[listingType] || [];
+  const chosen = chosenFilters(listingType, filters);
+
+  const patch = (change) => onFilterChange({ ...filters, ...change });
+  const reset = () => onFilterChange(EMPTY_FILTERS);
+  const show = () => {
+    setOpen(false);
+    // Прокрутка після того, як вікно відпустить сторінку
+    setTimeout(() => {
+      document.getElementById('listing')?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    }, 260);
+  };
+
+  return (
+    <div className="mb-7 grid gap-3.5">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div role="group" aria-label="Що показати" className="flex rounded-full bg-[#DDF3EA] p-1">
+          {TYPES.map(({ id, label, icon }) => {
+            const active = listingType === id;
             return (
               <button
-                key={label}
+                key={id}
                 type="button"
-                aria-pressed={on}
-                onClick={() => onFilterChange({ ...filters, ...toggle(filters, on) })}
-                className={`min-h-[46px] shrink-0 whitespace-nowrap rounded-full px-[18px] text-[15px] font-semibold shadow-[0_6px_18px_-12px_rgba(4,90,72,0.5)] transition ${
-                  on ? 'bg-[#065F4F] text-white' : 'bg-white text-ink hover:bg-[#EFFAF6]'
+                aria-pressed={active}
+                onClick={() => onListingTypeChange(id)}
+                className={`group relative flex min-h-[50px] flex-1 items-center justify-center gap-1.5 rounded-full pl-2.5 pr-3.5 text-base font-semibold transition-colors sm:pl-3.5 sm:pr-5 ${
+                  active ? 'text-emerald-800' : 'text-[#2F5247] hover:text-ink'
                 }`}
               >
-                {label}
-                {count > 0 && (
-                  <span className={`ml-1.5 font-normal ${on ? 'text-[#C5F3E4]' : 'text-[#48655C]'}`}>
-                    {count}
-                  </span>
+                {active && (
+                  <motion.span
+                    layoutId={calm ? undefined : 'listing-type'}
+                    transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                    className="absolute inset-0 rounded-full bg-white shadow-[0_8px_18px_-10px_rgba(4,90,72,0.7)]"
+                  />
                 )}
+                <Icon3D name={icon} className="relative h-8 w-8" />
+                <span className="relative">{label}</span>
               </button>
             );
           })}
-      </div>
-    </div>
-  );
-}
-
-// Вікно з усіма фільтрами: знизу на телефоні, по центру на комп'ютері
-function FilterModal({
-  isOpen,
-  onClose,
-  listingType,
-  onListingTypeChange,
-  selectedCities,
-  setSelectedCities,
-  selectedIndustries,
-  setSelectedIndustries,
-  selectedLanguages,
-  setSelectedLanguages,
-  selectedWorkType,
-  setSelectedWorkType,
-  selectedContracts,
-  setSelectedContracts,
-  selectedEmployment,
-  setSelectedEmployment,
-  selectedExperience,
-  setSelectedExperience,
-  selectedHousing,
-  selectedInsurance,
-  setSelectedInsurance,
-  selectedAdvances,
-  setSelectedAdvances,
-  selectedGenderAudience,
-  setSelectedGenderAudience,
-  selectedCouples,
-  setSelectedCouples,
-  setSelectedHousing,
-  remoteWork,
-  setRemoteWork,
-  onReset,
-  onApply,
-  citiesData,
-  industriesData,
-  languagesData,
-  workTypeData,
-  contractsData,
-  employmentData,
-  experienceData,
-  housingData,
-  insuranceData,
-  advancesData,
-  genderAudienceData,
-  isLoadingCounts,
-}) {
-  // Локальний стан для тимчасових змін у модалці
-  const [localListingType, setLocalListingType] = useState(listingType);
-  const [localCities, setLocalCities] = useState(selectedCities);
-  const [localIndustries, setLocalIndustries] = useState(selectedIndustries);
-  const [localLanguages, setLocalLanguages] = useState(selectedLanguages);
-  const [localWorkType, setLocalWorkType] = useState(selectedWorkType);
-  const [localContracts, setLocalContracts] = useState(selectedContracts);
-  const [localEmployment, setLocalEmployment] = useState(selectedEmployment);
-  const [localExperience, setLocalExperience] = useState(selectedExperience);
-  const [localHousing, setLocalHousing] = useState(selectedHousing);
-  const [localInsurance, setLocalInsurance] = useState(selectedInsurance);
-  const [localAdvances, setLocalAdvances] = useState(selectedAdvances);
-  const [localGenderAudience, setLocalGenderAudience] = useState(
-    selectedGenderAudience,
-  );
-  const [localRemote, setLocalRemote] = useState(remoteWork);
-  const [localCouples, setLocalCouples] = useState(selectedCouples);
-
-  // Синхронізація локального стану з пропсами при відкритті модалки
-  useEffect(() => {
-    if (isOpen) {
-      setLocalListingType(listingType);
-      setLocalCities([...selectedCities]);
-      setLocalIndustries([...selectedIndustries]);
-      setLocalLanguages([...selectedLanguages]);
-      setLocalWorkType([...selectedWorkType]);
-      setLocalContracts([...selectedContracts]);
-      setLocalEmployment([...selectedEmployment]);
-      setLocalExperience([...selectedExperience]);
-      setLocalHousing([...selectedHousing]);
-      setLocalInsurance([...selectedInsurance]);
-      setLocalAdvances([...selectedAdvances]);
-      setLocalGenderAudience([...selectedGenderAudience]);
-      setLocalCouples(selectedCouples);
-      setLocalRemote(remoteWork);
-    }
-  }, [
-    isOpen,
-    listingType,
-    selectedCities,
-    selectedIndustries,
-    selectedLanguages,
-    selectedWorkType,
-    selectedContracts,
-    selectedEmployment,
-    selectedExperience,
-    selectedHousing,
-    selectedInsurance,
-    selectedAdvances,
-    selectedGenderAudience,
-    selectedCouples,
-    remoteWork,
-  ]);
-
-  // Блокуємо скрол при відкритті
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const html = document.documentElement;
-    const body = document.body;
-
-    html.classList.add('modal-open');
-    body.classList.add('modal-open');
-
-    const preventScroll = (e) => {
-      if (!e.target.closest('.filter-body')) {
-        e.preventDefault();
-      }
-    };
-
-    document.addEventListener('touchmove', preventScroll, { passive: false });
-
-    return () => {
-      html.classList.remove('modal-open');
-      body.classList.remove('modal-open');
-      document.removeEventListener('touchmove', preventScroll);
-    };
-  }, [isOpen]);
-
-  // Функція для скидання локальних фільтрів
-  const handleLocalReset = () => {
-    setLocalCities([]);
-    setLocalIndustries([]);
-    setLocalLanguages([]);
-    setLocalWorkType([]);
-    setLocalContracts([]);
-    setLocalEmployment([]);
-    setLocalExperience([]);
-    setLocalHousing([]);
-    setLocalInsurance([]);
-    setLocalAdvances([]);
-    setLocalGenderAudience([]);
-    setLocalCouples(null);
-    setLocalRemote(null);
-  };
-
-  // Функція для застосування локальних фільтрів
-  const handleLocalApply = () => {
-    if (localListingType !== listingType) {
-      onListingTypeChange(localListingType);
-    }
-
-    setSelectedCities(localCities);
-    setSelectedIndustries(localIndustries);
-    setSelectedLanguages(localLanguages);
-    setSelectedWorkType(localWorkType);
-    setSelectedContracts(localContracts);
-    setSelectedEmployment(localEmployment);
-    setSelectedExperience(localExperience);
-    setSelectedHousing(localHousing);
-    setSelectedInsurance(localInsurance);
-    setSelectedAdvances(localAdvances);
-    setSelectedGenderAudience(localGenderAudience);
-    setSelectedCouples(localCouples);
-    setRemoteWork(localRemote);
-
-    onApply({
-      cities: localCities,
-      industries: localIndustries,
-      languages: localLanguages,
-      workType: localWorkType,
-      contracts: localContracts,
-      employment: localEmployment,
-      experience: localExperience,
-      housing: localHousing,
-      insurance: localInsurance,
-      advances: localAdvances,
-      genderAudience: localGenderAudience,
-      couples: localCouples,
-      remote: localRemote,
-      listingType: localListingType,
-    });
-  };
-
-  // Підрахунок активних фільтрів для статистики
-  const activeCount =
-    localCities.length +
-    localIndustries.length +
-    localLanguages.length +
-    localWorkType.length +
-    localContracts.length +
-    localEmployment.length +
-    localExperience.length +
-    localHousing.length +
-    localInsurance.length +
-    localAdvances.length +
-    localGenderAudience.length +
-    (localCouples !== null ? 1 : 0) +
-    (localRemote !== null ? 1 : 0);
-
-  if (!isOpen) return null;
-
-  return (
-    <div
-      className="fixed inset-0 z-[2000] flex items-end justify-center bg-[#04211A]/50 backdrop-blur-sm lg:items-center lg:p-6"
-      onClick={onClose}
-    >
-      <div
-        className="flex max-h-[90dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-t-[30px] bg-white lg:max-w-[1040px] lg:rounded-[32px] shadow-[0_-24px_70px_rgba(15,23,42,0.24)]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex shrink-0 justify-center px-4 pb-1 pt-3 lg:hidden">
-          <div className="h-1 w-12 rounded-full bg-slate-200"></div>
         </div>
 
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 pb-4 pt-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <h3 className="text-xl font-black tracking-[-0.03em] text-slate-950">
-              Фільтри
-            </h3>
-            {activeCount > 0 && (
-              <div className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-black text-emerald-700 ring-1 ring-emerald-100">
-                Активно: {activeCount}
-              </div>
-            )}
-          </div>
-
-          <button
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-500 transition hover:bg-slate-100"
-            onClick={onClose}
-          >
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-              <path
-                d="M15 5L5 15M5 5l10 10"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-            </svg>
-          </button>
-        </div>
-
-        <div className="filter-body flex-1 overflow-y-auto overscroll-contain px-4 py-4 lg:columns-3 lg:gap-4 lg:px-6 [-webkit-overflow-scrolling:touch]">
-          <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
-            <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
-              <MapPin size={16} className="text-emerald-600" />
-              Місто
-            </div>
-            <CheckboxGroup
-              items={citiesData}
-              selected={localCities}
-              onChange={setLocalCities}
-              isLoading={isLoadingCounts}
-            />
-          </div>
-
-          {localListingType === 'vacancy' && (
-            <>
-              <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
-                <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
-                  <Briefcase size={16} className="text-emerald-600" />
-                  Галузь
-                </div>
-                <CheckboxGroup
-                  items={industriesData}
-                  selected={localIndustries}
-                  onChange={setLocalIndustries}
-                  isLoading={isLoadingCounts}
-                />
-              </div>
-
-              <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
-                <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
-                  <Building2 size={16} className="text-emerald-600" />
-                  Тип роботодавця
-                </div>
-                <CheckboxGroup
-                  items={workTypeData}
-                  selected={localWorkType}
-                  onChange={setLocalWorkType}
-                  isLoading={isLoadingCounts}
-                />
-              </div>
-
-              <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
-                <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
-                  <FileText size={16} className="text-emerald-600" />
-                  Тип контракту
-                </div>
-                <CheckboxGroup
-                  items={contractsData}
-                  selected={localContracts}
-                  onChange={setLocalContracts}
-                  isLoading={isLoadingCounts}
-                />
-              </div>
-
-              <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
-                <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
-                  <Home size={16} className="text-emerald-600" />
-                  Житло
-                </div>
-                <CheckboxGroup
-                  items={housingData}
-                  selected={localHousing}
-                  onChange={setLocalHousing}
-                  isLoading={isLoadingCounts}
-                />
-              </div>
-
-              <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
-                <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
-                  <Shield size={16} className="text-emerald-600" />
-                  Медстраховка
-                </div>
-                <CheckboxGroup
-                  items={insuranceData}
-                  selected={localInsurance}
-                  onChange={setLocalInsurance}
-                  isLoading={isLoadingCounts}
-                />
-              </div>
-
-              <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
-                <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
-                  <Briefcase size={16} className="text-emerald-600" />
-                  Аванси
-                </div>
-                <CheckboxGroup
-                  items={advancesData}
-                  selected={localAdvances}
-                  onChange={setLocalAdvances}
-                  isLoading={isLoadingCounts}
-                />
-              </div>
-
-              <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
-                <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
-                  <Users size={16} className="text-emerald-600" />
-                  Для кого
-                </div>
-                <CheckboxGroup
-                  items={genderAudienceData}
-                  selected={localGenderAudience}
-                  onChange={setLocalGenderAudience}
-                  isLoading={isLoadingCounts}
-                />
-              </div>
-
-              <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
-                <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
-                  <HeartHandshake size={16} className="text-emerald-600" />
-                  Сімейні пари
-                </div>
-                <ToggleSwitch
-                  label="Підходить для сімейних пар"
-                  value={localCouples}
-                  onChange={setLocalCouples}
-                  onReset={() => setLocalCouples(null)}
-                />
-              </div>
-
-              <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
-                <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
-                  <Laptop size={16} className="text-emerald-600" />
-                  Віддалена робота
-                </div>
-                <ToggleSwitch
-                  label="Можливість працювати віддалено"
-                  value={localRemote}
-                  onChange={setLocalRemote}
-                  onReset={() => setLocalRemote(null)}
-                />
-              </div>
-            </>
+        <div className="scroll-row -mx-4 flex items-center gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
+          {items.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              aria-haspopup="dialog"
+              className="brand-gradient inline-flex min-h-[50px] shrink-0 items-center gap-2 rounded-full px-5 text-[15px] font-semibold text-white transition lg:order-last"
+            >
+              <SlidersHorizontal size={18} />
+              Усі фільтри
+              {chosen.length > 0 && (
+                <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[#FFD75E] px-1.5 text-[13px] text-ink">
+                  {chosen.length}
+                </span>
+              )}
+            </button>
           )}
-
-          <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
-            <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
-              <Clock size={16} className="text-emerald-600" />
-              Тип зайнятості
-            </div>
-            <CheckboxGroup
-              items={employmentData}
-              selected={localEmployment}
-              onChange={setLocalEmployment}
-              isLoading={isLoadingCounts}
-            />
-          </div>
-
-          <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
-            <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
-              <BarChart3 size={16} className="text-emerald-600" />
-              Досвід роботи
-            </div>
-            <CheckboxGroup
-              items={experienceData}
-              selected={localExperience}
-              onChange={setLocalExperience}
-              isLoading={isLoadingCounts}
-            />
-          </div>
-
-          <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
-            <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
-              <Languages size={16} className="text-emerald-600" />
-              Мова
-            </div>
-            <CheckboxGroup
-              items={languagesData}
-              selected={localLanguages}
-              onChange={setLocalLanguages}
-              isLoading={isLoadingCounts}
-            />
-          </div>
-        </div>
-
-        <div className="grid shrink-0 grid-cols-2 gap-3 border-t border-slate-200 bg-white px-4 py-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
-          <button
-            className="min-h-12 rounded-2xl border border-slate-200 bg-white text-sm font-black text-slate-600 transition hover:bg-slate-50"
-            onClick={handleLocalReset}
-          >
-            Скинути всі
-          </button>
-          <button
-            className="min-h-12 rounded-2xl brand-gradient text-sm font-black text-white transition hover:brightness-110"
-            onClick={handleLocalApply}
-          >
-            Застосувати
-          </button>
+          {listingType === 'vacancy' &&
+            QUICK.map(({ label, icon, isOn, toggle }) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={isOn(filters)}
+                onClick={() => patch(toggle(filters))}
+                className="quick-chip group press"
+              >
+                <Icon3D name={icon} className="h-[30px] w-[30px]" />
+                {label}
+              </button>
+            ))}
         </div>
       </div>
+
+      {chosen.length > 0 && <Chosen items={chosen} onRemove={patch} onReset={reset} />}
+
+      <FilterWindow
+        open={open}
+        onClose={() => setOpen(false)}
+        type={listingType}
+        items={items}
+        filters={filters}
+        chosen={chosen}
+        onPatch={patch}
+        onReset={reset}
+        onShow={show}
+      />
     </div>
-  );
-}
-
-function Filters({
-  listingType,
-  onListingTypeChange,
-  onFilterChange,
-  resetTrigger,
-  currentFilters,
-}) {
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [selectedCities, setSelectedCities] = useState(
-    currentFilters?.cities || [],
-  );
-  const [selectedIndustries, setSelectedIndustries] = useState(
-    currentFilters?.industries || [],
-  );
-  const [selectedLanguages, setSelectedLanguages] = useState(
-    currentFilters?.languages || [],
-  );
-  const [selectedWorkType, setSelectedWorkType] = useState(
-    currentFilters?.workType || [],
-  );
-  const [selectedContracts, setSelectedContracts] = useState(
-    currentFilters?.contracts || [],
-  );
-  const [selectedEmployment, setSelectedEmployment] = useState(
-    currentFilters?.employment || [],
-  );
-  const [selectedExperience, setSelectedExperience] = useState(
-    currentFilters?.experience || [],
-  );
-  const [selectedHousing, setSelectedHousing] = useState(
-    currentFilters?.housing || [],
-  );
-  const [remoteWork, setRemoteWork] = useState(currentFilters?.remote ?? null);
-
-  const [selectedInsurance, setSelectedInsurance] = useState(
-    currentFilters?.insurance || [],
-  );
-  const [selectedAdvances, setSelectedAdvances] = useState(
-    currentFilters?.advances || [],
-  );
-  const [selectedGenderAudience, setSelectedGenderAudience] = useState(
-    currentFilters?.genderAudience || [],
-  );
-  const [selectedCouples, setSelectedCouples] = useState(
-    currentFilters?.couples ?? null,
-  );
-
-  const [citiesData, setCitiesData] = useState(
-    CITIES_BASE.map((c) => ({ ...c, count: 0 })),
-  );
-  const [industriesData, setIndustriesData] = useState(
-    INDUSTRIES_BASE.map((i) => ({ ...i, count: 0 })),
-  );
-  const [languagesData, setLanguagesData] = useState(
-    LANGUAGES_BASE.map((l) => ({ ...l, count: 0 })),
-  );
-  const [workTypeData, setWorkTypeData] = useState(
-    WORK_TYPE_BASE.map((w) => ({ ...w, count: 0 })),
-  );
-  const [contractsData, setContractsData] = useState(
-    CONTRACTS_BASE.map((c) => ({ ...c, count: 0 })),
-  );
-  const [employmentData, setEmploymentData] = useState(
-    EMPLOYMENT_TYPES_BASE.map((e) => ({ ...e, count: 0 })),
-  );
-  const [experienceData, setExperienceData] = useState(
-    EXPERIENCE_LEVELS_BASE.map((e) => ({ ...e, count: 0 })),
-  );
-  const [housingData, setHousingData] = useState(
-    HOUSING_OPTIONS_BASE.map((h) => ({ ...h, count: 0 })),
-  );
-
-  const [insuranceData, setInsuranceData] = useState(
-    INSURANCE_OPTIONS_BASE.map((i) => ({ ...i, count: 0 })),
-  );
-  const [advancesData, setAdvancesData] = useState(
-    ADVANCES_OPTIONS_BASE.map((a) => ({ ...a, count: 0 })),
-  );
-  const [genderAudienceData, setGenderAudienceData] = useState(
-    GENDER_AUDIENCE_OPTIONS.map((g) => ({ ...g, count: 0 })),
-  );
-
-  const [isLoadingCounts, setIsLoadingCounts] = useState(true);
-
-  const normalizeFilterCity = (item) => {
-    if (!item) return null;
-
-    const raw = item.normalized_city || item.city || '';
-    if (!raw) return null;
-
-    const normalized = raw
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[.,/\\;:_|()[\]{}]+/g, ' ')
-      .replace(/[-–—]+/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-
-    if (
-      normalized.includes('praha') ||
-      normalized.includes('prague') ||
-      normalized.includes('praga') ||
-      normalized.includes('прага')
-    ) {
-      return 'Praha';
-    }
-
-    if (normalized.includes('brno') || normalized.includes('брно'))
-      return 'Brno';
-
-    if (
-      normalized.includes('plzen') ||
-      normalized.includes('pilsen') ||
-      normalized.includes('пльзень') ||
-      normalized.includes('плзень')
-    ) {
-      return 'Plzeň';
-    }
-
-    if (normalized.includes('ostrava') || normalized.includes('острава'))
-      return 'Ostrava';
-
-    if (normalized.includes('mlada boleslav')) return 'Mladá Boleslav';
-    if (normalized.includes('liberec') || normalized.includes('ліберець'))
-      return 'Liberec';
-    if (normalized.includes('olomouc') || normalized.includes('оломоуц'))
-      return 'Olomouc';
-
-    if (
-      normalized.includes('ceske budejovice') ||
-      normalized.includes('budejovice') ||
-      normalized.includes('будейовіце')
-    ) {
-      return 'České Budějovice';
-    }
-
-    if (
-      normalized.includes('hradec kralove') ||
-      normalized.includes('градец')
-    ) {
-      return 'Hradec Králové';
-    }
-
-    return raw;
-  };
-
-  // Завантаження реальних count з БД (залишаємо без змін)
-  useEffect(() => {
-    const fetchAllCounts = async () => {
-      setIsLoadingCounts(true);
-
-      try {
-        let data = [];
-
-        if (listingType === 'vacancy') {
-          const { data: jobs, error } = await supabase
-            .from('jobs')
-            .select(
-              'city, normalized_city, tags, schedule, experience, housing, remote, work_type, contract_type, language, industry, medical_insurance, advances, gender_audience',
-            );
-          if (error) throw error;
-          data = jobs || [];
-        } else {
-          const { data: resumes, error } = await supabase
-            .from('resumes')
-            .select('city, schedule, experience, language');
-
-          if (error) throw error;
-          data = resumes || [];
-        }
-
-        // Підрахунок для міст
-        const cityCounts = {};
-
-        const knownCities = Object.values(CITY_ID_TO_NORMALIZED);
-
-        CITIES_BASE.forEach((city) => {
-          if (city.id === 'other') {
-            cityCounts.other = data.filter((item) => {
-              const normalized = normalizeFilterCity(item);
-              return normalized && !knownCities.includes(normalized);
-            }).length;
-            return;
-          }
-
-          cityCounts[city.id] = data.filter((item) => {
-            const normalized = normalizeFilterCity(item);
-            return normalized === city.normalized;
-          }).length;
-        });
-
-        // Підрахунок для галузей
-        const industryCounts = {};
-        if (listingType === 'vacancy') {
-          // 🔍 ЛОГ ВСІХ INDUSTRY З БД
-          console.log('=== RAW INDUSTRY VALUES FROM DB ===');
-          data.forEach((item) => {
-            console.log(
-              `Job: ${item.title}, Industry field: "${item.industry}", Type: ${typeof item.industry}`,
-            );
-          });
-
-          INDUSTRIES_BASE.forEach((industry) => {
-            industryCounts[industry.id] = data.filter((item) => {
-              return (
-                item.industry &&
-                item.industry.toLowerCase() === industry.id.toLowerCase()
-              );
-            }).length;
-          });
-
-          console.log('Industry counts:', industryCounts);
-        }
-
-        // Підрахунок для мов
-        const languageCounts = {};
-        LANGUAGES_BASE.forEach((lang) => {
-          if (listingType === 'vacancy') {
-            languageCounts[lang.id] = data.filter((item) => {
-              return (
-                item.tags &&
-                item.tags.some((tag) => {
-                  const tagLabel = typeof tag === 'object' ? tag.label : tag;
-                  return tagLabel === lang.tag;
-                })
-              );
-            }).length;
-          } else {
-            languageCounts[lang.id] = data.filter((item) => {
-              const languageValue = item.language;
-              if (!languageValue) return false;
-              if (languageValue === lang.id) return true;
-              if (Array.isArray(languageValue)) {
-                return languageValue.some((v) => v === lang.id);
-              }
-              return false;
-            }).length;
-          }
-        });
-
-        // Підрахунок для типу роботодавця
-        const workTypeCounts = {};
-        if (listingType === 'vacancy') {
-          WORK_TYPE_BASE.forEach((type) => {
-            workTypeCounts[type.id] = data.filter((item) => {
-              return (
-                item.work_type === type.id ||
-                (item.tags &&
-                  item.tags.some((tag) => {
-                    const tagLabel = typeof tag === 'object' ? tag.label : tag;
-                    return tagLabel === type.tag;
-                  }))
-              );
-            }).length;
-          });
-        }
-
-        // Підрахунок для типів контракту
-        const contractCounts = {};
-        if (listingType === 'vacancy') {
-          CONTRACTS_BASE.forEach((contract) => {
-            contractCounts[contract.id] = data.filter((item) => {
-              return (
-                item.contract_type === contract.id ||
-                (item.tags &&
-                  item.tags.some((tag) => {
-                    const tagLabel = typeof tag === 'object' ? tag.label : tag;
-                    return tagLabel === contract.tag;
-                  }))
-              );
-            }).length;
-          });
-        }
-
-        // Підрахунок для типів зайнятості
-        const employmentCounts = {};
-        EMPLOYMENT_TYPES_BASE.forEach((emp) => {
-          employmentCounts[emp.id] = data.filter(
-            (item) => item.schedule === emp.schedule,
-          ).length;
-        });
-
-        // Підрахунок для досвіду
-        const experienceCounts = {};
-        EXPERIENCE_LEVELS_BASE.forEach((exp) => {
-          experienceCounts[exp.id] = data.filter(
-            (item) => item.experience === exp.value,
-          ).length;
-        });
-
-        // Підрахунок для житла
-        const housingCounts = {};
-        if (listingType === 'vacancy') {
-          HOUSING_OPTIONS_BASE.forEach((housing) => {
-            housingCounts[housing.id] = data.filter(
-              (item) => item.housing === housing.value,
-            ).length;
-          });
-        }
-
-        const insuranceCounts = { yes: 0, no: 0 };
-        const advancesCounts = { yes: 0, no: 0 };
-        const genderAudienceCounts = { male: 0, female: 0, all: 0 };
-
-        if (listingType === 'vacancy') {
-          data.forEach((item) => {
-            if (item.medical_insurance === true) insuranceCounts.yes += 1;
-            if (item.medical_insurance === false) insuranceCounts.no += 1;
-
-            if (item.advances === true) advancesCounts.yes += 1;
-            if (item.advances === false) advancesCounts.no += 1;
-
-            if (
-              item.gender_audience &&
-              genderAudienceCounts[item.gender_audience] !== undefined
-            ) {
-              genderAudienceCounts[item.gender_audience] += 1;
-            }
-          });
-        }
-
-        setCitiesData(
-          CITIES_BASE.map((city) => ({
-            ...city,
-            count: cityCounts[city.id] || 0,
-          })),
-        );
-
-        if (listingType === 'vacancy') {
-          setIndustriesData(
-            INDUSTRIES_BASE.map((industry) => ({
-              ...industry,
-              count: industryCounts[industry.id] || 0,
-            })),
-          );
-          setWorkTypeData(
-            WORK_TYPE_BASE.map((type) => ({
-              ...type,
-              count: workTypeCounts[type.id] || 0,
-            })),
-          );
-          setContractsData(
-            CONTRACTS_BASE.map((contract) => ({
-              ...contract,
-              count: contractCounts[contract.id] || 0,
-            })),
-          );
-          setHousingData(
-            HOUSING_OPTIONS_BASE.map((housing) => ({
-              ...housing,
-              count: housingCounts[housing.id] || 0,
-            })),
-          );
-          setInsuranceData(
-            INSURANCE_OPTIONS_BASE.map((item) => ({
-              ...item,
-              count: insuranceCounts[item.id] || 0,
-            })),
-          );
-
-          setAdvancesData(
-            ADVANCES_OPTIONS_BASE.map((item) => ({
-              ...item,
-              count: advancesCounts[item.id] || 0,
-            })),
-          );
-
-          setGenderAudienceData(
-            GENDER_AUDIENCE_OPTIONS.map((item) => ({
-              ...item,
-              count: genderAudienceCounts[item.id] || 0,
-            })),
-          );
-        } else {
-          setIndustriesData(
-            INDUSTRIES_BASE.map((industry) => ({ ...industry, count: 0 })),
-          );
-          setWorkTypeData(
-            WORK_TYPE_BASE.map((type) => ({ ...type, count: 0 })),
-          );
-          setContractsData(
-            CONTRACTS_BASE.map((contract) => ({ ...contract, count: 0 })),
-          );
-          setHousingData(
-            HOUSING_OPTIONS_BASE.map((housing) => ({ ...housing, count: 0 })),
-          );
-          setInsuranceData(
-            INSURANCE_OPTIONS_BASE.map((item) => ({ ...item, count: 0 })),
-          );
-          setAdvancesData(
-            ADVANCES_OPTIONS_BASE.map((item) => ({ ...item, count: 0 })),
-          );
-          setGenderAudienceData(
-            GENDER_AUDIENCE_OPTIONS.map((item) => ({ ...item, count: 0 })),
-          );
-        }
-
-        setLanguagesData(
-          LANGUAGES_BASE.map((lang) => ({
-            ...lang,
-            count: languageCounts[lang.id] || 0,
-          })),
-        );
-        setEmploymentData(
-          EMPLOYMENT_TYPES_BASE.map((emp) => ({
-            ...emp,
-            count: employmentCounts[emp.id] || 0,
-          })),
-        );
-        setExperienceData(
-          EXPERIENCE_LEVELS_BASE.map((exp) => ({
-            ...exp,
-            count: experienceCounts[exp.id] || 0,
-          })),
-        );
-      } catch (error) {
-        console.error('Error fetching filter counts:', error);
-      } finally {
-        setIsLoadingCounts(false);
-      }
-    };
-
-    fetchAllCounts();
-  }, [listingType]);
-
-  const isFirstRender = useRef(true);
-
-  useEffect(() => {
-    if (resetTrigger && resetTrigger > 0) {
-      setSelectedCities([]);
-      setSelectedIndustries([]);
-      setSelectedLanguages([]);
-      setSelectedWorkType([]);
-      setSelectedContracts([]);
-      setSelectedEmployment([]);
-      setSelectedExperience([]);
-      setSelectedHousing([]);
-      setSelectedInsurance([]);
-      setSelectedAdvances([]);
-      setSelectedGenderAudience([]);
-      setSelectedCouples(null);
-      setRemoteWork(null);
-
-      onFilterChange({
-        cities: [],
-        industries: [],
-        languages: [],
-        workType: [],
-        contracts: [],
-        employment: [],
-        experience: [],
-        housing: [],
-        insurance: [],
-        advances: [],
-        genderAudience: [],
-        couples: null,
-        remote: null,
-      });
-    }
-  }, [resetTrigger, onFilterChange]);
-
-  useEffect(() => {
-    if (!currentFilters) return;
-
-    setSelectedCities(currentFilters.cities || []);
-    setSelectedIndustries(currentFilters.industries || []);
-    setSelectedLanguages(currentFilters.languages || []);
-    setSelectedWorkType(currentFilters.workType || []);
-    setSelectedContracts(currentFilters.contracts || []);
-    setSelectedEmployment(currentFilters.employment || []);
-    setSelectedExperience(currentFilters.experience || []);
-    setSelectedHousing(currentFilters.housing || []);
-    setSelectedInsurance(currentFilters.insurance || []);
-    setSelectedAdvances(currentFilters.advances || []);
-    setSelectedGenderAudience(currentFilters.genderAudience || []);
-    setSelectedCouples(currentFilters.couples ?? null);
-    setRemoteWork(currentFilters.remote ?? null);
-  }, [currentFilters]);
-
-  const activeFiltersCount =
-    selectedCities.length +
-    selectedIndustries.length +
-    selectedLanguages.length +
-    selectedWorkType.length +
-    selectedContracts.length +
-    selectedEmployment.length +
-    selectedExperience.length +
-    selectedHousing.length +
-    selectedInsurance.length +
-    selectedAdvances.length +
-    selectedGenderAudience.length +
-    (selectedCouples !== null ? 1 : 0) +
-    (remoteWork !== null ? 1 : 0);
-
-  const handleApplyFilters = useCallback(
-    (appliedFilters) => {
-      // Якщо фільтри передані з модалки, використовуємо їх
-      if (appliedFilters) {
-        // Оновлюємо стан, якщо потрібно (стан вже оновлений через setSelected... в модалці)
-        // Але викликаємо onFilterChange з отриманими фільтрами
-        onFilterChange({
-          cities: appliedFilters.cities,
-          industries: appliedFilters.industries,
-          languages: appliedFilters.languages,
-          workType: appliedFilters.workType,
-          contracts: appliedFilters.contracts,
-          employment: appliedFilters.employment,
-          experience: appliedFilters.experience,
-          housing: appliedFilters.housing,
-          insurance: appliedFilters.insurance,
-          advances: appliedFilters.advances,
-          genderAudience: appliedFilters.genderAudience,
-          couples: appliedFilters.couples,
-          remote: appliedFilters.remote,
-        });
-      } else {
-        // Для десктопної версії або якщо фільтри не передані
-        onFilterChange({
-          cities: selectedCities,
-          industries: selectedIndustries,
-          languages: selectedLanguages,
-          workType: selectedWorkType,
-          contracts: selectedContracts,
-          employment: selectedEmployment,
-          experience: selectedExperience,
-          housing: selectedHousing,
-          insurance: selectedInsurance,
-          advances: selectedAdvances,
-          genderAudience: selectedGenderAudience,
-          couples: selectedCouples,
-          remote: remoteWork,
-        });
-      }
-      setIsFilterOpen(false);
-    },
-    [
-      selectedCities,
-      selectedIndustries,
-      selectedLanguages,
-      selectedWorkType,
-      selectedContracts,
-      selectedEmployment,
-      selectedExperience,
-      selectedHousing,
-      selectedInsurance,
-      selectedAdvances,
-      selectedGenderAudience,
-      remoteWork,
-      onFilterChange,
-    ],
-  );
-
-  const handleResetFilters = useCallback(() => {
-    setSelectedCities([]);
-    setSelectedIndustries([]);
-    setSelectedLanguages([]);
-    setSelectedWorkType([]);
-    setSelectedContracts([]);
-    setSelectedEmployment([]);
-    setSelectedExperience([]);
-    setSelectedHousing([]);
-    setSelectedInsurance([]);
-    setSelectedAdvances([]);
-    setSelectedGenderAudience([]);
-    setSelectedCouples(null);
-    setRemoteWork(null);
-
-    onFilterChange({
-      cities: [],
-      industries: [],
-      languages: [],
-      workType: [],
-      contracts: [],
-      employment: [],
-      experience: [],
-      housing: [],
-      insurance: [],
-      advances: [],
-      genderAudience: [],
-      couples: null,
-      remote: null,
-    });
-
-    setIsFilterOpen(false);
-  }, [onFilterChange]);
-
-  return (
-    <>
-      <FilterToolbar
-        listingType={listingType}
-        onListingTypeChange={onListingTypeChange}
-        filters={currentFilters}
-        onFilterChange={onFilterChange}
-        activeFiltersCount={activeFiltersCount}
-        onOpen={() => setIsFilterOpen(true)}
-      />
-
-      <FilterModal
-        isOpen={isFilterOpen}
-        onClose={() => setIsFilterOpen(false)}
-        listingType={listingType}
-        onListingTypeChange={onListingTypeChange}
-        selectedCities={selectedCities}
-        setSelectedCities={setSelectedCities}
-        selectedIndustries={selectedIndustries}
-        setSelectedIndustries={setSelectedIndustries}
-        selectedLanguages={selectedLanguages}
-        setSelectedLanguages={setSelectedLanguages}
-        selectedWorkType={selectedWorkType}
-        setSelectedWorkType={setSelectedWorkType}
-        selectedContracts={selectedContracts}
-        setSelectedContracts={setSelectedContracts}
-        selectedEmployment={selectedEmployment}
-        setSelectedEmployment={setSelectedEmployment}
-        selectedExperience={selectedExperience}
-        setSelectedExperience={setSelectedExperience}
-        selectedHousing={selectedHousing}
-        setSelectedHousing={setSelectedHousing}
-        selectedInsurance={selectedInsurance}
-        setSelectedInsurance={setSelectedInsurance}
-        selectedAdvances={selectedAdvances}
-        setSelectedAdvances={setSelectedAdvances}
-        selectedGenderAudience={selectedGenderAudience}
-        setSelectedGenderAudience={setSelectedGenderAudience}
-        selectedCouples={selectedCouples}
-        setSelectedCouples={setSelectedCouples}
-        remoteWork={remoteWork}
-        setRemoteWork={setRemoteWork}
-        onReset={handleResetFilters}
-        onApply={handleApplyFilters}
-        citiesData={citiesData}
-        industriesData={industriesData}
-        languagesData={languagesData}
-        workTypeData={workTypeData}
-        contractsData={contractsData}
-        employmentData={employmentData}
-        experienceData={experienceData}
-        housingData={housingData}
-        insuranceData={insuranceData}
-        advancesData={advancesData}
-        genderAudienceData={genderAudienceData}
-        isLoadingCounts={isLoadingCounts}
-      />
-    </>
   );
 }
 

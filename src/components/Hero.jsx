@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import HeroScene from './HeroScene';
 import PickMenu from './PickMenu';
+import { SnowFilters } from './Winter';
+import { isWinter } from '../utils/winter';
 import { useJobs } from './contexts/JobsContext';
 import { jobCityId } from '../utils/cityMatch';
 import Icon3D from './Icon3D';
@@ -160,9 +162,10 @@ function Hero({ filters, searchQuery, onFiltersPatch, onSearch, onReset, hasActi
   return (
     <section className="hero-sky under-header relative isolate overflow-hidden">
       <HeroScene />
+      <SnowFilters />
 
       <div className="mx-auto flex max-w-[1232px] flex-col items-center px-4 pt-[104px] text-center sm:px-6 sm:pt-[142px]">
-        <h1 className="font-display text-[clamp(38px,6vw,78px)] font-bold leading-[1.03] tracking-[-0.045em] text-ink">
+        <h1 className={`${isWinter ? 'snow-text' : ''} font-display text-[clamp(38px,6vw,78px)] font-bold leading-[1.03] tracking-[-0.045em] text-ink`}>
           Робота в Чехії{' '}
           <br />
           для українців

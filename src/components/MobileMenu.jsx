@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import Icon3D from './Icon3D';
 import Modal from './Modal';
 import { AccountPanel } from './AccountMenu';
+import { SnowRow } from './SnowSwitch';
 
 // Меню на телефоні й планшеті: акаунт і сторінки сайту
 function MobileMenu({ open, onClose, account, onLogin, onRegister, onNavigate }) {
@@ -70,6 +71,7 @@ function MobileMenu({ open, onClose, account, onLogin, onRegister, onNavigate })
             </Link>
           ))}
         </nav>
+        <SnowRow />
       </div>
     </Modal>
   );

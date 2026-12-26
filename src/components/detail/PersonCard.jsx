@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ChevronRight, Star } from 'lucide-react';
-import VerifiedBadge from '../VerifiedBadge';
+import RoleBadge from '../RoleBadge';
 import { avatarTone } from '../../utils/resumeLook';
 import { SectionTitle, card } from './parts';
 
@@ -49,7 +49,7 @@ function PersonCard({ title, person, userId, fallbackName = 'Користува�
           className="shrink-0 text-emerald-700 transition-transform duration-300 group-hover:translate-x-1"
         />
       </Link>
-      {person?.isVerifiedEmployer && <VerifiedBadge className="mt-4" />}
+      {person?.isVerifiedEmployer && <RoleBadge role="verified" className="mt-4" />}
     </section>
   );
 }

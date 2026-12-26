@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowDownUp, ChevronDown, Search, Undo2, X } from 'lucide-react';
+import { ArrowDownUp, ChevronDown, Undo2 } from 'lucide-react';
 import { useJobs } from './contexts/JobsContext';
 import { useResumes } from './contexts/ResumesContext';
 import { useSavedJobs } from './contexts/SavedJobsContext';
@@ -8,6 +8,7 @@ import Icon3D from './Icon3D';
 import JobCard from './JobCard';
 import PickMenu from './PickMenu';
 import ResumeCard from './ResumeCard';
+import { SearchField } from './page/parts';
 import { Segmented } from './post/fields';
 import { mainButton, softButton } from './profile/ProfileText';
 import { plural } from '../utils/plural';
@@ -125,27 +126,13 @@ function SavedJobs({ onNavigate }) {
                 onChange={setKind}
               />
             )}
-            <div className="relative min-w-0 flex-[1_1_240px]">
-              <Search size={20} className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-emerald-700" />
-              <input
-                type="text"
-                aria-label="Пошук в обраному"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Посада, місто або компанія"
-                className="h-[54px] w-full rounded-full border-2 border-transparent bg-white pl-[50px] pr-14 text-base font-medium shadow-[0_10px_30px_-18px_rgba(4,90,72,0.5)] outline-none transition placeholder:font-normal placeholder:text-[#5F7A72] focus:border-[#34D399]"
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch('')}
-                  aria-label="Очистити пошук"
-                  className="close-btn absolute right-1.5 top-[5px] grid h-11 w-11 place-items-center rounded-full"
-                >
-                  <X size={18} />
-                </button>
-              )}
-            </div>
+            <SearchField
+              label="Пошук в обраному"
+              placeholder="Посада, місто або компанія"
+              value={search}
+              onChange={setSearch}
+              className="flex-[1_1_240px]"
+            />
             <PickMenu
               title="Спочатку показати"
               icon={ArrowDownUp}
