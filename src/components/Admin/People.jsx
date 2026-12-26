@@ -1,16 +1,12 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ShieldCheck, ShieldOff, Trash2, UserRoundCheck, UserRoundX, UsersRound } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { withContacts } from '../../utils/contacts';
 import { loadAll } from '../../utils/loadAll';
 import { shortDate } from '../../utils/dateUtils';
 import { plural } from '../../utils/plural';
 import { Avatar } from '../AccountMenu';
-import Modal from '../Modal';
-import ContactLinks from '../page/ContactLinks';
 import { SearchField, Tabs } from '../page/parts';
-import { mainButton, softButton } from '../profile/ProfileText';
+import PersonWindow from './PersonWindow';
 import { Chip, LongList, Nothing, TabState, matches, mustChange, useAdmin, useTabData, white } from './shared';
 
 async function fetchPeople() {
@@ -34,7 +30,7 @@ async function fetchPeople() {
   }));
 }
 
-const ROLE = { employer: 'Роботодавець', worker: 'Шукає роботу' };
+const ROLE = { employer: 'Роботодавець', jobseeker: 'Шукає роботу' };
 
 function Badges({ person }) {
   return (
@@ -89,7 +85,7 @@ function People() {
   const inTab = {
     all: () => true,
     employer: ({ role }) => role === 'employer',
-    worker: ({ role }) => role === 'worker',
+    jobseeker: ({ role }) => role === 'jobseeker',
     verified: ({ verified }) => verified,
     admin: ({ admin }) => admin,
   };
@@ -166,11 +162,10 @@ function People() {
   };
 
   const count = (id) => found.filter(inTab[id]).length;
-  const action = `${softButton} !min-h-[54px] !justify-start !rounded-[18px] text-left`;
 
   return (
     <TabState data={people} failed={failed} onRetry={load}>
-      <SearchField label="Знайти людину" placeholder="Ім’я, пошта або телефон" value={query} onChange={setQuery} className="mt-5" />
+      <SearchField label="Знайти людину" placeholder="Ім’я, пошта, телефон або ID" value={query} onChange={setQuery} className="mt-5" />
       <Tabs
         label="Кого показати"
         value={tab}
@@ -178,7 +173,7 @@ function People() {
         options={[
           { id: 'all', label: 'Усі', icon: 'people', count: found.length },
           { id: 'employer', label: 'Роботодавці', icon: 'work', count: count('employer') },
-          { id: 'worker', label: 'Шукають роботу', icon: 'budivn', count: count('worker') },
+          { id: 'jobseeker', label: 'Шукають роботу', icon: 'budivn', count: count('jobseeker') },
           { id: 'verified', label: 'Перевірені', icon: 'shield', count: count('verified') },
           { id: 'admin', label: 'Адміни', icon: 'crown', count: count('admin') },
         ]}
@@ -193,71 +188,18 @@ function People() {
         <Nothing icon="lupa">Нікого не знайшли</Nothing>
       )}
 
-      <Modal
+      <PersonWindow
         open={Boolean(person)}
+        person={view}
+        role={ROLE[view?.role]}
+        badges={view && <Badges person={view} />}
+        busy={busy}
+        isMe={view?.id === userId}
         onClose={close}
-        icon={UsersRound}
-        title={view?.name}
-        text={[ROLE[view?.role], view?.location].filter(Boolean).join(', ')}
-        footer={
-          <Link to={`/profile/${view?.id}`} className={`${mainButton} w-full`}>
-            Відкрити профіль
-          </Link>
-        }
-      >
-        {view && (
-          <div className="grid gap-5">
-            <div className="flex flex-wrap items-center gap-2 empty:hidden">
-              <Badges person={view} />
-              {view.joined_date && (
-                <span className="text-[15px] text-[#48655C]">На сайті з {shortDate(view.joined_date).toLowerCase()}</span>
-              )}
-            </div>
-            {view.email || view.phone ? (
-              <ContactLinks
-                contacts={[
-                  { type: 'phone', value: view.phone },
-                  { type: 'email', value: view.email },
-                ]}
-              />
-            ) : (
-              <p className="text-base text-[#48655C]">Контактів немає</p>
-            )}
-            <div className="grid gap-2">
-              <button type="button" disabled={busy} onClick={verify} className={action}>
-                {view.verified ? <UserRoundX size={20} /> : <UserRoundCheck size={20} />}
-                {view.verified ? 'Зняти перевірку роботодавця' : 'Позначити перевіреним роботодавцем'}
-              </button>
-              {view.id === userId ? (
-                <p className="px-1 text-[15px] leading-snug text-[#48655C]">
-                  Це ваш акаунт. Забрати у вас права чи видалити вас може лише інший адмін.
-                </p>
-              ) : (
-                <>
-                  <button type="button" onClick={() => makeAdmin(!view.admin)} className={action}>
-                    {view.admin ? <ShieldOff size={20} /> : <ShieldCheck size={20} />}
-                    {view.admin ? 'Забрати права адміна' : 'Зробити адміном'}
-                  </button>
-                  {view.admin ? (
-                    <p className="px-1 text-[15px] leading-snug text-[#48655C]">
-                      Щоб видалити цей акаунт, спершу заберіть права адміна.
-                    </p>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={remove}
-                      className={`${action} !bg-[#FFF1F3] !text-[#B4233B] hover:!bg-[#FFE1E6]`}
-                    >
-                      <Trash2 size={20} />
-                      Видалити акаунт
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-        )}
-      </Modal>
+        onVerify={verify}
+        onAdmin={makeAdmin}
+        onDelete={remove}
+      />
       <p className="sr-only" role="status">
         {shown.length} {plural(shown.length, 'людина', 'людини', 'людей')}
       </p>

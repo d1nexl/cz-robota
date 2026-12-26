@@ -8,7 +8,21 @@ import { PHONE, useMediaQuery } from '../utils/useMediaQuery';
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex="0"]';
 
-function Dialog({ onClose, title, text, icon: Icon, tone, width, above, bodyRef, footer, children }) {
+function Dialog({
+  onClose,
+  title,
+  text,
+  icon: Icon,
+  tone,
+  width,
+  above,
+  bodyRef,
+  footer,
+  image,
+  cover,
+  aside,
+  children,
+}) {
   const titleId = useId();
   const ref = useRef(null);
   const closeRef = useRef(onClose);
@@ -58,11 +72,7 @@ function Dialog({ onClose, title, text, icon: Icon, tone, width, above, bodyRef,
     };
   }, []);
 
-  const hidden = calm
-    ? { opacity: 0 }
-    : phone
-      ? { y: '100%' }
-      : { opacity: 0, y: 26, scale: 0.95 };
+  const hidden = calm ? { opacity: 0 } : phone ? { y: '100%' } : { opacity: 0, y: 26, scale: 0.95 };
 
   return (
     <div className="fixed inset-0 z-[2100] flex items-end justify-center sm:items-center sm:p-6">
@@ -81,7 +91,7 @@ function Dialog({ onClose, title, text, icon: Icon, tone, width, above, bodyRef,
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[32px] bg-white text-ink shadow-[0_40px_90px_-30px_rgba(2,44,36,0.7)] outline-none transition-[max-width] duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] sm:max-h-[88dvh] sm:rounded-[32px] ${width}`}
+        className={`relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[32px] bg-white text-ink shadow-[0_40px_90px_-30px_rgba(2,44,36,0.7)] outline-none transition-[max-width] duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] sm:max-h-[88dvh] sm:rounded-[32px] ${aside ? 'lg:flex-row' : ''} ${width}`}
         initial={hidden}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ ...hidden, transition: { duration: 0.2, ease: 'easeIn' } }}
@@ -95,64 +105,65 @@ function Dialog({ onClose, title, text, icon: Icon, tone, width, above, bodyRef,
           if (info.offset.y > 110 || info.velocity.y > 600) onClose();
         }}
       >
-        <header
-          onPointerDown={(event) => {
-            if (phone && !event.target.closest('button')) drag.start(event);
-          }}
-          className="relative flex shrink-0 touch-none items-center gap-3.5 px-5 pb-4 pt-7 sm:px-7 sm:pt-6"
-        >
-          <span
-            aria-hidden="true"
-            className="absolute left-1/2 top-2.5 h-[5px] w-11 -translate-x-1/2 rounded-full bg-[#CFE5DD] sm:hidden"
-          />
-          {Icon && (
-            <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${tone}`}>
-              <Icon size={23} strokeWidth={1.9} />
-            </span>
-          )}
-          <div className="min-w-0 flex-1">
-            <h2 id={titleId} className="text-[21px] font-bold leading-tight tracking-[-0.02em] sm:text-[23px]">
-              {title}
-            </h2>
-            {text && <p className="mt-1 text-[15px] leading-snug text-[#48655C]">{text}</p>}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Закрити"
-            className="close-btn grid h-11 w-11 shrink-0 place-items-center self-start rounded-full bg-[#EEF6F3] transition-colors hover:bg-[#D5F6E9]"
+        {aside}
+        <div className={aside ? 'flex min-h-0 min-w-0 flex-1 flex-col' : 'contents'}>
+          <header
+            onPointerDown={(event) => {
+              if (phone && !event.target.closest('button')) drag.start(event);
+            }}
+            className={`relative flex shrink-0 touch-none items-center gap-3.5 px-5 pb-4 pt-7 sm:px-7 sm:pt-6 ${cover ? 'account-head mb-4 !pb-5' : ''}`}
           >
-            <X size={20} />
-          </button>
-        </header>
-        {above && <div className="shrink-0 px-5 pb-4 sm:px-7">{above}</div>}
-        <div
-          ref={bodyRef}
-          className="detail-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-5 pb-6 pt-1 sm:px-7"
-        >
-          {children}
+            <span
+              aria-hidden="true"
+              className={`absolute left-1/2 top-2.5 h-[5px] w-11 -translate-x-1/2 rounded-full sm:hidden ${cover ? 'bg-white/80' : 'bg-[#CFE5DD]'}`}
+            />
+            {image}
+            {Icon && (
+              <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${tone}`}>
+                <Icon size={23} strokeWidth={1.9} />
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <h2
+                id={titleId}
+                className="text-[21px] font-bold leading-tight tracking-[-0.02em] sm:text-[23px]"
+              >
+                {title}
+              </h2>
+              {text && <p className="mt-1 text-[15px] leading-snug text-[#48655C]">{text}</p>}
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Закрити"
+              className="close-btn grid h-11 w-11 shrink-0 place-items-center self-start rounded-full bg-[#EEF6F3] transition-colors hover:bg-[#D5F6E9]"
+            >
+              <X size={20} />
+            </button>
+          </header>
+          {above && <div className="shrink-0 px-5 pb-4 sm:px-7">{above}</div>}
+          <div
+            ref={bodyRef}
+            className="detail-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-5 pb-6 pt-1 sm:px-7"
+          >
+            {children}
+          </div>
+          {footer && (
+            <footer className="shrink-0 border-t border-[#E1F0EA] px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-4 sm:px-7 sm:pb-5">
+              {footer}
+            </footer>
+          )}
         </div>
-        {footer && (
-          <footer className="shrink-0 border-t border-[#E1F0EA] px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-4 sm:px-7 sm:pb-5">
-            {footer}
-          </footer>
-        )}
       </motion.div>
     </div>
   );
 }
 
-// Вікно по центру, на телефоні шторка знизу, яку можна потягнути вниз
-function Modal({
-  open,
-  tone = 'bg-[#DDF7EC] text-emerald-700',
-  width = 'sm:max-w-[520px]',
-  ...props
-}) {
+// Вікно по центру, на телефоні шторка знизу, яку можна потягнути вниз.
+// image: своя картинка замість іконки; cover: кольорова шапка; aside: панель ліворуч на комп'ютері
+function Modal({ open, tone = 'bg-[#DDF7EC] text-emerald-700', width = 'sm:max-w-[520px]', ...props }) {
   return createPortal(
-    <AnimatePresence>
-      {open && <Dialog key="dialog" tone={tone} width={width} {...props} />}
-    </AnimatePresence>,
+    <AnimatePresence>{open && <Dialog key="dialog" tone={tone} width={width} {...props} />}</AnimatePresence>,
     document.body,
   );
 }

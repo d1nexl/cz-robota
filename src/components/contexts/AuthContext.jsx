@@ -344,9 +344,7 @@ useEffect(() => {
       if (error) throw error;
 
       console.log('✅ Registration successful');
-      setIsRegisterOpen(false);
-
-      return data.user;
+      return data;
     } catch (error) {
       console.error('Registration error:', error.message);
       throw new Error(error.message);

@@ -44,8 +44,7 @@ const AdminPanel = lazyPart(() => import('./components/Admin/AdminPanel'));
 const JobDetail = lazyPart(() => import('./components/JobDetail'), { soon: true });
 const ResumeDetail = lazyPart(() => import('./components/ResumeDetail'));
 const SavedJobs = lazyPart(() => import('./components/SavedJobs'));
-const LoginModal = lazyPart(() => import('./components/Auth/LoginModal'), { soon: true });
-const RegisterModal = lazyPart(() => import('./components/Auth/RegisterModal'));
+const AuthModal = lazyPart(() => import('./components/Auth/AuthModal'), { soon: true });
 const FAQ = lazyPart(() => import('./components/FAQ'));
 const PostModal = lazyPart(() => import('./components/PostModal'), { soon: true });
 const Profile = lazyPart(() => import('./components/Profile'));
@@ -185,31 +184,28 @@ async function trackVisitDirect(pathname) {
   }
 }
 
+// Сюди повертає Google після входу
 function AuthCallback() {
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const { setIsLoginOpen } = useAuth();
 
   useEffect(() => {
-    const handleCallback = async () => {
-      const { data, error } = await supabase.auth.getSession();
-      if (error) {
-        showToast('Помилка входу через Google', 'error');
-      } else if (data.session) {
-        showToast('Вхід виконано успішно!', 'success');
-        setIsLoginOpen(false);
-      }
-      navigate('/');
+    let live = true;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!live) return;
+      if (data?.session) showToast('Ви увійшли. Вітаємо!', 'success', 3500);
+      else showToast('Вхід через Google не завершено. Спробуйте ще раз', 'warning', 5000);
+      if (error) console.error('Google callback error:', error);
+      const back = sessionStorage.getItem('after_login');
+      sessionStorage.removeItem('after_login');
+      navigate(data?.session && back?.startsWith('/') && !back.startsWith('//') ? back : '/', { replace: true });
+    });
+    return () => {
+      live = false;
     };
-    handleCallback();
-  }, [navigate, showToast, setIsLoginOpen]);
+  }, [navigate, showToast]);
 
-  return (
-    <div className="auth-loading">
-      <div className="auth-loader" />
-      <p>Завершення авторизації...</p>
-    </div>
-  );
+  return <PageLoading />;
 }
 
 // Основний компонент з контентом (рендериться тільки коли isLoading = false)
@@ -734,11 +730,8 @@ function AppContent() {
       <Once when={Boolean(postWindow)}>
         <PostModal open={postWindow} onClose={() => setPostWindow(null)} onPublished={handlePublished} />
       </Once>
-      <Once when={isLoginOpen}>
-        <LoginModal />
-      </Once>
-      <Once when={isRegisterOpen}>
-        <RegisterModal />
+      <Once when={Boolean(isLoginOpen || isRegisterOpen)}>
+        <AuthModal />
       </Once>
       <Once when={isRoleModalOpen}>
         <RoleSelectionModal

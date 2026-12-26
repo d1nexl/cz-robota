@@ -1528,3 +1528,34 @@ html[data-modal='open'] .ai-fab {
   border-radius: 50%;
   background: #35c39c;
 }
+
+/* ----- Вхід і реєстрація ----- */
+.auth-side {
+  background: linear-gradient(180deg, #9fe9d3, #d3f4ee 45%, #fff0d3 72%);
+}
+
+.auth-side__city {
+  position: absolute;
+  bottom: 0;
+  left: -46%;
+  width: 250%;
+  max-width: none;
+}
+
+.auth-hello {
+  transform-origin: 0 100%;
+  animation: auth-hello 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+@keyframes auth-hello {
+  from {
+    opacity: 0;
+    transform: scale(0.8) translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-hello {
+    animation: none;
+  }
+}
