@@ -212,7 +212,7 @@ function FilterWindow({ open, onClose, type, items, filters, chosen, onPatch, on
                 type="button"
                 aria-pressed={perkOn(filters, perk)}
                 onClick={() => onPatch(togglePerk(filters, perk))}
-                className="choice group !gap-2.5 !px-2.5 !text-[15px] max-[379px]:!gap-1.5 max-[359px]:!px-1.5 max-[359px]:!text-[14px]"
+                className="choice group !gap-2.5 !px-2.5 !text-[15px] max-[379px]:!gap-1.5 max-[359px]:!px-1.5 max-[359px]:!text-[13px]"
               >
                 <Icon3D name={perk.icon} className="h-10 w-10 shrink-0 max-[379px]:h-8 max-[379px]:w-8" />
                 <span className="min-w-0 leading-tight">
@@ -264,14 +264,15 @@ function Filters({ listingType, onListingTypeChange, filters, onFilterChange }) 
   };
 
   return (
-    <div className="mb-7 grid gap-3.5">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+    <div className="mb-7 grid grid-cols-1 gap-3.5">
+      <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <SlideTabs
           id="listing-type"
           label="Що показати"
           options={TYPES}
           value={listingType}
           onChange={onListingTypeChange}
+          compact
         />
 
         <div className="scroll-row -mx-4 flex items-center gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">

@@ -124,6 +124,13 @@ input[type="date"] {
   }
 }
 
+/* Сітка без вказаних колонок не ширша за екран: інакше довгий рядок усередині
+   розтягує весь блок, край ховається, а гортати вже нічого.
+   :where не має ваги, тому grid-cols-* працюють як завжди */
+:where(.grid) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .scroll-row {
   scrollbar-width: none;
 }

@@ -11,12 +11,15 @@ const keepName = (text) => (typeof text === 'string' ? text.replaceAll('Robota-C
 export function Page({ title, text, image, children }) {
   return (
     <main className="mx-auto min-h-[80vh] w-full max-w-[1232px] px-4 pb-14 pt-12 text-ink sm:px-6 sm:pt-14">
-      <header className="account-head relative flex items-center justify-between gap-4 overflow-hidden rounded-[28px] p-6 sm:rounded-[32px] sm:p-9">
-        <div className="min-w-0">
-          <h1 className="text-[clamp(32px,5vw,48px)] font-bold leading-[1.08] tracking-[-0.03em]">{title}</h1>
-          <p className="mt-2 max-w-[52ch] text-[17px] [text-wrap:balance] leading-snug text-[#1E4A3E]">{keepName(text)}</p>
-        </div>
-        {image && <Icon3D name={image} className="page-icon h-[84px] w-[84px] shrink-0 sm:h-[130px] sm:w-[130px]" />}
+      <header className="account-head relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 overflow-hidden rounded-[28px] p-6 sm:rounded-[32px] sm:p-9">
+        <h1 className="col-span-2 text-[clamp(27px,8.4vw,34px)] font-bold leading-[1.08] tracking-[-0.03em] sm:col-span-1 sm:self-end sm:text-[clamp(34px,5vw,48px)]">{title}</h1>
+        <p className="mt-2 max-w-[52ch] text-[17px] [text-wrap:balance] leading-snug text-[#1E4A3E] sm:self-start">{keepName(text)}</p>
+        {image && (
+          <Icon3D
+            name={image}
+            className="page-icon h-[84px] w-[84px] sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:h-[130px] sm:w-[130px]"
+          />
+        )}
       </header>
       {children}
     </main>

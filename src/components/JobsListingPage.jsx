@@ -21,7 +21,7 @@ import {
 } from '../seo/config';
 
 const chip =
-  'rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700';
+  'rounded-full border border-slate-200 bg-slate-50 px-4 py-2.5 text-[15px] text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700';
 
 function RelatedLinks({ sel }) {
   const groups = [];
@@ -177,7 +177,7 @@ function JobsListingPage() {
         <div className="mx-auto max-w-[1184px]">
           <button
             onClick={() => navigate(-1)}
-            className="mb-4 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-4 py-2 text-sm font-bold text-slate-500 transition hover:-translate-x-1 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
+            className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-4 py-2 text-sm font-bold text-slate-500 transition hover:-translate-x-1 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
           >
             <ArrowLeft size={17} />
             Назад

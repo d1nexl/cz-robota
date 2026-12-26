@@ -83,13 +83,13 @@ function KindList({ onPick, hasDraft }) {
           key={kind.id}
           type="button"
           onClick={() => onPick(kind.id)}
-          className={`lift-card post-kind relative flex items-center gap-4 rounded-[28px] p-4 text-left text-ink sm:flex-col sm:items-stretch sm:gap-5 sm:p-5 ${kind.tone}`}
+          className={`lift-card post-kind relative flex items-center gap-4 rounded-[28px] p-4 text-left max-[379px]:gap-3 max-[379px]:p-3 text-ink sm:flex-col sm:items-stretch sm:gap-5 sm:p-5 ${kind.tone}`}
         >
-          <span className="grid h-[84px] w-[92px] shrink-0 place-items-center sm:h-[170px] sm:w-full">
-            <Picture image={kind.image} className="max-h-[84px] w-auto max-w-full sm:max-h-[162px]" />
+          <span className="grid h-[84px] w-[92px] shrink-0 max-[379px]:h-16 max-[379px]:w-16 place-items-center sm:h-[170px] sm:w-full">
+            <Picture image={kind.image} className="max-h-[84px] w-auto max-[379px]:max-h-16 max-w-full sm:max-h-[162px]" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[19px] font-bold leading-tight tracking-[-0.02em] sm:text-[21px]">
+            <span className="block text-[19px] font-bold max-[379px]:text-[17px] leading-tight tracking-[-0.02em] sm:text-[21px]">
               {kind.title}
             </span>
             <span className="mt-1.5 block text-[15px] leading-snug text-[#28503F] sm:pr-14">

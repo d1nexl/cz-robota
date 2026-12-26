@@ -63,7 +63,7 @@ function Track({ status }) {
           <li
             key={label}
             aria-current={i === step - 1 ? 'step' : undefined}
-            className={`relative grid justify-items-center gap-1.5 text-center text-sm ${done ? 'font-semibold' : 'text-[#5F7A72]'}`}
+            className={`relative grid justify-items-center gap-1.5 text-center text-sm max-[359px]:text-[12.5px] ${done ? 'font-semibold' : 'text-[#5F7A72]'}`}
           >
             {i > 0 && (
               <span

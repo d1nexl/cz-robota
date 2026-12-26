@@ -6,9 +6,9 @@ function ActionBar({ contacts, unlocked, onLogin, onApply, onContacts }) {
   if (!contacts?.length) return null;
   const phone = unlocked ? phoneOf(contacts) : null;
   const main =
-    'brand-gradient flex min-h-[54px] flex-1 items-center justify-center gap-2.5 rounded-[20px] px-4 text-[17px] font-semibold text-white';
+    'brand-gradient flex min-h-[54px] flex-1 items-center justify-center gap-2.5 rounded-[20px] px-4 text-[17px] max-[379px]:gap-1.5 max-[379px]:px-2 max-[379px]:text-[15px] font-semibold text-white';
   const second =
-    'press flex min-h-[54px] flex-1 items-center justify-center gap-2.5 rounded-[20px] bg-[#D5F6E9] px-4 text-[17px] font-semibold text-emerald-800';
+    'press flex min-h-[54px] flex-1 items-center justify-center gap-2.5 rounded-[20px] bg-[#D5F6E9] px-4 text-[17px] max-[379px]:gap-1.5 max-[379px]:px-2 max-[379px]:text-[15px] font-semibold text-emerald-800';
 
   return (
     <div className="sticky bottom-0 z-20 -mx-3 mt-4 flex gap-2.5 rounded-t-[26px] bg-white px-3 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 shadow-[0_-16px_36px_-18px_rgba(4,60,50,0.5)] sm:-mx-6 sm:px-6 lg:hidden">
