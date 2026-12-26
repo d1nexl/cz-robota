@@ -15,13 +15,8 @@ import {
   Briefcase,
   MessageCircle,
   Inbox,
-  BarChart3,
   TrendingUp,
-  Send,
-  BriefcaseBusiness,
-  CircleHelp,
-  ShieldCheck,
-  Zap,
+  Plus,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useNavigate, Link } from 'react-router-dom';
@@ -30,26 +25,11 @@ import NotificationBell from './NotificationBell';
 import logo from '../img/logo3.png';
 
 const navBtn = (active) =>
-  [
-    'group relative inline-flex h-11 items-center justify-center gap-2 overflow-hidden rounded-full px-4 text-[14px] font-extrabold tracking-[-0.01em]',
-    'transition-all duration-200 ease-out',
+  `inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 text-base transition xl:px-4 ${
     active
-      ? [
-          'bg-white text-emerald-700',
-          'ring-1 ring-emerald-100',
-          'shadow-[0_10px_30px_rgba(16,185,129,0.14)]',
-        ].join(' ')
-      : [
-          'text-slate-600',
-          'hover:bg-white/90',
-          'hover:text-slate-950',
-          'hover:ring-1 hover:ring-slate-200',
-          'hover:shadow-[0_10px_25px_rgba(15,23,42,0.06)]',
-        ].join(' '),
-  ].join(' ');
-
-const addPostBtn =
-  'inline-flex h-11 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-4 text-[14px] font-extrabold tracking-[-0.01em] text-white shadow-[0_14px_34px_rgba(16,185,129,0.22)] transition-all duration-200 hover:scale-[1.02] hover:shadow-[0_18px_40px_rgba(16,185,129,0.28)] active:scale-[0.98]';
+      ? 'bg-[#D5F6E9] font-semibold text-emerald-800'
+      : 'font-medium text-ink hover:bg-[#EAF8F2]'
+  }`;
 
 const menuItem = ({ danger = false, primary = false } = {}) =>
   [
@@ -116,6 +96,7 @@ function Header({
   onAddPostClick,
   onSettingsClick,
   isAdmin,
+  listingType,
 }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const navigate = useNavigate();
@@ -395,91 +376,69 @@ function Header({
   return (
     <>
       <header
-        className={[
-          'fixed left-1/2 z-[1000] flex -translate-x-1/2 items-center justify-between border border-white/70 bg-white/80 shadow-[0_18px_55px_rgba(15,23,42,0.10)] backdrop-blur-2xl transition-all duration-300',
+        className={`fixed left-1/2 z-[1000] flex h-[62px] w-[min(calc(100%-24px),1200px)] -translate-x-1/2 items-center justify-between gap-3 rounded-full pl-3.5 pr-2 backdrop-blur-xl transition-all duration-300 sm:h-[66px] sm:pl-5 ${
           isScrolled
-            ? 'top-2 h-[66px] w-[min(calc(100%-16px),1320px)] rounded-[22px] bg-white/90 shadow-[0_20px_60px_rgba(15,23,42,0.13)]'
-            : 'top-3 h-[74px] w-[min(calc(100%-24px),1320px)] rounded-[26px]',
-          'px-3 sm:px-4 lg:px-5',
-        ].join(' ')}
+            ? 'top-2 bg-white/95 shadow-[0_18px_44px_-22px_rgba(4,70,58,0.75)]'
+            : 'top-3 bg-white/85 shadow-[0_14px_40px_-24px_rgba(4,90,72,0.6)] sm:top-[18px]'
+        }`}
       >
         <Link
           to="/"
           onClick={linkClick(handleLogoClick)}
-          className="group flex min-w-0 items-center gap-2.5 transition hover:-translate-y-0.5 sm:gap-3"
+          className="flex shrink-0 items-center gap-2 text-ink sm:gap-2.5"
           aria-label="Robota-CZ головна"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-emerald-100 bg-emerald-50 shadow-[0_10px_24px_rgba(16,185,129,0.12)] min-[360px]:h-10 min-[360px]:w-10 sm:h-12 sm:w-12">
-            <img
-              src={logo}
-              alt="Robota CZ logo"
-              className="h-full w-full object-contain"
-            />
-          </span>
-
-          <span className="truncate text-[16px] font-black tracking-[-0.055em] text-slate-950 min-[360px]:text-[21px] sm:text-[28px]">
-            Robota<span className="text-emerald-600">-CZ</span>
+          <img src={logo} alt="" className="h-9 w-auto sm:h-11" />
+          <span className="whitespace-nowrap text-[18px] font-bold tracking-[-0.02em] sm:text-xl">
+            Robota-CZ
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-1.5 rounded-full border border-white/70 bg-white/75 p-1.5 shadow-[0_10px_40px_rgba(15,23,42,0.06)] backdrop-blur-xl lg:flex">
+        <nav aria-label="Головне меню" className="hidden items-center gap-0.5 lg:flex">
           <Link
             to="/"
-            className={navBtn(activeLink === 'vacancies')}
+            className={navBtn(activeLink === 'vacancies' && listingType !== 'gigs')}
             onClick={linkClick(handleVacanciesClick)}
           >
-            <BriefcaseBusiness size={16} />
-            <span>Вакансії</span>
+            Вакансії
           </Link>
-
           <Link
             to="/"
-            className={navBtn(activeLink === 'gigs')}
+            className={navBtn(activeLink === 'vacancies' && listingType === 'gigs')}
             onClick={linkClick(() => handleNavigate('gigs', 'gigs'))}
           >
-            <Zap size={16} />
-            <span>Фушки</span>
+            Фушки
           </Link>
-
-          <button className={addPostBtn} onClick={handleAddPost}>
-            <PlusCircle size={16} />
-            <span>Дати оголошення</span>
-          </button>
-
-          <Link
-            to="/faq"
-            className={navBtn(activeLink === 'faq')}
-            onClick={linkClick(handleFaq)}
-          >
-            <CircleHelp size={16} />
-            <span>FAQ</span>
-          </Link>
-
-          <Link
-            to="/terms"
-            className={navBtn(activeLink === 'terms')}
-            onClick={linkClick(() => handleNavigate('terms', 'terms'))}
-          >
-            <ShieldCheck size={16} />
-            <span>Правила</span>
-          </Link>
-
           <Link
             to="/insights"
             className={navBtn(activeLink === 'insights')}
             onClick={linkClick(handleAnalytics)}
           >
-            <BarChart3 size={16} />
-            <span>Аналітика</span>
+            Аналітика
+          </Link>
+          <Link
+            to="/faq"
+            className={navBtn(activeLink === 'faq')}
+            onClick={linkClick(handleFaq)}
+          >
+            Питання
+          </Link>
+          <Link
+            to="/terms"
+            className={`${navBtn(activeLink === 'terms')} max-xl:hidden`}
+            onClick={linkClick(() => handleNavigate('terms', 'terms'))}
+          >
+            Правила
           </Link>
         </nav>
 
-        <div className="flex items-center gap-1.5 sm:gap-2.5">
+        <div className="flex items-center gap-1.5">
           <a
             href="https://t.me/robotaczcz_bot"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex h-[38px] w-[38px] items-center justify-center rounded-full border border-[#7dd3fc] bg-[#229ED9] text-white shadow-[0_8px_22px_rgba(34,158,217,0.28)] transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 hover:border-[#38bdf8] hover:bg-[#1d93d2] sm:h-11 sm:w-11"
+            className="grid h-11 w-11 place-items-center rounded-full bg-[#229ED9] text-white transition hover:bg-[#1b8bc0]"
+            aria-label="Наш Telegram-бот"
             title="Наш Telegram Bot"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
@@ -489,6 +448,17 @@ function Header({
 
           <NotificationBell user={user} />
 
+          {!user && (
+            <button
+              type="button"
+              onClick={handleLogin}
+              className="hidden min-h-11 rounded-full px-3.5 text-base font-medium text-ink transition hover:bg-[#EAF8F2] lg:inline-flex lg:items-center"
+            >
+              Увійти
+            </button>
+          )}
+
+          {user && (
           <div className="relative hidden lg:block" ref={desktopProfileRef}>
             <button
               type="button"
@@ -511,7 +481,6 @@ function Header({
 
             {isProfileMenuOpen && (
               <div className="absolute right-0 top-[58px] z-[1200] max-h-[min(78vh,660px)] w-[310px] overflow-y-auto rounded-[28px] border border-slate-200/90 bg-white/95 p-2 shadow-[0_30px_80px_rgba(15,23,42,0.20)] backdrop-blur-2xl">
-                {user ? (
                   <>
                     <div className="flex items-center gap-3 rounded-3xl bg-gradient-to-br from-slate-50 to-white p-3 ring-1 ring-slate-100">
                       <Avatar
@@ -645,29 +614,23 @@ function Header({
                       <span>Вихід</span>
                     </button>
                   </>
-                ) : (
-                  <div className="space-y-2 p-1">
-                    <button className={menuItem()} onClick={handleLogin}>
-                      <User size={17} className="text-slate-400" />
-                      <span>Увійти в акаунт</span>
-                    </button>
-
-                    <button
-                      className={menuItem({ primary: true })}
-                      onClick={handleRegister}
-                    >
-                      <UserCircle size={17} />
-                      <span>Створити акаунт</span>
-                    </button>
-                  </div>
-                )}
               </div>
             )}
           </div>
+          )}
 
           <button
             type="button"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white/80 text-slate-800 shadow-sm transition hover:border-emerald-200 hover:bg-emerald-50 lg:hidden"
+            onClick={handleAddPost}
+            className="brand-gradient hidden h-[50px] items-center gap-2 whitespace-nowrap rounded-full px-5 font-semibold text-white transition hover:brightness-110 lg:inline-flex"
+          >
+            <Plus size={20} strokeWidth={2.2} />
+            Дати оголошення
+          </button>
+
+          <button
+            type="button"
+            className="grid h-11 w-11 place-items-center rounded-full bg-[#EAF8F2] text-ink transition hover:bg-[#D5F6E9] lg:hidden"
             onClick={() => setIsMobileMenuOpen(true)}
             aria-label="Меню"
           >
@@ -687,8 +650,10 @@ function Header({
 
       <aside
         className={[
-          'fixed right-0 top-0 z-[1300] h-[100dvh] w-full max-w-[390px] overflow-y-auto border-l border-slate-200/90 bg-white/95 shadow-[-24px_0_70px_rgba(15,23,42,0.20)] backdrop-blur-2xl transition-transform duration-300 lg:hidden',
-          isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full',
+          'fixed right-0 top-0 z-[1300] h-[100dvh] w-full max-w-[390px] overflow-y-auto border-l border-slate-200/90 bg-white/95 backdrop-blur-2xl transition-[transform,visibility] duration-300 lg:hidden',
+          isMobileMenuOpen
+            ? 'translate-x-0 shadow-[-24px_0_70px_rgba(4,60,50,0.25)]'
+            : 'invisible translate-x-full',
         ].join(' ')}
       >
         <div className="flex min-h-[100dvh] flex-col p-4 pb-[calc(18px+env(safe-area-inset-bottom))]">
@@ -893,7 +858,7 @@ function Header({
                   onClick={linkClick(handleFaq)}
                 >
                   <HelpCircle size={20} />
-                  <span>FAQ</span>
+                  <span>Питання</span>
                 </Link>
 
                 <Link

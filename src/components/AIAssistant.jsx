@@ -202,23 +202,23 @@ const normalizeQuery = (text) => {
         /* ── FAB ─────────────────────────────────── */
         .ai-fab {
           position: fixed;
-          bottom: 96px;
-          right: 24px;
+          bottom: calc(92px + env(safe-area-inset-bottom));
+          right: 16px;
           z-index: 9998;
           width: 56px;
           height: 56px;
           border-radius: 50%;
-          background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+          background: linear-gradient(135deg, #047857 0%, #0B7285 100%);
           border: none;
           cursor: pointer;
           display: flex;
           align-items: center;
           justify-content: center;
-          box-shadow: 0 4px 20px rgba(79,70,229,0.38);
+          box-shadow: 0 4px 20px rgba(4,120,87,0.38);
           transition: box-shadow 0.2s, transform 0.15s;
         }
         .ai-fab:hover {
-          box-shadow: 0 6px 28px rgba(79,70,229,0.55);
+          box-shadow: 0 6px 28px rgba(4,120,87,0.55);
           transform: scale(1.06);
         }
         .ai-fab svg {
@@ -230,7 +230,7 @@ const normalizeQuery = (text) => {
           position: absolute;
           inset: 0;
           border-radius: 50%;
-          border: 2px solid rgba(79,70,229,0.45);
+          border: 2px solid rgba(4,120,87,0.45);
           animation: aiFabPing 2s cubic-bezier(0, 0, 0.2, 1) infinite;
           pointer-events: none;
         }
@@ -283,7 +283,7 @@ const normalizeQuery = (text) => {
             box-shadow:
               0 0 0 0.5px rgba(0, 0, 0, 0.07),
               0 12px 48px rgba(0, 0, 0, 0.13),
-              0 2px 10px rgba(79, 70, 229, 0.09);
+              0 2px 10px rgba(4, 120, 87, 0.09);
             max-height: calc(100vh - 120px);
           }
         }
@@ -615,7 +615,7 @@ const normalizeQuery = (text) => {
         .ai-chip:hover {
           background: #eef2ff;
           color: #4f46e5;
-          border-color: rgba(79, 70, 229, 0.25);
+          border-color: rgba(4, 120, 87, 0.25);
         }
         @media (prefers-color-scheme: dark) {
           .ai-chip {
@@ -624,7 +624,7 @@ const normalizeQuery = (text) => {
             border-color: rgba(255, 255, 255, 0.1);
           }
           .ai-chip:hover {
-            background: rgba(79, 70, 229, 0.2);
+            background: rgba(4, 120, 87, 0.2);
             color: #a5b4fc;
           }
         }
@@ -663,7 +663,7 @@ const normalizeQuery = (text) => {
             background 0.15s;
         }
         .ai-input-inner:focus-within {
-          border-color: rgba(79, 70, 229, 0.4);
+          border-color: rgba(4, 120, 87, 0.4);
           background: #fff;
         }
         @media (prefers-color-scheme: dark) {

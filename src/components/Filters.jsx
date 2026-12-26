@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { supabase } from '../lib/supabase';
+import { useJobs } from './contexts/JobsContext';
 import {
   MapPin,
   Briefcase,
@@ -278,1091 +279,128 @@ function ToggleSwitch({ label, value, onChange, onReset }) {
   );
 }
 
-function FilterSection({
-  sectionKey,
-  title,
-  icon,
-  count = 0,
-  defaultOpen = false,
-  children,
-  openSections,
-  toggleSection,
-}) {
-  const isOpen = openSections[sectionKey] ?? defaultOpen;
-  const bodyRef = useRef(null);
-  const contentRef = useRef(null);
-  const cardRef = useRef(null);
-  const hasMountedRef = useRef(false);
+const LISTING_TYPES = [
+  ['vacancy', 'Вакансії'],
+  ['gigs', 'Фушки'],
+  ['resume', 'Резюме'],
+];
 
-  useEffect(() => {
-    const bodyEl = bodyRef.current;
-    const contentEl = contentRef.current;
-    const cardEl = cardRef.current;
-    if (!bodyEl || !contentEl || !cardEl) return;
+const hasTag = (job, label) =>
+  (job.tags || []).some((tag) => (tag?.label ?? tag) === label);
 
-    const scrollSectionIntoView = () => {
-      const scrollContainer = cardEl.closest('.desktop-filters-scroll');
-      if (!scrollContainer) return;
+// Найчастіші умови: один дотик замість вікна фільтрів
+const QUICK_FILTERS = [
+  {
+    label: 'З житлом',
+    match: (job) => job.housing === 'provide',
+    isOn: (f) => f.housing.includes('provide'),
+    toggle: (f, on) => ({ housing: on ? [] : ['provide'] }),
+  },
+  {
+    label: 'Для пар',
+    match: (job) => job.couples === true,
+    isOn: (f) => f.couples === true,
+    toggle: (f, on) => ({ couples: on ? null : true }),
+  },
+  {
+    label: 'Без чеської',
+    match: (job) => hasTag(job, 'Без чеської'),
+    isOn: (f) => f.languages.includes('bez'),
+    toggle: (f, on) => ({
+      languages: on
+        ? f.languages.filter((id) => id !== 'bez')
+        : [...f.languages, 'bez'],
+    }),
+  },
+  {
+    label: 'Є аванси',
+    match: (job) => job.advances === true,
+    isOn: (f) => f.advances.includes('yes'),
+    toggle: (f, on) => ({ advances: on ? [] : ['yes'] }),
+  },
+];
 
-      const containerRect = scrollContainer.getBoundingClientRect();
-      const cardRect = cardEl.getBoundingClientRect();
-
-      const cardTopInside =
-        cardRect.top - containerRect.top + scrollContainer.scrollTop;
-      const cardBottomInside =
-        cardRect.bottom - containerRect.top + scrollContainer.scrollTop;
-
-      const visibleTop = scrollContainer.scrollTop;
-      const visibleBottom = visibleTop + scrollContainer.clientHeight;
-      const extraOffset = 12;
-
-      if (cardBottomInside + extraOffset > visibleBottom) {
-        scrollContainer.scrollTo({
-          top: cardBottomInside - scrollContainer.clientHeight + extraOffset,
-          behavior: 'smooth',
-        });
-      } else if (cardTopInside - extraOffset < visibleTop) {
-        scrollContainer.scrollTo({
-          top: Math.max(0, cardTopInside - extraOffset),
-          behavior: 'smooth',
-        });
-      }
-    };
-
-    if (isOpen) {
-      bodyEl.style.height = `${contentEl.scrollHeight}px`;
-
-      if (!hasMountedRef.current) {
-        hasMountedRef.current = true;
-        return;
-      }
-
-      requestAnimationFrame(() => {
-        scrollSectionIntoView();
-
-        setTimeout(() => {
-          bodyEl.style.height = `${contentEl.scrollHeight}px`;
-          scrollSectionIntoView();
-        }, 220);
-      });
-    } else {
-      bodyEl.style.height = '0px';
-
-      if (!hasMountedRef.current) {
-        hasMountedRef.current = true;
-      }
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
-    const contentEl = contentRef.current;
-    const bodyEl = bodyRef.current;
-    if (!contentEl || !bodyEl || !isOpen) return;
-
-    const resizeObserver = new ResizeObserver(() => {
-      bodyEl.style.height = `${contentEl.scrollHeight}px`;
-    });
-
-    resizeObserver.observe(contentEl);
-    return () => resizeObserver.disconnect();
-  }, [isOpen]);
-
-  return (
-    <div
-      ref={cardRef}
-      className={`overflow-hidden rounded-[22px] border bg-white/80 shadow-[0_12px_30px_rgba(15,23,42,0.05)] backdrop-blur-xl transition-all ${
-        isOpen
-          ? 'border-emerald-200/90'
-          : 'border-slate-200/80 hover:border-emerald-200'
-      }`}
-    >
-      <button
-        type="button"
-        className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left"
-        onClick={() => toggleSection(sectionKey)}
-        aria-expanded={isOpen}
-      >
-        <div className="flex min-w-0 items-center gap-2.5">
-          {icon && (
-            <span
-              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl transition ${
-                isOpen
-                  ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100'
-                  : 'bg-slate-50 text-slate-400'
-              }`}
-            >
-              {icon}
-            </span>
-          )}
-
-          <span className="min-w-0 flex-1 whitespace-normal break-words text-[12px] font-black uppercase leading-snug tracking-[0.06em] text-slate-500">
-            {title}
-          </span>
-
-          {count > 0 && (
-            <span className="inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-emerald-50 px-2 text-[11px] font-black text-emerald-700 ring-1 ring-emerald-100">
-              {count}
-            </span>
-          )}
-        </div>
-
-        <ChevronDown
-          size={16}
-          className={`shrink-0 text-slate-400 transition ${
-            isOpen ? 'rotate-180 text-emerald-600' : ''
-          }`}
-        />
-      </button>
-
-      <div
-        ref={bodyRef}
-        className="overflow-hidden transition-[height] duration-300 ease-out"
-      >
-        <div ref={contentRef} className="px-4 pb-4">
-          {children}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function DesktopFilters({
+function FilterToolbar({
   listingType,
   onListingTypeChange,
-  selectedCities,
-  setSelectedCities,
-  selectedIndustries,
-  setSelectedIndustries,
-  selectedLanguages,
-  setSelectedLanguages,
-  selectedWorkType,
-  setSelectedWorkType,
-  selectedContracts,
-  setSelectedContracts,
-  selectedEmployment,
-  setSelectedEmployment,
-  selectedExperience,
-  setSelectedExperience,
-  selectedHousing,
-  setSelectedHousing,
-  selectedInsurance,
-  setSelectedInsurance,
-  selectedAdvances,
-  setSelectedAdvances,
-  selectedGenderAudience,
-  setSelectedGenderAudience,
-  selectedCouples,
-  setSelectedCouples,
-  remoteWork,
-  setRemoteWork,
+  filters,
   onFilterChange,
-  citiesData,
-  industriesData,
-  languagesData,
-  workTypeData,
-  contractsData,
-  employmentData,
-  experienceData,
-  housingData,
-  insuranceData,
-  advancesData,
-  genderAudienceData,
-  isLoadingCounts,
-  onResetFilters,
   activeFiltersCount,
+  onOpen,
 }) {
-  const [openSections, setOpenSections] = useState({
-    listingType: true,
-    cities: true,
-    industries: true,
-    workType: false,
-    contracts: false,
-    housing: false,
-    insurance: false,
-    advances: false,
-    couples: false,
-    remote: false,
-    employment: false,
-    experience: false,
-    languages: false,
-  });
-
-  const toggleSection = useCallback((key) => {
-    setOpenSections((prev) => ({
-      ...prev,
-      [key]: !prev[key],
-    }));
-  }, []);
-
-  const handleCitiesChange = useCallback(
-    (newCities) => {
-      setSelectedCities(newCities);
-      onFilterChange({
-        cities: newCities,
-        industries: selectedIndustries,
-        languages: selectedLanguages,
-        workType: selectedWorkType,
-        contracts: selectedContracts,
-        employment: selectedEmployment,
-        experience: selectedExperience,
-        housing: selectedHousing,
-        insurance: selectedInsurance,
-        advances: selectedAdvances,
-        genderAudience: selectedGenderAudience,
-        couples: selectedCouples,
-        remote: remoteWork,
-      });
-    },
-    [
-      selectedIndustries,
-      selectedLanguages,
-      selectedWorkType,
-      selectedContracts,
-      selectedEmployment,
-      selectedExperience,
-      selectedHousing,
-      selectedInsurance,
-      selectedAdvances,
-      selectedGenderAudience,
-      remoteWork,
-      setSelectedCities,
-      onFilterChange,
-    ],
+  const { jobs } = useJobs();
+  const quick = useMemo(
+    () =>
+      QUICK_FILTERS.map((item) => ({
+        ...item,
+        count: (jobs || []).filter(item.match).length,
+      })),
+    [jobs],
   );
-
-  const handleIndustriesChange = useCallback(
-    (newIndustries) => {
-      setSelectedIndustries(newIndustries);
-      onFilterChange({
-        cities: selectedCities,
-        industries: newIndustries,
-        languages: selectedLanguages,
-        workType: selectedWorkType,
-        contracts: selectedContracts,
-        employment: selectedEmployment,
-        experience: selectedExperience,
-        housing: selectedHousing,
-        insurance: selectedInsurance,
-        advances: selectedAdvances,
-        genderAudience: selectedGenderAudience,
-        couples: selectedCouples,
-        remote: remoteWork,
-      });
-    },
-    [
-      selectedCities,
-      selectedLanguages,
-      selectedWorkType,
-      selectedContracts,
-      selectedEmployment,
-      selectedExperience,
-      selectedHousing,
-      selectedInsurance,
-      selectedAdvances,
-      selectedGenderAudience,
-      remoteWork,
-      setSelectedIndustries,
-      onFilterChange,
-    ],
-  );
-
-  const handleLanguagesChange = useCallback(
-    (newLanguages) => {
-      setSelectedLanguages(newLanguages);
-      onFilterChange({
-        cities: selectedCities,
-        industries: selectedIndustries,
-        languages: newLanguages,
-        workType: selectedWorkType,
-        contracts: selectedContracts,
-        employment: selectedEmployment,
-        experience: selectedExperience,
-        housing: selectedHousing,
-        insurance: selectedInsurance,
-        advances: selectedAdvances,
-        genderAudience: selectedGenderAudience,
-        couples: selectedCouples,
-        remote: remoteWork,
-      });
-    },
-    [
-      selectedCities,
-      selectedIndustries,
-      selectedWorkType,
-      selectedContracts,
-      selectedEmployment,
-      selectedExperience,
-      selectedHousing,
-      selectedInsurance,
-      selectedAdvances,
-      selectedGenderAudience,
-      remoteWork,
-      setSelectedLanguages,
-      onFilterChange,
-    ],
-  );
-
-  const handleWorkTypeChange = useCallback(
-    (newWorkType) => {
-      setSelectedWorkType(newWorkType);
-      onFilterChange({
-        cities: selectedCities,
-        industries: selectedIndustries,
-        languages: selectedLanguages,
-        workType: newWorkType,
-        contracts: selectedContracts,
-        employment: selectedEmployment,
-        experience: selectedExperience,
-        housing: selectedHousing,
-        insurance: selectedInsurance,
-        advances: selectedAdvances,
-        genderAudience: selectedGenderAudience,
-        couples: selectedCouples,
-        remote: remoteWork,
-      });
-    },
-    [
-      selectedCities,
-      selectedIndustries,
-      selectedLanguages,
-      selectedContracts,
-      selectedEmployment,
-      selectedExperience,
-      selectedHousing,
-      selectedInsurance,
-      selectedAdvances,
-      selectedGenderAudience,
-      remoteWork,
-      setSelectedWorkType,
-      onFilterChange,
-    ],
-  );
-
-  const handleContractsChange = useCallback(
-    (newContracts) => {
-      setSelectedContracts(newContracts);
-      onFilterChange({
-        cities: selectedCities,
-        industries: selectedIndustries,
-        languages: selectedLanguages,
-        workType: selectedWorkType,
-        contracts: newContracts,
-        employment: selectedEmployment,
-        experience: selectedExperience,
-        housing: selectedHousing,
-        insurance: selectedInsurance,
-        advances: selectedAdvances,
-        genderAudience: selectedGenderAudience,
-        couples: selectedCouples,
-        remote: remoteWork,
-      });
-    },
-    [
-      selectedCities,
-      selectedIndustries,
-      selectedLanguages,
-      selectedWorkType,
-      selectedEmployment,
-      selectedExperience,
-      selectedHousing,
-      selectedInsurance,
-      selectedAdvances,
-      selectedGenderAudience,
-      remoteWork,
-      setSelectedContracts,
-      onFilterChange,
-    ],
-  );
-
-  const handleEmploymentChange = useCallback(
-    (newEmployment) => {
-      setSelectedEmployment(newEmployment);
-      onFilterChange({
-        cities: selectedCities,
-        industries: selectedIndustries,
-        languages: selectedLanguages,
-        workType: selectedWorkType,
-        contracts: selectedContracts,
-        employment: newEmployment,
-        experience: selectedExperience,
-        housing: selectedHousing,
-        insurance: selectedInsurance,
-        advances: selectedAdvances,
-        genderAudience: selectedGenderAudience,
-        couples: selectedCouples,
-        remote: remoteWork,
-      });
-    },
-    [
-      selectedCities,
-      selectedIndustries,
-      selectedLanguages,
-      selectedWorkType,
-      selectedContracts,
-      selectedExperience,
-      selectedHousing,
-      selectedInsurance,
-      selectedAdvances,
-      selectedGenderAudience,
-      remoteWork,
-      setSelectedEmployment,
-      onFilterChange,
-    ],
-  );
-
-  const handleExperienceChange = useCallback(
-    (newExperience) => {
-      setSelectedExperience(newExperience);
-      onFilterChange({
-        cities: selectedCities,
-        industries: selectedIndustries,
-        languages: selectedLanguages,
-        workType: selectedWorkType,
-        contracts: selectedContracts,
-        employment: selectedEmployment,
-        experience: newExperience,
-        housing: selectedHousing,
-        insurance: selectedInsurance,
-        advances: selectedAdvances,
-        genderAudience: selectedGenderAudience,
-        couples: selectedCouples,
-        remote: remoteWork,
-      });
-    },
-    [
-      selectedCities,
-      selectedIndustries,
-      selectedLanguages,
-      selectedWorkType,
-      selectedContracts,
-      selectedEmployment,
-      selectedHousing,
-      selectedInsurance,
-      selectedAdvances,
-      selectedGenderAudience,
-      remoteWork,
-      setSelectedExperience,
-      onFilterChange,
-    ],
-  );
-
-  const handleHousingChange = useCallback(
-    (newHousing) => {
-      setSelectedHousing(newHousing);
-      onFilterChange({
-        cities: selectedCities,
-        industries: selectedIndustries,
-        languages: selectedLanguages,
-        workType: selectedWorkType,
-        contracts: selectedContracts,
-        employment: selectedEmployment,
-        experience: selectedExperience,
-        housing: newHousing,
-        insurance: selectedInsurance,
-        advances: selectedAdvances,
-        genderAudience: selectedGenderAudience,
-        couples: selectedCouples,
-        remote: remoteWork,
-      });
-    },
-    [
-      selectedCities,
-      selectedIndustries,
-      selectedLanguages,
-      selectedWorkType,
-      selectedContracts,
-      selectedEmployment,
-      selectedExperience,
-      remoteWork,
-      setSelectedHousing,
-      selectedInsurance,
-      selectedAdvances,
-      selectedGenderAudience,
-      onFilterChange,
-    ],
-  );
-
-  const handleInsuranceChange = useCallback(
-    (newInsurance) => {
-      setSelectedInsurance(newInsurance);
-      onFilterChange({
-        cities: selectedCities,
-        industries: selectedIndustries,
-        languages: selectedLanguages,
-        workType: selectedWorkType,
-        contracts: selectedContracts,
-        employment: selectedEmployment,
-        experience: selectedExperience,
-        housing: selectedHousing,
-        insurance: newInsurance,
-        advances: selectedAdvances,
-        genderAudience: selectedGenderAudience,
-        couples: selectedCouples,
-        remote: remoteWork,
-      });
-    },
-    [
-      selectedCities,
-      selectedIndustries,
-      selectedLanguages,
-      selectedWorkType,
-      selectedContracts,
-      selectedEmployment,
-      selectedExperience,
-      selectedHousing,
-      selectedAdvances,
-      selectedGenderAudience,
-      remoteWork,
-      setSelectedInsurance,
-      onFilterChange,
-    ],
-  );
-
-  const handleAdvancesChange = useCallback(
-    (newAdvances) => {
-      setSelectedAdvances(newAdvances);
-      onFilterChange({
-        cities: selectedCities,
-        industries: selectedIndustries,
-        languages: selectedLanguages,
-        workType: selectedWorkType,
-        contracts: selectedContracts,
-        employment: selectedEmployment,
-        experience: selectedExperience,
-        housing: selectedHousing,
-        insurance: selectedInsurance,
-        advances: newAdvances,
-        genderAudience: selectedGenderAudience,
-        couples: selectedCouples,
-        remote: remoteWork,
-      });
-    },
-    [
-      selectedCities,
-      selectedIndustries,
-      selectedLanguages,
-      selectedWorkType,
-      selectedContracts,
-      selectedEmployment,
-      selectedExperience,
-      selectedHousing,
-      selectedInsurance,
-      selectedGenderAudience,
-      remoteWork,
-      setSelectedAdvances,
-      onFilterChange,
-    ],
-  );
-
-  const handleGenderAudienceChange = useCallback(
-    (newGenderAudience) => {
-      setSelectedGenderAudience(newGenderAudience);
-      onFilterChange({
-        cities: selectedCities,
-        industries: selectedIndustries,
-        languages: selectedLanguages,
-        workType: selectedWorkType,
-        contracts: selectedContracts,
-        employment: selectedEmployment,
-        experience: selectedExperience,
-        housing: selectedHousing,
-        insurance: selectedInsurance,
-        advances: selectedAdvances,
-        genderAudience: newGenderAudience,
-        couples: selectedCouples,
-        remote: remoteWork,
-      });
-    },
-    [
-      selectedCities,
-      selectedIndustries,
-      selectedLanguages,
-      selectedWorkType,
-      selectedContracts,
-      selectedEmployment,
-      selectedExperience,
-      selectedHousing,
-      selectedInsurance,
-      selectedAdvances,
-      remoteWork,
-      setSelectedGenderAudience,
-      onFilterChange,
-    ],
-  );
-
-  const handleCouplesChange = useCallback(
-    (newCouples) => {
-      setSelectedCouples(newCouples);
-      onFilterChange({
-        cities: selectedCities,
-        industries: selectedIndustries,
-        languages: selectedLanguages,
-        workType: selectedWorkType,
-        contracts: selectedContracts,
-        employment: selectedEmployment,
-        experience: selectedExperience,
-        housing: selectedHousing,
-        insurance: selectedInsurance,
-        advances: selectedAdvances,
-        genderAudience: selectedGenderAudience,
-        couples: newCouples,
-        remote: remoteWork,
-      });
-    },
-    [
-      selectedCities,
-      selectedIndustries,
-      selectedLanguages,
-      selectedWorkType,
-      selectedContracts,
-      selectedEmployment,
-      selectedExperience,
-      selectedHousing,
-      selectedInsurance,
-      selectedAdvances,
-      selectedGenderAudience,
-      remoteWork,
-      setSelectedCouples,
-      onFilterChange,
-    ],
-  );
-
-  const handleCouplesReset = useCallback(() => {
-    setSelectedCouples(null);
-    onFilterChange({
-      cities: selectedCities,
-      industries: selectedIndustries,
-      languages: selectedLanguages,
-      workType: selectedWorkType,
-      contracts: selectedContracts,
-      employment: selectedEmployment,
-      experience: selectedExperience,
-      housing: selectedHousing,
-      insurance: selectedInsurance,
-      advances: selectedAdvances,
-      genderAudience: selectedGenderAudience,
-      couples: null,
-      remote: remoteWork,
-    });
-  }, [
-    selectedCities,
-    selectedIndustries,
-    selectedLanguages,
-    selectedWorkType,
-    selectedContracts,
-    selectedEmployment,
-    selectedExperience,
-    selectedHousing,
-    selectedInsurance,
-    selectedAdvances,
-    selectedGenderAudience,
-    remoteWork,
-    setSelectedCouples,
-    onFilterChange,
-  ]);
-
-  const handleRemoteChange = useCallback(
-    (newRemote) => {
-      setRemoteWork(newRemote);
-      onFilterChange({
-        cities: selectedCities,
-        industries: selectedIndustries,
-        languages: selectedLanguages,
-        workType: selectedWorkType,
-        contracts: selectedContracts,
-        employment: selectedEmployment,
-        experience: selectedExperience,
-        housing: selectedHousing,
-        insurance: selectedInsurance,
-        advances: selectedAdvances,
-        genderAudience: selectedGenderAudience,
-        couples: selectedCouples,
-        remote: newRemote,
-      });
-    },
-    [
-      selectedCities,
-      selectedIndustries,
-      selectedLanguages,
-      selectedWorkType,
-      selectedContracts,
-      selectedEmployment,
-      selectedExperience,
-      selectedHousing,
-      selectedInsurance,
-      selectedAdvances,
-      selectedGenderAudience,
-      setRemoteWork,
-      onFilterChange,
-    ],
-  );
-
-  const handleRemoteReset = useCallback(() => {
-    setRemoteWork(null);
-    onFilterChange({
-      cities: selectedCities,
-      industries: selectedIndustries,
-      languages: selectedLanguages,
-      workType: selectedWorkType,
-      contracts: selectedContracts,
-      employment: selectedEmployment,
-      experience: selectedExperience,
-      housing: selectedHousing,
-      insurance: selectedInsurance,
-      advances: selectedAdvances,
-      genderAudience: selectedGenderAudience,
-      couples: selectedCouples,
-      remote: null,
-    });
-  }, [
-    selectedCities,
-    selectedIndustries,
-    selectedLanguages,
-    selectedWorkType,
-    selectedContracts,
-    selectedEmployment,
-    selectedExperience,
-    selectedHousing,
-    selectedInsurance,
-    selectedAdvances,
-    selectedGenderAudience,
-    selectedCouples,
-    setRemoteWork,
-    onFilterChange,
-  ]);
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="rounded-[22px] border border-slate-200/80 bg-white/85 p-4 shadow-[0_12px_30px_rgba(15,23,42,0.05)] backdrop-blur-xl">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <div className="text-xs font-black uppercase tracking-[0.14em] text-slate-400">
-            Фільтри
-          </div>
+    <div className="mb-7 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex rounded-full bg-[#DDF3EA] p-1 lg:w-auto">
+        {LISTING_TYPES.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={listingType === id}
+            onClick={() => onListingTypeChange(id)}
+            className={`min-h-11 flex-1 rounded-full px-5 text-base font-semibold transition ${
+              listingType === id
+                ? 'bg-white text-emerald-800 shadow-[0_6px_16px_-10px_rgba(4,90,72,0.7)]'
+                : 'text-[#2F5247] hover:text-ink'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
+      <div className="scroll-row -mx-4 flex items-center gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
+        <button
+          type="button"
+          onClick={onOpen}
+          className="inline-flex min-h-[46px] shrink-0 items-center gap-2 rounded-full px-4 text-[15px] font-semibold text-emerald-700 transition hover:bg-[#DDF3EA] max-lg:bg-[#DDF3EA] lg:order-last"
+        >
+          <SlidersHorizontal size={18} />
+          Усі фільтри
           {activeFiltersCount > 0 && (
-            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-emerald-50 px-2 text-xs font-black text-emerald-700 ring-1 ring-emerald-100">
+            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-emerald-700 px-1.5 text-[13px] text-white">
               {activeFiltersCount}
             </span>
           )}
-        </div>
-
-        <button
-          type="button"
-          className={`flex min-h-10 w-full items-center justify-center gap-2 rounded-2xl border text-sm font-black transition ${activeFiltersCount === 0 ? 'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-300' : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}`}
-          onClick={onResetFilters}
-          disabled={activeFiltersCount === 0}
-        >
-          Скинути все
         </button>
+        {listingType === 'vacancy' &&
+          quick.map(({ label, isOn, toggle, count }) => {
+            const on = isOn(filters);
+            return (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={on}
+                onClick={() => onFilterChange({ ...filters, ...toggle(filters, on) })}
+                className={`min-h-[46px] shrink-0 whitespace-nowrap rounded-full px-[18px] text-[15px] font-semibold shadow-[0_6px_18px_-12px_rgba(4,90,72,0.5)] transition ${
+                  on ? 'bg-[#065F4F] text-white' : 'bg-white text-ink hover:bg-[#EFFAF6]'
+                }`}
+              >
+                {label}
+                {count > 0 && (
+                  <span className={`ml-1.5 font-normal ${on ? 'text-[#C5F3E4]' : 'text-[#48655C]'}`}>
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
       </div>
-
-      <FilterSection
-        sectionKey="listingType"
-        title="Тип оголошення"
-        icon={<FileText size={16} />}
-        defaultOpen={true}
-        openSections={openSections}
-        toggleSection={toggleSection}
-      >
-        <div className="grid grid-cols-2 gap-1 rounded-2xl border border-slate-200 bg-slate-50 p-1">
-          <button
-            type="button"
-            className={`min-h-10 rounded-xl text-sm font-black transition ${listingType === 'vacancy' ? 'bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-100' : 'text-slate-500 hover:bg-white hover:text-slate-800'}`}
-            onClick={() => onListingTypeChange('vacancy')}
-          >
-            Вакансії
-          </button>
-          <button
-            type="button"
-            className={`min-h-10 rounded-xl text-sm font-black transition ${listingType === 'resume' ? 'bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-100' : 'text-slate-500 hover:bg-white hover:text-slate-800'}`}
-            onClick={() => onListingTypeChange('resume')}
-          >
-            Резюме
-          </button>
-        </div>
-      </FilterSection>
-
-      <FilterSection
-        sectionKey="cities"
-        title="Місто"
-        icon={<MapPin size={16} />}
-        count={selectedCities.length}
-        defaultOpen={true}
-        openSections={openSections}
-        toggleSection={toggleSection}
-      >
-        <CheckboxGroup
-          items={citiesData}
-          selected={selectedCities}
-          onChange={handleCitiesChange}
-          isLoading={isLoadingCounts}
-        />
-      </FilterSection>
-
-      {listingType === 'vacancy' && (
-        <>
-          <FilterSection
-            sectionKey="industries"
-            title="Галузь"
-            icon={<Briefcase size={16} />}
-            count={selectedIndustries.length}
-            defaultOpen={true}
-            openSections={openSections}
-            toggleSection={toggleSection}
-          >
-            <CheckboxGroup
-              items={industriesData}
-              selected={selectedIndustries}
-              onChange={handleIndustriesChange}
-              isLoading={isLoadingCounts}
-            />
-          </FilterSection>
-
-          <FilterSection
-            sectionKey="workType"
-            title="Тип роботодавця"
-            icon={<Building2 size={16} />}
-            count={selectedWorkType.length}
-            openSections={openSections}
-            toggleSection={toggleSection}
-          >
-            <CheckboxGroup
-              items={workTypeData}
-              selected={selectedWorkType}
-              onChange={handleWorkTypeChange}
-              isLoading={isLoadingCounts}
-            />
-          </FilterSection>
-
-          <FilterSection
-            sectionKey="contracts"
-            title="Тип контракту"
-            icon={<FileText size={16} />}
-            count={selectedContracts.length}
-            openSections={openSections}
-            toggleSection={toggleSection}
-          >
-            <CheckboxGroup
-              items={contractsData}
-              selected={selectedContracts}
-              onChange={handleContractsChange}
-              isLoading={isLoadingCounts}
-            />
-          </FilterSection>
-
-          <FilterSection
-            sectionKey="housing"
-            title="Житло"
-            icon={<Home size={16} />}
-            count={selectedHousing.length}
-            openSections={openSections}
-            toggleSection={toggleSection}
-          >
-            <CheckboxGroup
-              items={housingData}
-              selected={selectedHousing}
-              onChange={handleHousingChange}
-              isLoading={isLoadingCounts}
-            />
-          </FilterSection>
-
-          <FilterSection
-            sectionKey="insurance"
-            title="Медстраховка"
-            icon={<Shield size={16} />}
-            count={selectedInsurance.length}
-            openSections={openSections}
-            toggleSection={toggleSection}
-          >
-            <CheckboxGroup
-              items={insuranceData}
-              selected={selectedInsurance}
-              onChange={handleInsuranceChange}
-              isLoading={isLoadingCounts}
-            />
-          </FilterSection>
-
-          <FilterSection
-            sectionKey="advances"
-            title="Аванси"
-            icon={<Briefcase size={16} />}
-            count={selectedAdvances.length}
-            openSections={openSections}
-            toggleSection={toggleSection}
-          >
-            <CheckboxGroup
-              items={advancesData}
-              selected={selectedAdvances}
-              onChange={handleAdvancesChange}
-              isLoading={isLoadingCounts}
-            />
-          </FilterSection>
-
-          <FilterSection
-            sectionKey="genderAudience"
-            title="Для кого"
-            icon={<Users size={16} />}
-            count={selectedGenderAudience.length}
-            openSections={openSections}
-            toggleSection={toggleSection}
-          >
-            <CheckboxGroup
-              items={genderAudienceData}
-              selected={selectedGenderAudience}
-              onChange={handleGenderAudienceChange}
-              isLoading={isLoadingCounts}
-            />
-          </FilterSection>
-
-          <FilterSection
-            sectionKey="couples"
-            title="Сімейні пари"
-            icon={<HeartHandshake size={16} />}
-            count={selectedCouples !== null ? 1 : 0}
-            openSections={openSections}
-            toggleSection={toggleSection}
-          >
-            <ToggleSwitch
-              label="Підходить для сімейних пар"
-              value={selectedCouples}
-              onChange={handleCouplesChange}
-              onReset={handleCouplesReset}
-            />
-          </FilterSection>
-
-          <FilterSection
-            sectionKey="remote"
-            title="Віддалена робота"
-            icon={<Laptop size={16} />}
-            count={remoteWork !== null ? 1 : 0}
-            openSections={openSections}
-            toggleSection={toggleSection}
-          >
-            <ToggleSwitch
-              label="Можливість працювати віддалено"
-              value={remoteWork}
-              onChange={handleRemoteChange}
-              onReset={handleRemoteReset}
-            />
-          </FilterSection>
-        </>
-      )}
-
-      <FilterSection
-        sectionKey="employment"
-        title="Тип зайнятості"
-        icon={<Clock size={16} />}
-        count={selectedEmployment.length}
-        openSections={openSections}
-        toggleSection={toggleSection}
-      >
-        <CheckboxGroup
-          items={employmentData}
-          selected={selectedEmployment}
-          onChange={handleEmploymentChange}
-          isLoading={isLoadingCounts}
-        />
-      </FilterSection>
-
-      <FilterSection
-        sectionKey="experience"
-        title="Досвід роботи"
-        icon={<BarChart3 size={16} />}
-        count={selectedExperience.length}
-        openSections={openSections}
-        toggleSection={toggleSection}
-      >
-        <CheckboxGroup
-          items={experienceData}
-          selected={selectedExperience}
-          onChange={handleExperienceChange}
-          isLoading={isLoadingCounts}
-        />
-      </FilterSection>
-
-      <FilterSection
-        sectionKey="languages"
-        title="Мова"
-        icon={<Languages size={16} />}
-        count={selectedLanguages.length}
-        openSections={openSections}
-        toggleSection={toggleSection}
-      >
-        <CheckboxGroup
-          items={languagesData}
-          selected={selectedLanguages}
-          onChange={handleLanguagesChange}
-          isLoading={isLoadingCounts}
-        />
-      </FilterSection>
     </div>
   );
 }
 
-// Сучасна мобільна кнопка
-function MobileFilterButton({ onClick, activeFiltersCount }) {
-  return (
-    <button
-      type="button"
-      className="relative flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white/80 px-4 text-[15px] font-black text-slate-900 shadow-sm backdrop-blur-xl transition active:scale-[0.98]"
-      onClick={onClick}
-    >
-      <SlidersHorizontal size={18} className="shrink-0" />
-      <span>Фільтри</span>
-
-      {activeFiltersCount > 0 && (
-        <span className="absolute -right-1.5 -top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-2 text-[11px] font-black text-white shadow-[0_8px_18px_rgba(16,185,129,0.28)]">
-          {activeFiltersCount}
-        </span>
-      )}
-    </button>
-  );
-}
-
-function MobileListingTypeSwitch({ listingType, onListingTypeChange }) {
-  return (
-    <div className="grid w-full grid-cols-3 gap-1 rounded-2xl border border-slate-200 bg-slate-50/90 p-1 shadow-inner">
-      <button
-        type="button"
-        className={`min-h-12 rounded-xl px-2 text-sm font-black transition max-[380px]:min-h-11 max-[380px]:text-[12px] ${
-          listingType === 'vacancy'
-            ? 'bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-100'
-            : 'text-slate-500 hover:bg-white/50 hover:text-slate-800'
-        }`}
-        onClick={() => onListingTypeChange('vacancy')}
-      >
-        Вакансії
-      </button>
-
-      <button
-        type="button"
-        className={`min-h-12 rounded-xl px-2 text-sm font-black transition max-[380px]:min-h-11 max-[380px]:text-[12px] ${
-          listingType === 'gigs'
-            ? 'bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-100'
-            : 'text-slate-500 hover:bg-white/50 hover:text-slate-800'
-        }`}
-        onClick={() => onListingTypeChange('gigs')}
-      >
-        Фушки
-      </button>
-
-      <button
-        type="button"
-        className={`min-h-12 rounded-xl px-2 text-sm font-black transition max-[380px]:min-h-11 max-[380px]:text-[12px] ${
-          listingType === 'resume'
-            ? 'bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-100'
-            : 'text-slate-500 hover:bg-white/50 hover:text-slate-800'
-        }`}
-        onClick={() => onListingTypeChange('resume')}
-      >
-        Резюме
-      </button>
-    </div>
-  );
-}
-
-// Сучасне мобільне модальне вікно (без свайпу)
-function MobileFilterModal({
+// Вікно з усіма фільтрами: знизу на телефоні, по центру на комп'ютері
+function FilterModal({
   isOpen,
   onClose,
   listingType,
@@ -1473,7 +511,7 @@ function MobileFilterModal({
     body.classList.add('modal-open');
 
     const preventScroll = (e) => {
-      if (!e.target.closest('.mobile-filter-body')) {
+      if (!e.target.closest('.filter-body')) {
         e.preventDefault();
       }
     };
@@ -1562,14 +600,14 @@ function MobileFilterModal({
 
   return (
     <div
-      className="fixed inset-0 z-[2000] flex items-end justify-center bg-slate-950/45 backdrop-blur-sm"
+      className="fixed inset-0 z-[2000] flex items-end justify-center bg-[#04211A]/50 backdrop-blur-sm lg:items-center lg:p-6"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[90dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-t-[30px] border border-white/70 bg-white shadow-[0_-24px_70px_rgba(15,23,42,0.24)]"
+        className="flex max-h-[90dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-t-[30px] bg-white lg:max-w-[1040px] lg:rounded-[32px] shadow-[0_-24px_70px_rgba(15,23,42,0.24)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex shrink-0 justify-center px-4 pb-1 pt-3">
+        <div className="flex shrink-0 justify-center px-4 pb-1 pt-3 lg:hidden">
           <div className="h-1 w-12 rounded-full bg-slate-200"></div>
         </div>
 
@@ -1600,8 +638,8 @@ function MobileFilterModal({
           </button>
         </div>
 
-        <div className="mobile-filter-body flex-1 overflow-y-auto overscroll-contain px-4 py-4 [-webkit-overflow-scrolling:touch]">
-          <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+        <div className="filter-body flex-1 overflow-y-auto overscroll-contain px-4 py-4 lg:columns-3 lg:gap-4 lg:px-6 [-webkit-overflow-scrolling:touch]">
+          <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
             <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
               <MapPin size={16} className="text-emerald-600" />
               Місто
@@ -1616,7 +654,7 @@ function MobileFilterModal({
 
           {localListingType === 'vacancy' && (
             <>
-              <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+              <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
                 <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
                   <Briefcase size={16} className="text-emerald-600" />
                   Галузь
@@ -1629,7 +667,7 @@ function MobileFilterModal({
                 />
               </div>
 
-              <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+              <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
                 <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
                   <Building2 size={16} className="text-emerald-600" />
                   Тип роботодавця
@@ -1642,7 +680,7 @@ function MobileFilterModal({
                 />
               </div>
 
-              <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+              <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
                 <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
                   <FileText size={16} className="text-emerald-600" />
                   Тип контракту
@@ -1655,7 +693,7 @@ function MobileFilterModal({
                 />
               </div>
 
-              <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+              <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
                 <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
                   <Home size={16} className="text-emerald-600" />
                   Житло
@@ -1668,7 +706,7 @@ function MobileFilterModal({
                 />
               </div>
 
-              <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+              <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
                 <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
                   <Shield size={16} className="text-emerald-600" />
                   Медстраховка
@@ -1681,7 +719,7 @@ function MobileFilterModal({
                 />
               </div>
 
-              <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+              <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
                 <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
                   <Briefcase size={16} className="text-emerald-600" />
                   Аванси
@@ -1694,7 +732,7 @@ function MobileFilterModal({
                 />
               </div>
 
-              <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+              <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
                 <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
                   <Users size={16} className="text-emerald-600" />
                   Для кого
@@ -1707,7 +745,7 @@ function MobileFilterModal({
                 />
               </div>
 
-              <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+              <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
                 <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
                   <HeartHandshake size={16} className="text-emerald-600" />
                   Сімейні пари
@@ -1720,7 +758,7 @@ function MobileFilterModal({
                 />
               </div>
 
-              <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+              <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
                 <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
                   <Laptop size={16} className="text-emerald-600" />
                   Віддалена робота
@@ -1735,7 +773,7 @@ function MobileFilterModal({
             </>
           )}
 
-          <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+          <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
             <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
               <Clock size={16} className="text-emerald-600" />
               Тип зайнятості
@@ -1748,7 +786,7 @@ function MobileFilterModal({
             />
           </div>
 
-          <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+          <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
             <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
               <BarChart3 size={16} className="text-emerald-600" />
               Досвід роботи
@@ -1761,7 +799,7 @@ function MobileFilterModal({
             />
           </div>
 
-          <div className="mb-5 rounded-[24px] border border-slate-200/80 bg-slate-50/55 p-3">
+          <div className="mb-4 break-inside-avoid rounded-[24px] bg-[#F2FAF7] p-3">
             <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900">
               <Languages size={16} className="text-emerald-600" />
               Мова
@@ -1783,7 +821,7 @@ function MobileFilterModal({
             Скинути всі
           </button>
           <button
-            className="min-h-12 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-sm font-black text-white shadow-[0_14px_30px_rgba(16,185,129,0.28)] transition hover:-translate-y-0.5"
+            className="min-h-12 rounded-2xl brand-gradient text-sm font-black text-white transition hover:brightness-110"
             onClick={handleLocalApply}
           >
             Застосувати
@@ -1801,7 +839,7 @@ function Filters({
   resetTrigger,
   currentFilters,
 }) {
-  const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [selectedCities, setSelectedCities] = useState(
     currentFilters?.cities || [],
   );
@@ -2328,7 +1366,7 @@ function Filters({
           remote: remoteWork,
         });
       }
-      setIsMobileFilterOpen(false);
+      setIsFilterOpen(false);
     },
     [
       selectedCities,
@@ -2378,78 +1416,23 @@ function Filters({
       remote: null,
     });
 
-    setIsMobileFilterOpen(false);
+    setIsFilterOpen(false);
   }, [onFilterChange]);
 
   return (
     <>
-      <aside className="desktop-filters-scroll sticky top-24 hidden max-h-[calc(100dvh-112px)] w-[280px] shrink-0 overflow-y-auto pr-2 lg:block xl:w-[300px]">
-        <DesktopFilters
-          listingType={listingType}
-          onListingTypeChange={onListingTypeChange}
-          selectedCities={selectedCities}
-          setSelectedCities={setSelectedCities}
-          selectedIndustries={selectedIndustries}
-          setSelectedIndustries={setSelectedIndustries}
-          selectedLanguages={selectedLanguages}
-          setSelectedLanguages={setSelectedLanguages}
-          selectedWorkType={selectedWorkType}
-          setSelectedWorkType={setSelectedWorkType}
-          selectedContracts={selectedContracts}
-          setSelectedContracts={setSelectedContracts}
-          selectedEmployment={selectedEmployment}
-          setSelectedEmployment={setSelectedEmployment}
-          selectedExperience={selectedExperience}
-          setSelectedExperience={setSelectedExperience}
-          selectedHousing={selectedHousing}
-          setSelectedHousing={setSelectedHousing}
-          selectedInsurance={selectedInsurance}
-          setSelectedInsurance={setSelectedInsurance}
-          selectedAdvances={selectedAdvances}
-          setSelectedAdvances={setSelectedAdvances}
-          selectedGenderAudience={selectedGenderAudience}
-          setSelectedGenderAudience={setSelectedGenderAudience}
-          selectedCouples={selectedCouples}
-          setSelectedCouples={setSelectedCouples}
-          remoteWork={remoteWork}
-          setRemoteWork={setRemoteWork}
-          onFilterChange={onFilterChange}
-          citiesData={citiesData}
-          industriesData={industriesData}
-          languagesData={languagesData}
-          workTypeData={workTypeData}
-          contractsData={contractsData}
-          employmentData={employmentData}
-          experienceData={experienceData}
-          housingData={housingData}
-          insuranceData={insuranceData}
-          advancesData={advancesData}
-          genderAudienceData={genderAudienceData}
-          isLoadingCounts={isLoadingCounts}
-          onResetFilters={handleResetFilters}
-          activeFiltersCount={activeFiltersCount}
-        />
-      </aside>
+      <FilterToolbar
+        listingType={listingType}
+        onListingTypeChange={onListingTypeChange}
+        filters={currentFilters}
+        onFilterChange={onFilterChange}
+        activeFiltersCount={activeFiltersCount}
+        onOpen={() => setIsFilterOpen(true)}
+      />
 
-     <div className="mb-3 flex w-full flex-col items-center gap-3 rounded-[24px] border border-slate-200/80 bg-white/80 p-3 shadow-[0_14px_34px_rgba(15,23,42,0.06)] backdrop-blur-xl lg:hidden max-[380px]:rounded-[20px]">
-  <div className="w-full max-w-[520px]">
-    <MobileListingTypeSwitch
-      listingType={listingType}
-      onListingTypeChange={onListingTypeChange}
-    />
-  </div>
-
-  <div className="w-full max-w-[520px]">
-    <MobileFilterButton
-      onClick={() => setIsMobileFilterOpen(true)}
-      activeFiltersCount={activeFiltersCount}
-    />
-  </div>
-</div>
-
-      <MobileFilterModal
-        isOpen={isMobileFilterOpen}
-        onClose={() => setIsMobileFilterOpen(false)}
+      <FilterModal
+        isOpen={isFilterOpen}
+        onClose={() => setIsFilterOpen(false)}
         listingType={listingType}
         onListingTypeChange={onListingTypeChange}
         selectedCities={selectedCities}

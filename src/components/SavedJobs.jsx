@@ -232,21 +232,17 @@ function SavedJobs({ onNavigate, onAddPostClick }) {
         ) : !hasSearchResults ? (
           <NoSearchResults search={search} onClear={() => setSearch('')} />
         ) : (
-          <section className="mt-4 grid gap-3 sm:gap-4">
+          <section className="mt-4 grid gap-[18px] md:grid-cols-2 xl:grid-cols-3">
             {filteredJobs.map((job, index) => (
               <div
                 key={job.id}
-                className="relative"
+                className="flex"
                 style={{
                   animation: 'savedFadeUp 0.34s ease both',
                   animationDelay: `${Math.min(index * 45, 360)}ms`,
                 }}
               >
-                <div className="pointer-events-none absolute -inset-1 rounded-[30px] bg-gradient-to-r from-emerald-100/0 via-emerald-100/60 to-rose-100/0 opacity-0 blur-xl transition group-hover:opacity-100" />
-
-                <div className="group relative pt-3">
-                  <JobCard job={job} />
-                </div>
+                <JobCard job={job} />
               </div>
             ))}
           </section>

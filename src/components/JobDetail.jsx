@@ -22,7 +22,6 @@ import {
   Languages,
   Send,
   Share2,
-  Award,
   Info,
   FileText,
   Users,
@@ -30,9 +29,6 @@ import {
   ChevronUp,
   Flame,
   Flag,
-  Banknote,
-  Calculator,
-  ChevronDown,
   X,
   Check,
   Crown,
@@ -47,6 +43,8 @@ import { supabase } from '../lib/supabase';
 import { getVisitorId } from '../utils/visitorId';
 import { extractIdFromSlug } from '../components/utils/slugify';
 import SimilarJobs from './SimilarJobs';
+import SalaryCalculator from './SalaryCalculator';
+import { parseSalary, salaryParts } from '../utils/salary';
 import { getJobTags } from '../components/utils/getJobTags';
 import ReportModal from './ReportModal';
 import SEO from './SEO';
@@ -91,9 +89,8 @@ const getIndustryLabel = (industry) => {
 function DetailCard({ children, className = '' }) {
   return (
     <section
-      className={`relative overflow-hidden rounded-[28px] border border-slate-200/80 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.09),transparent_30%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(255,255,255,0.94))] p-4 shadow-[0_18px_46px_rgba(15,23,42,0.07)] backdrop-blur-xl max-[380px]:rounded-[22px] max-[380px]:p-3.5 sm:p-6 ${className}`}
+      className={`relative overflow-hidden rounded-[28px] bg-white p-4 shadow-[0_10px_30px_-18px_rgba(4,90,72,0.35)] max-[380px]:p-3.5 sm:p-7 ${className}`}
     >
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-300/70 to-transparent" />
       {children}
     </section>
   );
@@ -109,7 +106,7 @@ function IconPill({ icon: Icon, children, tone = 'slate', className = '' }) {
 
   return (
     <span
-      className={`inline-flex min-w-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold shadow-sm max-[380px]:px-2.5 max-[380px]:text-[11px] ${tones[tone]} ${className}`}
+      className={`inline-flex min-w-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium max-[380px]:px-2.5 max-[380px]:text-[11px] ${tones[tone]} ${className}`}
     >
       {Icon && <Icon size={14} className="shrink-0" />}
       <span className="min-w-0 break-normal leading-snug">{children}</span>
@@ -146,9 +143,9 @@ function ActionIconButton({
 
 function SectionTitle({ icon: Icon, children }) {
   return (
-    <div className="mb-4 flex items-center gap-2 text-[12px] font-black uppercase tracking-[0.12em] text-slate-500">
-      <span className="flex h-8 w-8 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100">
-        <Icon size={16} />
+    <div className="mb-4 flex items-center gap-2.5 text-xl font-semibold text-ink">
+      <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#DDF7EC] text-emerald-700">
+        <Icon size={18} />
       </span>
       <span>{children}</span>
     </div>
@@ -159,13 +156,13 @@ function InfoRow({ icon: Icon, label, value }) {
   if (!value) return null;
 
   return (
-    <div className="flex min-w-0 items-start gap-3 rounded-2xl border border-slate-200 bg-white/75 p-3 shadow-sm">
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100">
+    <div className="flex min-w-0 items-start gap-3 rounded-2xl bg-white p-3">
+      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#DDF7EC] text-emerald-700">
         <Icon size={16} />
       </span>
       <div className="min-w-0 leading-snug">
-        <div className="text-xs font-bold text-slate-400">{label}</div>
-        <div className="mt-0.5 break-words text-sm font-black text-slate-800">
+        <div className="text-sm text-[#48655C]">{label}</div>
+        <div className="mt-0.5 break-words text-base font-semibold text-ink">
           {value}
         </div>
       </div>
@@ -237,10 +234,6 @@ function JobDetail({ onLoginClick }) {
   const [similarJobs, setSimilarJobs] = useState([]);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
-  const [isCalcOpen, setIsCalcOpen] = useState(false);
-  const [calcRate, setCalcRate] = useState(0);
-  const [calcHours, setCalcHours] = useState(8);
-  const [calcDays, setCalcDays] = useState(5);
 
   const incrementViewCount = async (itemId, type) => {
     try {
@@ -393,13 +386,6 @@ function JobDetail({ onLoginClick }) {
       fetchApplicantProfile();
     }
   }, [showApplyModal, user?.id]);
-
-  useEffect(() => {
-    if (job?.salary) {
-      const rate = parseHourlyRate(job.salary);
-      if (rate) setCalcRate(rate);
-    }
-  }, [job?.salary]);
 
   const handleSubmitApplication = async () => {
     if (!user) {
@@ -562,82 +548,6 @@ function JobDetail({ onLoginClick }) {
     }
   };
 
-  const formatNumber = (num) => Math.round(num).toLocaleString('cs-CZ');
-
-  const parseHourlyRate = (salary) => {
-    if (!salary) return 0;
-
-    const clean = String(salary)
-      .toLowerCase()
-      .replace(/[–—]/g, '-')
-      .replace(/\s+/g, ' ');
-
-    const isHour =
-      clean.includes('год') ||
-      clean.includes('hod') ||
-      clean.includes('hour') ||
-      clean.includes('/h') ||
-      clean.includes('kč/h') ||
-      clean.includes('kc/h');
-
-    if (!isHour) return 0;
-
-    const rangeMatch = clean.match(/(\d+)\s*-\s*(\d+)/);
-    const singleMatch = clean.match(/\d+/);
-
-    if (rangeMatch) {
-      return Math.round((Number(rangeMatch[1]) + Number(rangeMatch[2])) / 2);
-    }
-
-    return singleMatch ? Number(singleMatch[0]) : 0;
-  };
-
-  const monthlySalaryEstimate =
-    Number(calcRate || 0) *
-    Number(calcHours || 0) *
-    Number(calcDays || 0) *
-    4.33;
-
-  const formatSalary = (salary) => {
-    if (!salary) return 'Не вказано';
-
-    const raw = String(salary).trim();
-    const clean = raw.replace(/[–—]/g, '-').replace(/\s+/g, ' ');
-    const rangeMatch = clean.match(/(\d+)\s*-\s*(\d+)/);
-    const singleMatch = clean.match(/(\d+)/);
-
-    if (!rangeMatch && !singleMatch) return raw;
-
-    const from = rangeMatch ? Number(rangeMatch[1]) : Number(singleMatch[1]);
-    const to = rangeMatch ? Number(rangeMatch[2]) : null;
-
-    const hasKc = /kč|kc/i.test(clean);
-    const isHour = /год|hod|hour|\/h|kč\/h|kc\/h/i.test(clean);
-    const isMonth = /міс|měs|mes|month/i.test(clean);
-
-    const salaryPart = to
-      ? `${formatNumber(from)} – ${formatNumber(to)}`
-      : `${formatNumber(from)}`;
-
-    if (hasKc && isHour) return `${salaryPart} Kč/год`;
-    if (hasKc && isMonth) return `${salaryPart} Kč/міс`;
-
-    if (!hasKc && from >= 80 && from <= 500) {
-      return `${salaryPart} Kč/год`;
-    }
-
-    if (!hasKc && from >= 10000) {
-      return `${salaryPart} Kč/міс`;
-    }
-
-    return raw;
-  };
-
-  const getSalaryDisplay = () => {
-    if (!job || !job.salary) return 'Не вказано';
-    return formatSalary(job.salary);
-  };
-
   const getContractLabel = (type) => {
     const contracts = {
       hpp: 'HPP (повна офіційна)',
@@ -754,6 +664,21 @@ function JobDetail({ onLoginClick }) {
   const isVipJobDetail = job?.isVip === true || job?.is_vip === true;
   const jobSeo = jobMeta(job);
 
+  const salary = salaryParts(job.salary);
+  const parsedSalary = parseSalary(job.salary);
+  const averageSalary =
+    parsedSalary.from === null
+      ? null
+      : Math.round((parsedSalary.from + (parsedSalary.to ?? parsedSalary.from)) / 2);
+  const rentPerMonth =
+    job.housing === 'provide' && job.housing_payment_type === 'paid'
+      ? Number(job.housing_price || 0) *
+        (job.housing_price_period === 'day' ? 30 : 1)
+      : 0;
+  // Для місячної зарплати без ціни житла рахувати нічого
+  const showCalculator =
+    averageSalary !== null && (parsedSalary.unit === 'hour' || rentPerMonth > 0);
+
   return (
     <>
       <SEO
@@ -774,8 +699,8 @@ function JobDetail({ onLoginClick }) {
         ]}
       />
 
-      <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.10),transparent_28%),linear-gradient(180deg,#f8fafc_0%,#f3f8f6_100%)] px-2 pb-8 pt-24 max-[380px]:px-1.5 sm:px-4 sm:pt-28">
-        <div className="mx-auto w-full max-w-7xl">
+      <main className="under-header min-h-screen bg-[linear-gradient(180deg,#BDF3E0_0,#F2FAF7_420px)] px-3 pb-8 pt-24 sm:px-6 sm:pt-28">
+        <div className="mx-auto w-full max-w-[1200px]">
           <button
             type="button"
             onClick={() => navigate('/')}
@@ -869,7 +794,7 @@ before:animate-[shine_7s_linear_infinite]
                     </div>
 
                     <h1
-                      className={`break-words text-[25px] font-black leading-tight tracking-[-0.045em] max-[380px]:text-[22px] sm:text-4xl ${isVipJobDetail ? 'text-amber-900' : 'text-slate-950'}`}
+                      className={`break-words text-[25px] font-bold leading-tight tracking-[-0.025em] text-ink max-[380px]:text-[22px] sm:text-4xl`}
                     >
                       {job.title} в {job.city}
                     </h1>
@@ -938,128 +863,16 @@ before:animate-[shine_7s_linear_infinite]
                   <IconPill icon={Eye}>{job.views ?? 0}</IconPill>
                 </div>
 
-                <div className="mt-5 flex flex-col gap-4">
-                  <div
-                    className={`inline-flex max-w-full flex-col items-start gap-1 rounded-[24px] border p-4 shadow-[0_18px_40px_rgba(245,158,11,0.14)] sm:self-start ${
-                      isVipJobDetail
-                        ? 'border-amber-300/60 bg-gradient-to-br from-amber-50 to-orange-50'
-                        : 'border-emerald-200 bg-emerald-50/80'
-                    }`}
-                  >
-                    <div
-                      className={`flex min-w-0 items-center gap-2 ${isVipJobDetail ? 'text-amber-700' : 'text-emerald-700'}`}
-                    >
-                      <Banknote size={21} className="shrink-0" />
-                      <span
-                        className={`break-words text-xl font-black tracking-[-0.035em] max-[380px]:text-lg sm:text-2xl ${
-                          isVipJobDetail ? 'text-amber-900' : ''
-                        }`}
-                      >
-                        {getSalaryDisplay()}
-                      </span>
-                    </div>
-                    <span
-                      className={`text-xs font-bold tracking-wide ${
-                        isVipJobDetail
-                          ? 'text-amber-700/80'
-                          : 'text-emerald-700/70'
-                      }`}
-                    >
-                      Вказана роботодавцем зарплата
+                <div className="mt-6">
+                  <p className="flex flex-wrap items-baseline gap-x-2.5">
+                    <span className="text-[32px] font-bold leading-tight tracking-[-0.03em] text-emerald-700 sm:text-[40px]">
+                      {salary.amount || 'Не вказано'}
                     </span>
-                  </div>
-
-                  <div className="rounded-[24px] border border-emerald-200/80 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.12),transparent_34%),linear-gradient(180deg,#ffffff,#f8fafc)] p-4 shadow-[0_14px_34px_rgba(15,23,42,0.06)]">
-                    <button
-                      type="button"
-                      onClick={() => setIsCalcOpen(!isCalcOpen)}
-                      className="flex w-full items-center gap-3 text-left"
-                    >
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-[0_12px_26px_rgba(16,185,129,0.22)]">
-                        <Calculator size={19} />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-base font-black text-slate-950">
-                          Калькулятор зарплати
-                        </span>
-                        <span className="block text-xs font-semibold text-slate-500">
-                          Порахуйте під свій графік
-                        </span>
-                      </span>
-                      <ChevronDown
-                        size={18}
-                        className={`shrink-0 text-slate-400 transition ${isCalcOpen ? 'rotate-180 text-emerald-600' : ''}`}
-                      />
-                    </button>
-
-                    {isCalcOpen && (
-                      <div className="mt-4">
-                        <div className="grid gap-3 sm:grid-cols-3">
-                          <label className="grid gap-1.5">
-  <span className="text-xs font-bold text-slate-500">
-    Ставка за годину
-  </span>
-  <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2">
-    <input
-      type="number"
-      value={calcRate}
-      onChange={(e) => setCalcRate(e.target.value)}
-      placeholder="180"
-      className="w-full bg-transparent text-base font-black text-slate-900 outline-none"
-    />
-    <b className="text-xs text-emerald-700">Kč</b>
-  </div>
-</label>
-
-                          <label className="grid gap-1.5">
-  <span className="text-xs font-bold text-slate-500">
-    Годин на день
-  </span>
-  <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2">
-    <input
-      type="number"
-      value={calcHours}
-      onChange={(e) => setCalcHours(e.target.value)}
-      placeholder="8"
-      className="w-full bg-transparent text-base font-black text-slate-900 outline-none"
-    />
-    <b className="text-xs text-emerald-700">год</b>
-  </div>
-</label>
-
-<label className="grid gap-1.5">
-  <span className="text-xs font-bold text-slate-500">
-    Днів на тиждень
-  </span>
-  <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2">
-    <input
-      type="number"
-      value={calcDays}
-      onChange={(e) => setCalcDays(e.target.value)}
-      placeholder="5"
-      className="w-full bg-transparent text-base font-black text-slate-900 outline-none"
-    />
-    <b className="text-xs text-emerald-700">днів</b>
-  </div>
-</label>
-                        </div>
-
-                        <div className="mt-4 flex flex-col gap-1 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-                          <span className="text-sm font-bold text-slate-500">
-                            Орієнтовно за місяць
-                          </span>
-                          <strong className="text-2xl font-black tracking-[-0.04em] text-emerald-700">
-                            {formatNumber(monthlySalaryEstimate)} Kč
-                          </strong>
-                        </div>
-
-                        <p className="mt-2 text-xs leading-5 text-slate-400">
-                          Розрахунок приблизний: ставка × години × дні × 4.33
-                          тижня.
-                        </p>
-                      </div>
-                    )}
-                  </div>
+                    <span className="text-lg text-[#48655C]">{salary.period}</span>
+                  </p>
+                  <p className="mt-1 text-[15px] text-[#48655C]">
+                    Зарплату вказав роботодавець
+                  </p>
                 </div>
 
                 {detailTags.length > 0 && (
@@ -1067,7 +880,7 @@ before:animate-[shine_7s_linear_infinite]
                     {detailTags.map((tag, i) => (
                       <span
                         key={`${tag.label}-${i}`}
-                        className={`inline-flex max-w-full items-center rounded-full border px-3 py-1.5 text-xs font-bold ${
+                        className={`inline-flex max-w-full items-center rounded-full border px-3 py-1.5 text-sm font-medium ${
                           tag.color === 'green'
                             ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                             : tag.color === 'amber'
@@ -1083,7 +896,7 @@ before:animate-[shine_7s_linear_infinite]
                   </div>
                 )}
 
-                <div className="mt-5 rounded-[24px] border border-slate-200 bg-slate-50/70 p-4">
+                <div className="mt-5 rounded-[24px] bg-[#F2FAF7] p-4 sm:p-5">
                   <SectionTitle icon={FileText}>Деталі вакансії</SectionTitle>
 
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -1162,10 +975,10 @@ before:animate-[shine_7s_linear_infinite]
                   </div>
                 </div>
 
-                <div className="mt-5 rounded-[24px] border border-slate-200 bg-slate-50/70 p-4">
+                <div className="mt-5 rounded-[24px] bg-[#F2FAF7] p-4 sm:p-5">
                   <SectionTitle icon={Info}>Опис вакансії</SectionTitle>
 
-                  <div className="prose prose-slate max-w-none prose-p:my-3 prose-p:text-sm prose-p:leading-7 prose-p:text-slate-600 prose-strong:text-slate-950 max-[380px]:prose-p:text-[13px]">
+                  <div className="prose prose-slate max-w-none prose-p:my-3 prose-p:text-base prose-p:leading-7 prose-p:text-[#23463B] prose-strong:text-slate-950 max-[380px]:prose-p:text-[13px]">
                     {job.description && job.description.length > 0 ? (
                       job.description.split('\n').map((line, i) => {
                         if (
@@ -1223,7 +1036,7 @@ before:animate-[shine_7s_linear_infinite]
                     </p>
                     <button
                       type="button"
-                      className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 text-sm font-black text-white shadow-[0_14px_30px_rgba(16,185,129,0.28)] transition hover:-translate-y-0.5"
+                      className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-2xl brand-gradient px-4 text-base font-semibold text-white transition hover:brightness-110"
                       onClick={() => {
                         if (onLoginClick) onLoginClick();
                         else
@@ -1253,7 +1066,7 @@ before:animate-[shine_7s_linear_infinite]
 
                     <button
                       type="button"
-                      className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 text-sm font-black text-white shadow-[0_14px_30px_rgba(16,185,129,0.28)] transition hover:-translate-y-0.5"
+                      className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl brand-gradient px-4 text-base font-semibold text-white transition hover:brightness-110"
                       onClick={() => setShowApplyModal(true)}
                     >
                       <Send size={17} />
@@ -1280,6 +1093,16 @@ before:animate-[shine_7s_linear_infinite]
                   </p>
                 )}
               </DetailCard>
+
+              {showCalculator && (
+                <SalaryCalculator
+                  key={job.id}
+                  rate={parsedSalary.unit === 'hour' ? averageSalary : undefined}
+                  monthly={parsedSalary.unit === 'month' ? averageSalary : null}
+                  rent={rentPerMonth}
+                  showRate={false}
+                />
+              )}
 
               <DetailCard>
   <SectionTitle icon={Users}>Роботодавець</SectionTitle>

@@ -5,25 +5,20 @@ import { useSavedJobs } from '../components/contexts/SavedJobsContext';
 import { useToast } from './ToastContainer';
 import { useAuth } from '../components/contexts/AuthContext';
 import { formatRelativeDate } from '../utils/dateUtils';
+import { salaryParts } from '../utils/salary';
+import { industryLook } from '../utils/industryLook';
 import {
   Heart,
-  Building2,
-  MapPin,
-  Clock,
+  Home,
   MessageCircle,
-  Briefcase,
   Phone,
   Mail,
   MessageSquare,
   Eye,
-  EyeOff,
-  Calendar,
   ChevronRight,
   Send,
-  Lock,
   Flame,
   Crown,
-  ShieldCheck,
 } from 'lucide-react';
 
 const TOP_DURATION = 3 * 24 * 60 * 60 * 1000;
@@ -82,53 +77,10 @@ const getHousingShortLabel = (job) => {
   return '';
 };
 
-function Tag({ tag }) {
-  const color = tag.color;
+const pill =
+  'inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-[7px] text-sm font-medium leading-none';
 
-  const colorClass =
-    color === 'green'
-      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-      : color === 'amber'
-        ? 'border-orange-200 bg-orange-50 text-orange-700'
-        : 'border-slate-200 bg-slate-50 text-slate-600';
-
-  return (
-    <span
-      title={tag.label}
-      className={`inline-flex max-w-full items-center rounded-full border px-2.5 py-1 text-[11px] font-bold leading-none ${colorClass} max-[380px]:px-2 max-[380px]:text-[10px]`}
-    >
-      <span className="truncate">{tag.label}</span>
-    </span>
-  );
-}
-
-function StatusBadge({ type }) {
-  if (type === 'top') {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.08em] text-white shadow-[0_10px_24px_rgba(16,185,129,0.32)] max-[380px]:px-2.5 max-[380px]:text-[9px]">
-        <Crown size={12} />В топі
-      </span>
-    );
-  }
-
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-orange-500 to-red-500 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.08em] text-white shadow-[0_10px_24px_rgba(249,115,22,0.28)] max-[380px]:px-2.5 max-[380px]:text-[9px]">
-      <Flame size={12} />
-      Гаряча
-    </span>
-  );
-}
-
-function MetaPill({ icon: Icon, children }) {
-  return (
-    <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-500 shadow-sm max-[380px]:px-2 max-[380px]:text-[10px]">
-      <Icon size={12} className="shrink-0" />
-      <span className="truncate">{children}</span>
-    </span>
-  );
-}
-
-function JobCard({ job, onLoginClick }) {
+function JobCard({ job }) {
   const navigate = useNavigate();
   const { isSaved, toggleSaved } = useSavedJobs();
   const { showToast } = useToast();
@@ -153,11 +105,6 @@ function JobCard({ job, onLoginClick }) {
     ) {
       return;
     }
-    navigate(`/job/${job.id}`);
-  };
-
-  const handleDetailsClick = (e) => {
-    e.stopPropagation();
     navigate(`/job/${job.id}`);
   };
 
@@ -256,44 +203,20 @@ function JobCard({ job, onLoginClick }) {
     showToast(`Зв'язок через ${getContactLabel(contact.type)}`, 'info', 2000);
   };
 
-  const formatSalaryShort = (salary) => {
-    if (!salary) return '';
-
-    const clean = String(salary).replace(/[–—]/g, '-');
-    const match = clean.match(/(\d+)\s*-\s*(\d+)/);
-
-    if (!match) return salary;
-
-    const from = Number(match[1]);
-    const to = Number(match[2]);
-
-    const hasKc = /kč|kc/i.test(clean);
-    const isHour = /год|hod|hour/i.test(clean);
-
-    if (hasKc && isHour) return `${from}–${to} Kč/год`;
-    if (hasKc) return `${from}–${to} Kč/міс`;
-    if (from >= 80 && from <= 500) return `${from}–${to} Kč/год`;
-    if (from >= 10000) return `${from}–${to} Kč/міс`;
-
-    return salary;
-  };
-
   const jobContacts = job.contacts || [];
 
   const priorityTags = [
-    job.housing && { label: getHousingShortLabel(job), color: 'green' },
-    job.medical_insurance === true && { label: 'Медстраховка', color: 'green' },
-    job.advances === true && { label: 'Є аванси', color: 'amber' },
-    job.gender_audience === 'male' && { label: 'Для чоловіків', color: null },
-    job.gender_audience === 'female' && { label: 'Для жінок', color: null },
-    job.gender_audience === 'all' && { label: 'Для всіх', color: null },
+    job.medical_insurance === true && { label: 'Медстраховка' },
+    job.advances === true && { label: 'Є аванси' },
+    job.gender_audience === 'male' && { label: 'Для чоловіків' },
+    job.gender_audience === 'female' && { label: 'Для жінок' },
+    job.gender_audience === 'all' && { label: 'Для всіх' },
   ].filter(Boolean);
 
-  const normalizedJobTags = (job.tags || []).map((tag) =>
-    typeof tag === 'object'
-      ? { label: tag.label, color: tag.color || null }
-      : { label: tag, color: null },
-  );
+  // Про житло картка показує окрему мітку, тому теги про житло тут зайві
+  const normalizedJobTags = (job.tags || [])
+    .map((tag) => ({ label: typeof tag === 'object' ? tag.label : tag }))
+    .filter((tag) => tag.label && !(job.housing && /житл/i.test(tag.label)));
 
   const combinedTags = [...priorityTags, ...normalizedJobTags];
 
@@ -306,335 +229,174 @@ function JobCard({ job, onLoginClick }) {
       ) === index,
   );
 
-  const visibleTags = uniqueTags.slice(0, 4);
-  const hiddenCount = uniqueTags.length - visibleTags.length;
+  const visibleTags = uniqueTags.slice(0, 3);
+  const hiddenTags = uniqueTags.slice(3);
 
-  let cardBg = '';
-  let borderClass = '';
-  let shadowClass = '';
-
-  if (isVipJob) {
-    cardBg =
-      'bg-[radial-gradient(circle_at_top_right,rgba(251,191,36,0.22),transparent_34%),radial-gradient(circle_at_bottom_left,rgba(245,158,11,0.16),transparent_28%),linear-gradient(145deg,rgba(255,251,235,0.98),rgba(255,247,237,0.96))]';
-    borderClass = 'border-amber-200/80';
-    shadowClass =
-      'shadow-[0_10px_32px_rgba(245,158,11,0.14)] hover:shadow-[0_20px_52px_rgba(245,158,11,0.22)]';
-  } else if (isTopJob) {
-    cardBg =
-      'bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.16),transparent_32%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(240,253,250,0.92))]';
-    borderClass = 'border-emerald-200/90';
-    shadowClass =
-      'shadow-[0_10px_30px_rgba(16,185,129,0.12)] hover:shadow-[0_18px_46px_rgba(16,185,129,0.18)]';
-  } else {
-    cardBg =
-      'bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.08),transparent_30%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(255,255,255,0.94))]';
-    borderClass = 'border-slate-200/80';
-    shadowClass =
-      'shadow-[0_10px_28px_rgba(15,23,42,0.06)] hover:shadow-[0_18px_42px_rgba(15,23,42,0.10)]';
-  }
+  const { icon: IndustryIcon, tone } = industryLook(job.industry);
+  const { amount, period } = salaryParts(job.salary);
+  const housingLabel = getHousingShortLabel(job);
+  const freeHousing =
+    job.housing === 'provide' && job.housing_payment_type === 'free';
 
   return (
     <article
       onClick={handleCardClick}
-      className={`
-    group
-    relative
-    w-full
-    min-w-0
-    cursor-pointer
-    overflow-hidden
-    rounded-[26px]
-    border
-    p-4
-
-    backdrop-blur-xl
-
-    before:pointer-events-none
-    before:absolute
-    before:inset-0
-    before:bg-white/[0.18]
-    before:backdrop-blur-3xl
-    before:content-['']
-
-    transition-all
-    duration-300
-
-    hover:-translate-y-[3px]
-    hover:border-emerald-200/90
-
-    max-[380px]:rounded-[22px]
-    max-[380px]:p-3.5
-
-    ${borderClass}
-    ${shadowClass}
-    ${cardBg}
-
-    ${isVipJob ? 'ring-1 ring-amber-200/50 hover:ring-amber-300/60' : ''}
-  `}
+      className={`relative flex w-full min-w-0 cursor-pointer flex-col gap-3.5 rounded-[28px] p-5 text-ink transition duration-200 hover:-translate-y-1 sm:p-[22px] ${
+        isVipJob
+          ? 'bg-[#FFF8E1] shadow-[0_14px_34px_-18px_rgba(146,94,0,0.5)] ring-2 ring-[#FFD75E]'
+          : 'bg-white shadow-[0_10px_30px_-18px_rgba(4,90,72,0.35)] hover:shadow-[0_22px_40px_-20px_rgba(4,90,72,0.45)]'
+      }`}
     >
-      {/* VIP - золоте сяйво на краях */}
-      {isVipJob && (
-        <>
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-amber-400 to-orange-400" />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-amber-300/60 to-transparent" />
-          <div className="pointer-events-none absolute -right-20 -top-20 h-40 w-40 rounded-full bg-amber-400/20 blur-3xl" />
-          <div className="pointer-events-none absolute -left-20 -bottom-20 h-40 w-40 rounded-full bg-orange-400/15 blur-3xl" />
-        </>
-      )}
-
-      {/* Звичайний TOP ефект (тільки якщо не VIP) */}
-      {!isVipJob && isTopJob && (
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-300/70 to-transparent" />
-      )}
-
-      {!isVipJob && !isTopJob && (
-        <div className="pointer-events-none absolute -right-16 -top-16 h-36 w-36 rounded-full bg-emerald-300/10 blur-3xl" />
-      )}
-
-      <div className="relative z-10 flex min-w-0 flex-col gap-4">
-        {/* Контейнер для заголовка та кнопок - з правильним позиціонуванням */}
-        <div className="relative min-w-0">
-          {/* Основний блок з контентом */}
-          <div className="min-w-0 flex-1 pr-12 max-[640px]:pr-12 max-[380px]:pr-10">
-            <div className="mb-2 flex flex-wrap items-center gap-2 pr-2">
-              {isVipJob ? (
-                <div className="relative inline-flex">
-                  <div className="absolute inset-0 rounded-full bg-amber-400/40 blur-md" />
-                  <span className="relative inline-flex items-center gap-1.5 rounded-full border border-amber-300/60 bg-gradient-to-br from-amber-400 via-orange-400 to-amber-500 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-[0.12em] text-white shadow-[0_10px_30px_rgba(245,158,11,0.35)] backdrop-blur-xl">
-                    <Crown size={12} className="text-yellow-100" />
-                    PREMIUM
-                  </span>
-                </div>
-              ) : (
-                <>
-                  {isTopJob && <StatusBadge type="top" />}
-                  {isHotJob && <StatusBadge type="hot" />}
-                </>
-              )}
-            </div>
-
-            <h2
-              className={`line-clamp-2 text-[19px] font-black leading-tight tracking-[-0.035em] transition max-[380px]:text-[17px] sm:text-xl ${isVipJob ? 'text-amber-900 group-hover:text-amber-700' : 'text-slate-950 group-hover:text-emerald-700'}`}
-            >
-              <Link
-                to={`/job/${job.id}`}
-                className="text-inherit no-underline outline-none focus-visible:underline"
-              >
-                {job.title}
-              </Link>
-            </h2>
-
-            <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-[13px] font-semibold text-slate-500 max-[380px]:text-[12px]">
-              <span className="inline-flex min-w-0 items-center gap-1.5">
-                <Building2 size={14} className="shrink-0 text-slate-400" />
-                <span className="truncate text-slate-700">
-                  {job.company || 'Роботодавець'}
-                </span>
-              </span>
-
-              {job.industry && (
-                <span className="inline-flex min-w-0 items-center gap-1.5">
-                  <Briefcase size={14} className="shrink-0 text-slate-400" />
-                  <span className="truncate">
-                    {getIndustryLabel(job.industry)}
-                  </span>
-                </span>
-              )}
-
-              {job.city && (
-                <span className="inline-flex min-w-0 items-center gap-1.5">
-                  <MapPin size={14} className="shrink-0 text-slate-400" />
-                  <span className="min-w-0 break-words text-slate-500">
-                    {job.city}
-                  </span>
-                </span>
-              )}
-            </div>
-
-            <div className="mt-3 flex min-w-0 flex-wrap gap-2 max-[380px]:gap-1.5">
-              {visibleTags.map((tag, index) => (
-                <Tag key={`${tag.label}-${index}`} tag={tag} />
-              ))}
-
-              {hiddenCount > 0 && (
-                <span
-                  className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-[11px] font-black leading-none text-slate-500 max-[380px]:px-2 max-[380px]:text-[10px]"
-                  title={`Ще ${hiddenCount} тегів`}
-                >
-                  +{hiddenCount}
-                </span>
-              )}
-            </div>
+      <div className="flex items-center gap-3">
+        <span
+          title={getIndustryLabel(job.industry) || undefined}
+          className={`grid h-[50px] w-[50px] shrink-0 place-items-center rounded-2xl ${tone}`}
+        >
+          <IndustryIcon size={26} strokeWidth={1.8} />
+        </span>
+        <div className="min-w-0 flex-1 text-[15px] leading-snug">
+          <div className="truncate font-semibold">{job.city || 'Чехія'}</div>
+          <div className="truncate text-[#48655C]">
+            {job.company || 'Роботодавець'}
           </div>
+        </div>
+        <button
+          type="button"
+          data-card-action="true"
+          onClick={handleToggleSaved}
+          aria-pressed={saved}
+          aria-label={saved ? 'Видалити з обраного' : 'Додати в обране'}
+          className={`-mr-1.5 grid h-11 w-11 shrink-0 place-items-center rounded-full transition hover:bg-[#FCE4EC] hover:text-rose-600 ${
+            saved ? 'text-rose-600' : 'text-[#48655C]'
+          }`}
+        >
+          <Heart size={22} strokeWidth={1.9} fill={saved ? 'currentColor' : 'none'} />
+        </button>
+      </div>
 
-          {/* Кнопка сердечка - абсолютно позиціонована справа зверху */}
+      {(isVipJob || isTopJob || isHotJob) && (
+        <div className="flex flex-wrap gap-1.5">
+          {isVipJob && (
+            <span className={`${pill} bg-[#FFD75E] font-semibold`}>
+              <Crown size={15} />
+              Преміум
+            </span>
+          )}
+          {!isVipJob && isTopJob && (
+            <span className={`${pill} bg-emerald-700 font-semibold text-white`}>
+              <Crown size={15} />В топі
+            </span>
+          )}
+          {!isVipJob && isHotJob && (
+            <span className={`${pill} bg-[#FFE7D6] font-semibold text-[#9A3412]`}>
+              <Flame size={15} />
+              Популярна
+            </span>
+          )}
+        </div>
+      )}
+
+      <h3 className="line-clamp-3 break-words text-[19px] font-semibold leading-[1.3]">
+        <Link
+          to={`/job/${job.id}`}
+          className="text-inherit no-underline hover:text-emerald-700"
+        >
+          {job.title}
+        </Link>
+      </h3>
+
+      {amount && (
+        <p className="flex flex-wrap items-baseline gap-x-2">
+          <span className="text-[25px] font-bold leading-tight tracking-[-0.03em] text-emerald-700">
+            {amount}
+          </span>
+          <span className="text-[15px] text-[#48655C]">{period}</span>
+        </p>
+      )}
+
+      <div className="flex flex-wrap gap-1.5">
+        {housingLabel && (
+          <span
+            className={`${pill} ${
+              freeHousing
+                ? 'bg-[#065F4F] text-white'
+                : job.housing === 'not'
+                  ? 'bg-[#EEF4F2] text-[#48655C]'
+                  : 'bg-[#DDF7EC]'
+            }`}
+          >
+            <Home size={16} className="shrink-0" />
+            <span className="truncate leading-tight">{housingLabel}</span>
+          </span>
+        )}
+        {visibleTags.map((tag) => (
+          <span key={tag.label} className={`${pill} bg-[#EEF4F2]`}>
+            <span className="truncate leading-tight">{tag.label}</span>
+          </span>
+        ))}
+        {hiddenTags.length > 0 && (
+          <span
+            className={`${pill} bg-[#EEF4F2] text-[#48655C]`}
+            title={hiddenTags.map((tag) => tag.label).join(', ')}
+          >
+            +{hiddenTags.length}
+          </span>
+        )}
+      </div>
+
+      <div className="mt-auto flex items-center justify-between gap-2 text-[15px]">
+        <span className="flex min-w-0 items-center gap-3 text-sm text-[#48655C]">
+          <time>{formatRelativeDate(job.created_at || job.date)}</time>
+          <span className="flex items-center gap-1" title="Перегляди">
+            <Eye size={15} />
+            {job.views ?? 0}
+          </span>
+        </span>
+        <span className="flex shrink-0 items-center gap-4 font-semibold text-emerald-700">
           <button
             type="button"
             data-card-action="true"
-            onClick={handleToggleSaved}
-            className={`
-              absolute right-0 top-0
-              flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl 
-              border bg-white/80 backdrop-blur-xl shadow-[0_8px_25px_rgba(15,23,42,0.08)] 
-              transition-all duration-300 hover:scale-110 hover:-translate-y-0.5
-              z-20
-              ${
-                saved
-                  ? 'border-emerald-200 text-emerald-600 hover:border-red-200 hover:bg-red-50 hover:text-red-500'
-                  : 'border-slate-200 text-slate-400 hover:border-red-200 hover:bg-red-50 hover:text-red-500'
-              }
-            `}
-            aria-label={saved ? 'Видалити з обраного' : 'Додати в обране'}
+            onClick={handleShowContacts}
+            aria-expanded={showContacts}
+            className="min-h-11 font-semibold hover:text-emerald-900"
           >
-            <Heart size={18} fill={saved ? 'currentColor' : 'none'} />
+            {showContacts ? 'Сховати' : 'Контакти'}
           </button>
-        </div>
-
-        <div className="flex flex-row flex-wrap items-center justify-between gap-2 lg:flex-row lg:items-center">
-          <div className="flex items-center gap-2">
-            {job.salary && (
-              <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-700 shadow-[0_10px_24px_rgba(16,185,129,0.12)] max-[380px]:px-2.5 max-[380px]:py-1.5">
-                <Briefcase size={14} className="shrink-0" />
-                <span className="truncate text-[15px] font-black tracking-[-0.02em] max-[380px]:text-[13px]">
-                  {formatSalaryShort(job.salary)}
-                </span>
-              </div>
-            )}
-
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50/80 px-2.5 py-1.5 text-[11px] font-black text-emerald-700 max-[380px]:text-[10px]">
-              <Calendar size={12} />
-              {formatRelativeDate(job.created_at || job.date)}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-3 border-t border-slate-200/70 pt-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            {job.schedule && <MetaPill icon={Clock}>{job.schedule}</MetaPill>}
-
-            <MetaPill icon={Eye}>{job.views ?? 0}</MetaPill>
-
-            {job.medical_insurance === true && (
-              <MetaPill icon={ShieldCheck}>Страховка</MetaPill>
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
-            <button
-              type="button"
-              data-card-action="true"
-              onClick={handleDetailsClick}
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3 text-sm font-black text-slate-800 shadow-sm transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 max-[380px]:text-[13px] sm:rounded-full sm:px-4"
-            >
-              <ChevronRight size={15} />
-              <span>Детальніше</span>
-            </button>
-
-            <button
-              type="button"
-              data-card-action="true"
-              onClick={handleShowContacts}
-              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl px-3 text-sm font-black text-white shadow-[0_12px_26px_rgba(16,185,129,0.24)] transition hover:-translate-y-0.5 max-[380px]:text-[13px] sm:rounded-full sm:px-4 ${
-                showContacts
-                  ? 'bg-gradient-to-r from-slate-700 to-slate-900'
-                  : 'bg-gradient-to-r from-emerald-600 to-teal-600'
-              }`}
-            >
-              {showContacts ? (
-                <>
-                  <EyeOff size={15} />
-                  <span>Сховати</span>
-                </>
-              ) : (
-                <>
-                  <Eye size={15} />
-                  <span>Контакти</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-
-        {showContacts && (
-          <div
-            data-card-action="true"
-            className="rounded-[24px] border border-slate-200 bg-white/80 p-4 shadow-inner max-[380px]:rounded-[20px] max-[380px]:p-3"
+          <Link
+            to={`/job/${job.id}`}
+            tabIndex={-1}
+            aria-label={`Детальніше: ${job.title}`}
+            className="grid h-11 w-11 place-items-center rounded-full bg-[#DDF7EC] text-emerald-800 transition hover:bg-emerald-700 hover:text-white"
           >
-            {!user ? (
-              <div className="text-center">
-                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 text-amber-600 ring-1 ring-amber-100">
-                  <Lock size={22} />
-                </div>
-
-                <p className="text-sm font-black text-amber-800">
-                  Контакти доступні тільки зареєстрованим користувачам
-                </p>
-
-                <p className="mx-auto mt-2 max-w-md text-xs leading-5 text-amber-700">
-                  Увійдіть в акаунт, щоб побачити телефон, email та месенджери
-                  роботодавця.
-                </p>
-
-                <button
-                  type="button"
-                  className="mt-4 inline-flex min-h-10 items-center justify-center rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-5 text-sm font-black text-white shadow-[0_12px_24px_rgba(245,158,11,0.24)] transition hover:-translate-y-0.5"
-                  onClick={(e) => {
-                    e.stopPropagation();
-
-                    if (onLoginClick) {
-                      onLoginClick();
-                    } else {
-                      showToast(
-                        '🔐 Будь ласка, увійдіть в акаунт',
-                        'info',
-                        3000,
-                      );
-                    }
-                  }}
-                >
-                  Увійти в акаунт
-                </button>
-              </div>
-            ) : jobContacts.length > 0 ? (
-              <>
-                <div className="mb-3 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.12em] text-slate-500">
-                  <Phone size={13} />
-                  <span>Контакти роботодавця</span>
-                </div>
-
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {jobContacts.map((contact, index) => (
-                    <button
-                      key={index}
-                      type="button"
-                      className="flex min-h-11 min-w-0 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 text-left text-sm font-bold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 max-[380px]:text-[12px]"
-                      onClick={(e) => handleContactClick(contact, e)}
-                    >
-                      <span className="shrink-0 text-emerald-600">
-                        {getContactIcon(contact.type)}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate">
-                        {contact.value}
-                      </span>
-                      <span className="shrink-0 text-[10px] font-bold text-slate-400">
-                        {getContactLabel(contact.type)}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-
-                <p className="mt-3 text-center text-[11px] font-semibold text-slate-400">
-                  Натисніть на контакт для звʼязку
-                </p>
-              </>
-            ) : (
-              <div className="py-3 text-center text-sm font-bold text-slate-400">
-                Контакти не додані
-              </div>
-            )}
-          </div>
-        )}
+            <ChevronRight size={20} strokeWidth={2.2} />
+          </Link>
+        </span>
       </div>
+
+      {showContacts && user && (
+        <div data-card-action="true" className="grid gap-2 border-t border-emerald-900/10 pt-3.5">
+          {jobContacts.length > 0 ? (
+            jobContacts.map((contact, index) => (
+              <button
+                key={index}
+                type="button"
+                onClick={(e) => handleContactClick(contact, e)}
+                className="flex min-h-12 min-w-0 items-center gap-2.5 rounded-2xl bg-[#EFFAF6] px-3.5 text-left text-[15px] font-semibold transition hover:bg-[#D5F6E9]"
+              >
+                <span className="shrink-0 text-emerald-700">
+                  {getContactIcon(contact.type)}
+                </span>
+                <span className="min-w-0 flex-1 truncate">{contact.value}</span>
+                <span className="shrink-0 text-sm font-normal text-[#48655C]">
+                  {getContactLabel(contact.type)}
+                </span>
+              </button>
+            ))
+          ) : (
+            <p className="py-2 text-[15px] text-[#48655C]">Контакти не додані</p>
+          )}
+        </div>
+      )}
     </article>
   );
 }

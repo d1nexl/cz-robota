@@ -1,7 +1,7 @@
 // src/components/CityPage.jsx
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { MapPin, ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import JobCard from './JobCard';
 import SEO from './SEO';
@@ -86,8 +86,8 @@ function CityPage() {
         jsonLd={breadcrumbs}
       />
 
-      <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.06),transparent_28%)] px-2 pb-12 pt-24 sm:px-4 sm:pt-28">
-        <div className="mx-auto max-w-7xl">
+      <main className="under-header min-h-screen bg-[linear-gradient(180deg,#BDF3E0_0,#F2FAF7_420px)] px-3 pb-12 pt-24 sm:px-6 sm:pt-28">
+        <div className="mx-auto max-w-[1184px]">
           <button
             onClick={() => navigate(-1)}
             className="mb-4 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-4 py-2 text-sm font-bold text-slate-500 transition hover:-translate-x-1 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
@@ -96,16 +96,12 @@ function CityPage() {
             Назад
           </button>
 
-          <div className="rounded-[28px] border border-slate-200/80 bg-white/90 p-6 shadow-[0_20px_50px_rgba(15,23,42,0.08)] backdrop-blur-sm">
+          <div className="px-1">
             <div className="mb-6">
-              <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-black uppercase text-emerald-600">
-                <MapPin size={12} />
-                Вакансії в регіоні · {city.nameCs}
-              </div>
-              <h1 className="text-3xl font-black tracking-[-0.04em] text-slate-950 sm:text-4xl">
+              <h1 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[40px]">
                 {meta.h1}
               </h1>
-              <p className="mt-2 max-w-3xl text-slate-500">
+              <p className="mt-3 max-w-3xl text-[17px] leading-normal text-[#1E4A3E]">
                 {city.nameCs} — {city.desc}.{' '}
                 {loading
                   ? 'Завантаження вакансій…'
@@ -127,7 +123,7 @@ function CityPage() {
                 </p>
               </div>
             ) : (
-              <div className="flex flex-col gap-4">
+              <div className="grid grid-cols-1 gap-[18px] md:grid-cols-2 xl:grid-cols-3">
                 {jobs.map((job) => (
                   <JobCard key={job.id} job={job} />
                 ))}

@@ -9,6 +9,7 @@ import {
   useLocation,
 } from 'react-router-dom';
 import Header from './components/Header';
+import MobileTabBar from './components/MobileTabBar';
 import AdminPanel from './components/Admin/AdminPanel';
 import Hero from './components/Hero';
 import Filters from './components/Filters';
@@ -100,7 +101,7 @@ function LoadingScreen() {
           height: '56px',
           borderRadius: '50%',
           background:
-            'conic-gradient(from 0deg, #4f46e5, #7c3aed, #c026d3, #4f46e5)',
+            'conic-gradient(from 0deg, #ffd75e, #047857, #0b7285, #ffd75e)',
           animation: 'rotate 1s linear infinite',
           marginBottom: '24px',
           position: 'relative',
@@ -121,11 +122,10 @@ function LoadingScreen() {
 
       <div
         style={{
-          color: '#4f46e5',
+          color: '#047857',
           fontSize: '16px',
           fontWeight: '500',
-          fontFamily: 'system-ui, -apple-system, sans-serif',
-          animation: 'pulse 1.5s ease-in-out infinite',
+                    animation: 'pulse 1.5s ease-in-out infinite',
         }}
       >
         Завантаження
@@ -496,6 +496,12 @@ function AppContent() {
     setFilters(newFilters);
   }, []);
 
+  // Часткова зміна фільтрів з головного екрана. Галузь і житло є лише у вакансій.
+  const handleFiltersPatch = (patch) => {
+    if (patch.industries || patch.housing) setListingType('vacancy');
+    setFilters((prev) => ({ ...prev, ...patch }));
+  };
+
   const hasActiveFilters = Object.values(filters).some((arr) =>
     Array.isArray(arr) ? arr.length > 0 : arr !== null,
   );
@@ -510,6 +516,14 @@ function AppContent() {
     setRefreshKey((prev) => prev + 1);
     showToast('Оголошення успішно опубліковано!', 'success', 3000);
     navigate('/');
+  };
+
+  const scrollToListing = () => {
+    setTimeout(() => {
+      document
+        .getElementById('listing')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
   };
 
   const handleNavigate = (page, link, userId = null) => {
@@ -528,11 +542,7 @@ function AppContent() {
       navigate('/');
 
       if (link === 'vacancies') {
-        setTimeout(() => {
-          const main = document.querySelector('.main');
-          main?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 100);
-
+        scrollToListing();
         return;
       }
 
@@ -556,10 +566,10 @@ function AppContent() {
       // ✅ ДОДАТИ ЦЕЙ РЯДОК
       navigate('/insights');
     } else if (page === 'gigs') {
-  setListingType('gigs');
-  navigate('/');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
+      setListingType('gigs');
+      navigate('/');
+      scrollToListing();
+    }
   };
 
   const isHomePage = location.pathname === '/';
@@ -578,6 +588,7 @@ function AppContent() {
         onAddPostClick={() => setIsPostModalOpen(true)}
         onSettingsClick={() => setIsSettingsOpen(true)}
         isAdmin={isAdmin}
+        listingType={listingType}
       />
 
       <TelegramSubscribePopup />
@@ -592,12 +603,14 @@ function AppContent() {
           element={
             <>
               <Hero
+                filters={filters}
+                searchQuery={searchQuery}
+                onFiltersPatch={handleFiltersPatch}
                 onSearch={handleSearch}
                 onReset={handleReset}
                 hasActiveFilters={hasActiveFilters}
-                onAddListing={() => setIsPostModalOpen(true)}
               />
-              <main className="main">
+              <main id="listing" className="main">
   <Filters
     listingType={listingType}
     onListingTypeChange={setListingType}
@@ -609,9 +622,7 @@ function AppContent() {
     <JobList
       filters={filters}
       searchQuery={searchQuery}
-      refreshKey={refreshKey}
-      onAddPostClick={() => setIsPostModalOpen(true)}
-      onLoginClick={() => setIsLoginOpen(true)}
+      onReset={handleReset}
     />
   )}
   {listingType === 'resume' && (
@@ -766,6 +777,15 @@ function AppContent() {
     setListingType('gigs');
   }}
 />
+
+      <MobileTabBar
+        pathname={location.pathname}
+        listingType={listingType}
+        user={user}
+        onNavigate={handleNavigate}
+        onAddPostClick={() => setIsPostModalOpen(true)}
+        onLoginClick={() => setIsLoginOpen(true)}
+      />
 
       <AIAssistant />
     </div>

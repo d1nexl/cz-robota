@@ -1,57 +1,26 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
-import {
-  LayoutList,
-  LayoutGrid,
-  TrendingUp,
-  DollarSign,
-  Search,
-  Plus,
-  ChevronDown,
-  BellRing,
-  Send,
-  CheckCircle2,
-} from 'lucide-react';
+import { Fragment, useState, useMemo, useEffect } from 'react';
 import JobCard from './JobCard';
 import { useJobs } from '../components/contexts/JobsContext';
 import ScrollToTop from './ScrollToTop';
+import SalaryCalculator from './SalaryCalculator';
+import TelegramBanner from './TelegramBanner';
+import { plural } from '../utils/plural';
 
 const TOP_DURATION = 3 * 24 * 60 * 60 * 1000;
+// Калькулятор займає дві клітинки сітки, тож ряди виходять повними
+const FIRST_PAGE = 22;
+const PAGE = 24;
+const CALC_AFTER = 2;
 
-function JobList({ filters, searchQuery = '', onAddPostClick }) {
-  const { jobs } = useJobs();
+function JobList({ filters, searchQuery = '', onReset }) {
+  const { jobs, isLoading } = useJobs();
 
   const [sort, setSort] = useState('newest');
-  const [isSortOpen, setIsSortOpen] = useState(false);
-  const sortRef = useRef(null);
-
-  const [viewMode, setViewMode] = useState(() => {
-    const saved = localStorage.getItem('jobsViewMode');
-    return saved === 'grid' ? 'grid' : 'list';
-  });
+  const [visibleCount, setVisibleCount] = useState(FIRST_PAGE);
 
   useEffect(() => {
-    localStorage.setItem('jobsViewMode', viewMode);
-  }, [viewMode]);
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (sortRef.current && !sortRef.current.contains(event.target)) {
-        setIsSortOpen(false);
-      }
-    };
-
-    const handleEscape = (event) => {
-      if (event.key === 'Escape') setIsSortOpen(false);
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleEscape);
-
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleEscape);
-    };
-  }, []);
+    setVisibleCount(FIRST_PAGE);
+  }, [filters, searchQuery, sort]);
 
   const CITY_ID_TO_NORMALIZED = {
     praha: 'Praha',
@@ -445,218 +414,70 @@ function JobList({ filters, searchQuery = '', onAddPostClick }) {
     return sorted;
   }, [filteredJobs, sort]);
 
-  const sortOptions = [
-    {
-      value: 'newest',
-      label: 'Новіші спочатку',
-      icon: <TrendingUp size={15} />,
-    },
-    {
-      value: 'salary',
-      label: 'За зарплатою',
-      icon: <DollarSign size={15} />,
-    },
-  ];
-
-  const currentSort =
-    sortOptions.find((option) => option.value === sort) || sortOptions[0];
-
-  const handleSortSelect = (value) => {
-    setSort(value);
-    setIsSortOpen(false);
-  };
+  const total = displayedJobs.length;
 
   return (
-    <div
-      id="jobs-section"
-      className="mx-auto w-full max-w-full min-w-0 flex-1 overflow-hidden px-2 sm:px-0"
-    >
-      <section className="mb-3 overflow-hidden rounded-[22px] border border-sky-200/70 bg-[radial-gradient(circle_at_top_right,rgba(56,189,248,0.18),transparent_34%),linear-gradient(135deg,rgba(239,246,255,0.96),rgba(248,250,252,0.98))] p-4 shadow-[0_16px_42px_rgba(14,165,233,0.10)] max-[380px]:rounded-[20px] max-[380px]:p-3 sm:mb-4 sm:rounded-[28px] sm:p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex min-w-0 gap-4 max-[380px]:gap-2">
-            <div className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-sky-600 text-white shadow-[0_14px_28px_rgba(14,165,233,0.24)] sm:flex">
-              <BellRing size={24} />
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <div className="mb-2 inline-flex max-w-full items-center gap-2 rounded-full border border-sky-200 bg-white/70 px-3 py-1 text-[11px] font-black uppercase tracking-[0.14em] text-sky-700 max-[380px]:text-[10px]">
-                Telegram бот
-              </div>
-
-              <h2 className="max-w-full break-words text-[19px] font-black leading-tight tracking-[-0.03em] text-slate-950 max-[380px]:text-[17px] sm:text-2xl">
-                Не пропускай нові вакансії
-              </h2>
-
-              <p className="mt-2 max-w-full break-words text-[13px] leading-6 text-slate-600 max-[380px]:text-[12px] max-[380px]:leading-5 sm:text-sm">
-                Отримуй вакансії прямо в Telegram по своїх фільтрах: місто,
-                зарплата, житло, для пар і т.д.
-              </p>
-
-              <div className="mt-3 hidden flex-wrap gap-2 sm:flex">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-100 bg-white/75 px-3 py-1 text-xs font-bold text-sky-700">
-                  <CheckCircle2 size={14} />
-                  по місту
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-100 bg-white/75 px-3 py-1 text-xs font-bold text-sky-700">
-                  <CheckCircle2 size={14} />
-                  по зарплаті
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-100 bg-white/75 px-3 py-1 text-xs font-bold text-sky-700">
-                  <CheckCircle2 size={14} />з житлом
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <a
-            href="https://t.me/robotaczcz_bot"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-400 to-sky-600 px-4 text-sm font-black text-white shadow-[0_14px_30px_rgba(14,165,233,0.28)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_38px_rgba(14,165,233,0.34)] max-[380px]:min-h-11 max-[380px]:text-[13px] sm:w-auto sm:px-5 lg:min-w-[230px] lg:rounded-full"
+    <div id="jobs-section" className="w-full min-w-0">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <h2
+          aria-live="polite"
+          className="font-display text-2xl font-semibold tracking-[-0.03em] text-ink sm:text-[30px]"
+        >
+          {isLoading && total === 0
+            ? 'Завантажуємо вакансії'
+            : `${total} ${plural(total, 'вакансія', 'вакансії', 'вакансій')}`}
+        </h2>
+        <label className="flex min-h-11 items-center gap-2 text-[15px] text-[#48655C]">
+          Спочатку
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
+            className="min-h-11 cursor-pointer bg-transparent font-semibold text-emerald-700 outline-none"
           >
-            <Send size={18} fill="currentColor" className="shrink-0" />
-            <span className="min-w-0 truncate">Увімкнути в Telegram</span>
-          </a>
-        </div>
-      </section>
-
-      <div className="relative z-20 mb-3 flex items-center justify-between gap-2 rounded-[22px] border border-slate-200/80 bg-white/80 p-2.5 shadow-[0_14px_34px_rgba(15,23,42,0.06)] backdrop-blur-2xl max-[380px]:rounded-[20px] max-[380px]:p-2 sm:mb-4 sm:rounded-[26px] sm:p-4">
-        <div className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 py-2 text-[11px] font-bold text-slate-600 max-[380px]:gap-1 max-[380px]:px-2 sm:gap-2 sm:px-4 sm:text-sm">
-          <LayoutList
-            size={16}
-            className="shrink-0 text-emerald-600 max-[380px]:h-4 max-[380px]:w-4"
-          />
-          <span className="hidden xs:inline">Знайдено</span>
-          <span className="max-[380px]:hidden">Знайдено</span>
-          <strong className="text-sm font-black text-emerald-600 sm:text-base">
-            {displayedJobs.length}
-          </strong>
-          <span className="max-[360px]:hidden">вакансій</span>
-        </div>
-
-        <div className="ml-auto flex shrink-0 items-center gap-2 max-[380px]:gap-1.5">
-          <div className="hidden rounded-full border border-slate-200 bg-slate-50/80 p-1 shadow-inner sm:flex">
-            <button
-              type="button"
-              className={[
-                'flex h-10 w-10 items-center justify-center rounded-full transition',
-                viewMode === 'list'
-                  ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-[0_10px_22px_rgba(16,185,129,0.25)]'
-                  : 'text-slate-500 hover:bg-white hover:text-emerald-600',
-              ].join(' ')}
-              onClick={() => setViewMode('list')}
-              title="Список"
-            >
-              <LayoutList size={17} />
-            </button>
-
-            <button
-              type="button"
-              className={[
-                'flex h-10 w-10 items-center justify-center rounded-full transition',
-                viewMode === 'grid'
-                  ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-[0_10px_22px_rgba(16,185,129,0.25)]'
-                  : 'text-slate-500 hover:bg-white hover:text-emerald-600',
-              ].join(' ')}
-              onClick={() => setViewMode('grid')}
-              title="Плитка"
-            >
-              <LayoutGrid size={17} />
-            </button>
-          </div>
-
-          <div className="relative shrink-0" ref={sortRef}>
-            <button
-              type="button"
-              className={[
-                'inline-flex h-10 w-10 items-center justify-center gap-1 rounded-full border bg-white px-0 text-sm font-bold shadow-sm transition sm:h-11 sm:w-auto sm:min-w-[188px] sm:justify-between sm:gap-2 sm:px-4',
-                isSortOpen
-                  ? 'border-emerald-300 text-emerald-700 shadow-[0_12px_28px_rgba(16,185,129,0.14)]'
-                  : 'border-slate-200 text-slate-700 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700',
-              ].join(' ')}
-              onClick={() => setIsSortOpen((prev) => !prev)}
-              aria-expanded={isSortOpen}
-              aria-haspopup="menu"
-            >
-              <span className="flex items-center text-slate-500">
-                {currentSort.icon}
-              </span>
-              <span className="hidden sm:inline">{currentSort.label}</span>
-              <ChevronDown
-                size={14}
-                className={`hidden transition sm:block ${
-                  isSortOpen ? 'rotate-180' : ''
-                }`}
-              />
-            </button>
-
-            {isSortOpen && (
-              <div
-                className="absolute right-0 top-[calc(100%+10px)] z-[9999] w-[205px] max-w-[calc(100vw-32px)] rounded-3xl border border-slate-200 bg-white/95 p-2 shadow-[0_24px_60px_rgba(15,23,42,0.18)] backdrop-blur-2xl max-[380px]:right-[-4px] max-[380px]:w-[190px] max-[380px]:rounded-2xl"
-                role="menu"
-              >
-                {sortOptions.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    className={[
-                      'flex min-h-11 w-full items-center gap-3 rounded-2xl px-3 text-left text-sm font-bold transition max-[380px]:text-[13px]',
-                      sort === option.value
-                        ? 'bg-emerald-50 text-emerald-700'
-                        : 'text-slate-700 hover:bg-slate-50',
-                    ].join(' ')}
-                    onClick={() => handleSortSelect(option.value)}
-                    role="menuitem"
-                  >
-                    <span className="shrink-0">{option.icon}</span>
-                    <span className="truncate">{option.label}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+            <option value="newest">нові</option>
+            <option value="salary">з вищою зарплатою</option>
+          </select>
+        </label>
       </div>
 
-      <div className="mb-3 sm:mb-4">
-        <button
-          type="button"
-          onClick={onAddPostClick}
-          className="group flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-white/80 px-3 text-sm font-black text-emerald-700 shadow-[0_12px_28px_rgba(15,23,42,0.05)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50 max-[380px]:min-h-11 max-[380px]:text-[13px]"
-        >
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 transition group-hover:bg-emerald-600 group-hover:text-white">
-            <Plus size={16} />
-          </span>
-          <span className="truncate">Додати оголошення</span>
-        </button>
+      <div className="grid grid-cols-1 gap-[18px] md:grid-cols-2 xl:grid-cols-3">
+        {total === 0 && !isLoading && (
+          <div className="flex flex-col items-start justify-center gap-4 rounded-[28px] bg-white p-7 xl:col-span-2">
+            <p className="text-[17px] leading-normal text-ink">
+              За цими умовами вакансій немає. Приберіть одну з умов або змініть
+              місто.
+            </p>
+            <button
+              type="button"
+              onClick={onReset}
+              className="brand-gradient min-h-12 rounded-full px-6 font-semibold text-white transition hover:brightness-110"
+            >
+              Скинути умови
+            </button>
+          </div>
+        )}
+        {displayedJobs.slice(0, visibleCount).map((job, index) => (
+          <Fragment key={job.id}>
+            {index === CALC_AFTER && <SalaryCalculator className="md:row-span-2" />}
+            <JobCard job={job} />
+          </Fragment>
+        ))}
+        {total <= CALC_AFTER && !isLoading && <SalaryCalculator />}
       </div>
 
-      {displayedJobs.length === 0 ? (
-        <div className="rounded-[26px] border border-slate-200 bg-white/80 px-4 py-12 text-center shadow-[0_18px_45px_rgba(15,23,42,0.06)] backdrop-blur-xl sm:rounded-[30px] sm:px-5 sm:py-14">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-3xl bg-slate-50 text-slate-400 ring-1 ring-slate-100 sm:h-16 sm:w-16">
-            <Search size={30} strokeWidth={1.5} />
-          </div>
-          <h3 className="text-base font-black text-slate-950 sm:text-lg">
-            Нічого не знайдено
-          </h3>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
-            Спробуйте змінити параметри фільтрації або пошуку.
-          </p>
-        </div>
-      ) : (
-        <div
-          className={
-            viewMode === 'grid'
-              ? 'overflow-visible flex flex-col gap-3 sm:grid sm:grid-cols-2 sm:gap-4'
-              : 'overflow-visible flex flex-col gap-3'
-          }
-        >
-          {displayedJobs.map((job) => (
-            <JobCard key={job.id} job={job} />
-          ))}
+      {total > visibleCount && (
+        <div className="mt-7 flex justify-center">
+          <button
+            type="button"
+            onClick={() => setVisibleCount((count) => count + PAGE)}
+            className="min-h-14 rounded-full bg-[#D5F6E9] px-9 text-[17px] font-semibold text-emerald-800 transition hover:bg-[#BDF0DB]"
+          >
+            Показати ще
+          </button>
         </div>
       )}
 
+      <TelegramBanner />
       <ScrollToTop />
     </div>
   );
