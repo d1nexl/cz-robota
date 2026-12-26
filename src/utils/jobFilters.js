@@ -63,6 +63,7 @@ const employment = {
     ['part', 'Неповний день'],
     ['shift', 'Зміни'],
   ],
+  short: { part: 'Неповний' },
   test: (item, id) => item.schedule === SCHEDULE[id],
 };
 const experience = {
@@ -115,6 +116,8 @@ const JOB_GROUPS = [
       ['help', 'Допоможуть знайти'],
       ['not', 'Без житла'],
     ],
+    // Короткий підпис для кнопки в ряду
+    short: { help: 'Допоможуть' },
     test: (job, id) => job.housing === id,
   },
   { ...languages, test: (job, id) => hasTag(job, LANGUAGE_TAGS[id]) },

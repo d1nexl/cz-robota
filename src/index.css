@@ -542,6 +542,72 @@ input[type="date"] {
   background: #fff;
 }
 
+/* Рівний ряд з двох чи трьох варіантів: назва, під нею кількість */
+.filter-row {
+  display: grid;
+  gap: 8px;
+}
+
+.filter-row--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.filter-row--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.choice.choice--even {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 64px;
+  padding: 8px 4px;
+  font-size: 15px;
+  text-align: center;
+}
+
+.choice.choice--even .choice__hint {
+  font-size: 14px;
+}
+
+.choice.choice--even > span:first-child .choice__hint {
+  display: block;
+}
+
+@media (max-width: 420px) {
+  .filter-card {
+    padding: 14px 12px;
+  }
+
+  .filter-row {
+    gap: 6px;
+  }
+
+  .choice.choice--even {
+    padding: 8px 2px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 349px) {
+  .filter-row--3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filter-row--3 .choice.choice--even {
+    flex-direction: row;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 8px 16px;
+    font-size: 15px;
+    text-align: left;
+  }
+
+  .filter-row--3 .choice.choice--even > span:first-child .choice__hint {
+    display: inline;
+  }
+}
+
 .quick-chip {
   display: inline-flex;
   flex-shrink: 0;

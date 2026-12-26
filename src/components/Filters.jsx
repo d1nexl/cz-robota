@@ -97,13 +97,15 @@ function Chosen({ items, onRemove, onReset }) {
 
 function OptionGroup({ group, filters, counts, onPatch }) {
   const id = `filter-${group.key}`;
+  // Два чи три варіанти стають рівним рядом, довгий список міст лишається хмаркою
+  const even = group.options.length <= 3;
   return (
     <section aria-labelledby={id} className="filter-card">
       <h3 id={id} className="flex items-center gap-2.5 text-[17px] font-bold">
         <Icon3D name={group.icon} className="h-9 w-9" />
         {group.title}
       </h3>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className={`mt-3 ${even ? `filter-row filter-row--${group.options.length}` : 'flex flex-wrap gap-2'}`}>
         {group.options.map(([option, label, hint]) => {
           const on = filters[group.key].includes(option);
           const count = counts[`${group.key}:${option}`];
@@ -112,11 +114,12 @@ function OptionGroup({ group, filters, counts, onPatch }) {
               key={option}
               type="button"
               aria-pressed={on}
+              aria-label={group.short?.[option] ? `${label}: ${count}` : undefined}
               onClick={() => onPatch(toggleOption(filters, group.key, option))}
-              className={`choice choice--small choice--card ${!count && !on ? 'opacity-55' : ''}`}
+              className={`choice choice--card ${even ? 'choice--even' : 'choice--small'} ${!count && !on ? 'opacity-55' : ''}`}
             >
               <span>
-                {label}
+                {group.short?.[option] || label}
                 {hint && <span className="choice__hint"> {hint}</span>}
               </span>
               <Count>{count}</Count>
@@ -145,7 +148,7 @@ function FilterWindow({ open, onClose, type, items, filters, chosen, onPatch, on
       onClose={onClose}
       icon={SlidersHorizontal}
       title="Фільтри"
-      width={groups.length > 1 ? 'sm:max-w-[860px]' : 'sm:max-w-[560px]'}
+      width={groups.length > 1 ? 'sm:max-w-[920px]' : 'sm:max-w-[560px]'}
       above={chosen.length > 0 && <Chosen items={chosen} onRemove={onPatch} />}
       footer={
         <div className="flex gap-2.5">
