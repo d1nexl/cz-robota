@@ -36,6 +36,7 @@ import {
 import { useAuth } from '../components/contexts/AuthContext';
 import { useToast } from './ToastContainer';
 import { supabase } from '../lib/supabase';
+import { loadOwnContacts, loadPublicContacts } from '../utils/contacts';
 import ShareModal from './ShareModal';
 import VerifiedBadge from './VerifiedBadge';
 
@@ -336,6 +337,10 @@ function Profile({ onNavigate, onAddPostClick, onSettingsClick, profileData }) {
         let profileObject;
 
         if (dbProfile) {
+          const contacts = await (currentUser?.id === targetUserId
+            ? loadOwnContacts(targetUserId)
+            : loadPublicContacts(targetUserId));
+
           const { data: reviewsData } = await supabase
             .from('profile_reviews')
             .select('rating')
@@ -352,8 +357,7 @@ function Profile({ onNavigate, onAddPostClick, onSettingsClick, profileData }) {
           profileObject = {
             id: targetUserId,
             name: dbProfile.name || `Користувач ${targetUserId.slice(0, 8)}`,
-            email: dbProfile.email || '',
-            phone: dbProfile.phone || '',
+            ...contacts,
             location: dbProfile.location || '',
             bio: dbProfile.bio || '',
             experience: dbProfile.experience || '',

@@ -50,6 +50,7 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../ToastContainer';
 import { supabase } from '../../lib/supabase';
+import { withContacts } from '../../utils/contacts';
 import { useJobs } from '../contexts/JobsContext';
 
 const pageClass =
@@ -395,7 +396,7 @@ function AdminPanel() {
       const adminIds = new Set((admins || []).map((admin) => admin.user_id));
 
       setUsers(
-        (data || []).map((item) => ({
+        (await withContacts(data || [])).map((item) => ({
           ...item,
           is_admin: adminIds.has(item.id),
           is_verified_employer: item.is_verified_employer || false, // <-- ДОДАНО
@@ -539,7 +540,7 @@ function AdminPanel() {
       const [ticketRes, repliesRes] = await Promise.all([
         supabase
           .from('support_tickets')
-          .select('*, user:user_id(name,email,avatar_url)')
+          .select('*, user:user_id(id,name,avatar_url)')
           .eq('id', ticketId)
           .single(),
         supabase
@@ -551,8 +552,11 @@ function AdminPanel() {
 
       if (ticketRes.error) throw ticketRes.error;
 
+      const [ticketUser] = await withContacts([ticketRes.data.user]);
+
       setSelectedTicket({
         ...ticketRes.data,
+        user: ticketUser,
         replies: repliesRes.data || [],
       });
     } catch (error) {
@@ -568,7 +572,7 @@ function AdminPanel() {
       const { data, error } = await supabase
         .from('reports')
         .select(
-          '*, reporter:reporter_id(name,email,avatar_url), reviewed_by_admin:reviewed_by(name)',
+          '*, reporter:reporter_id(id,name,avatar_url), reviewed_by_admin:reviewed_by(name)',
         )
         .order('created_at', { ascending: false });
 

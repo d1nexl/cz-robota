@@ -248,7 +248,19 @@ serve(async (req) => {
       .eq('id', application.applicant_id)
       .single();
 
-    const applicantEmail = applicantProfile?.email || application.applicant_email;
+    // Пошта лежить у закритій таблиці, тому читаємо її службовим ключем
+    const admin = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    );
+    const { data: contacts } = await admin
+      .from('profile_contacts')
+      .select('email')
+      .eq('id', application.applicant_id)
+      .maybeSingle();
+
+    const applicantEmail =
+      contacts?.email || applicantProfile?.email || application.applicant_email;
 
     if (!applicantEmail) {
       return new Response('Applicant email not found', { status: 400, headers: corsHeaders });
