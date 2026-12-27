@@ -343,6 +343,19 @@ async function resolvePage(pathname) {
     };
   }
 
+  // Готова вакансія для роботодавця. Цей текст він бачить під посиланням у WhatsApp чи Viber
+  if (/^\/gotova\/[^/]+$/.test(pathname)) {
+    return {
+      status: 200,
+      head: {
+        title: 'Ваша вакансія готова',
+        description: 'Відкрийте, перевірте й натисніть «Опублікувати». Це безкоштовно.',
+        noindex: true,
+      },
+      body: '',
+    };
+  }
+
   // Приватні / службові сторінки
   if (isNoindexPath(pathname)) {
     return { status: 200, head: { title: `${SITE_NAME} — робота в Чехії для українців`, noindex: true }, body: '' };

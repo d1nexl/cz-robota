@@ -34,7 +34,7 @@ async function readText(text) {
 
 // Людина вставляє своє оголошення, ШІ розкладає його по полях форми.
 // Кнопка не submit, бо поле стоїть і всередині форми вакансії
-function AdText({ onFill, rows = 5 }) {
+function AdText({ onFill, rows = 5, hint = 'з Facebook або своїми словами, разом із телефоном', action = 'Заповнити форму' }) {
   const id = useId();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -49,7 +49,7 @@ function AdText({ onFill, rows = 5 }) {
     setBusy(true);
     setProblem('');
     try {
-      onFill(await readText(text.trim()));
+      await onFill(await readText(text.trim()));
     } catch (error) {
       console.error('Job from text error:', error);
       setProblem(error.message);
@@ -62,7 +62,7 @@ function AdText({ onFill, rows = 5 }) {
     <div className="grid min-w-0 gap-3">
       <label htmlFor={id} className="text-base font-semibold">
         Текст оголошення{' '}
-        <span className="font-normal text-[#48655C]">з Facebook або своїми словами, разом із телефоном</span>
+        <span className="font-normal text-[#48655C]">{hint}</span>
       </label>
       <textarea
         id={id}
@@ -85,7 +85,7 @@ function AdText({ onFill, rows = 5 }) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <button type="button" onClick={fill} disabled={busy} className={`${mainButton} press max-sm:w-full`}>
           {busy ? <Loader2 size={19} className="animate-spin" /> : <Sparkles size={19} />}
-          <span aria-live="polite">{busy ? 'Читаємо текст' : 'Заповнити форму'}</span>
+          <span aria-live="polite">{busy ? 'Читаємо текст' : action}</span>
         </button>
         <p id={`${id}-note`} className="min-w-[200px] flex-1 text-[15px] leading-snug text-[#48655C]">
           Телефон і пошту ШІ не бачить, їх додає сам сайт.

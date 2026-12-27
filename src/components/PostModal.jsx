@@ -23,8 +23,9 @@ import { useResumes } from './contexts/ResumesContext';
 import { supabase } from '../lib/supabase';
 import { useDetailLink } from '../utils/useDetailLink';
 import { clearJobDraft, readJobDraft, saveJobDraft } from '../utils/jobDraft';
+import { finishOffer } from '../utils/jobOffer';
 import AdText from './post/AdText';
-import { blank, buildGig, buildJob, buildResume, isDirty, validate } from './post/model';
+import { blank, buildGig, buildJob, buildResume, isDirty, jobStep, validate } from './post/model';
 import { STEPS } from './post/steps';
 import helmetAvif from '../img/post/helmet.avif';
 import helmetWebp from '../img/post/helmet.webp';
@@ -242,7 +243,8 @@ const brandButton =
 // Вікно «Дати оголошення»: вибір типу, чотири кроки форми, готово.
 // Введене лишається, якщо вікно випадково закрили.
 // Вакансію можна заповнити без акаунта: його просимо перед самою публікацією.
-// prefill: поля вакансії, які ШІ заповнив на сторінці для роботодавців
+// prefill: поля вакансії, які ШІ заповнив на сторінці для роботодавців або адмін у «Готовій вакансії».
+// В останньої є ще offer (код посилання) і ready: одразу до того, чого бракує, або до публікації
 function PostModal({ open, prefill, onClose, onPublished }) {
   const { user, markEmployer, setIsLoginOpen, setIsRegisterOpen } = useAuth();
   const { addJob } = useJobs();
@@ -262,6 +264,8 @@ function PostModal({ open, prefill, onClose, onPublished }) {
   // ШІ вже заповнив форму
   const [filled, setFilled] = useState(false);
   const [another, setAnother] = useState(false);
+  // Готова вакансія: заповнені кроки пропускаємо
+  const [quick, setQuick] = useState(false);
   // Повернулись після реєстрації: { photo: чи загубилось фото }
   const [resumed, setResumed] = useState(null);
   const owner = useRef(user?.id);
@@ -278,6 +282,7 @@ function PostModal({ open, prefill, onClose, onPublished }) {
     setDirection(1);
     setErrors({});
     setSendError('');
+    setQuick(false);
   };
 
   const fillJob = (found) => {
@@ -317,7 +322,15 @@ function PostModal({ open, prefill, onClose, onPublished }) {
       return;
     }
     start(open);
-    if (prefill) fillJob(prefill);
+    if (!prefill) return;
+    const { ready, ...found } = prefill;
+    fillJob(found);
+    if (!ready) return;
+    const whole = { ...blank('job'), ...foundOnly(found) };
+    const first = jobStep(whole);
+    setQuick(true);
+    setStep(first);
+    showErrors(validate('job', first, whole));
   }, [open, prefill]);
 
   useEffect(() => {
@@ -371,6 +384,7 @@ function PostModal({ open, prefill, onClose, onPublished }) {
           }
         }
         created = await addJob(job);
+        if (form.offer && created?.id) await finishOffer(form.offer, created.id);
       } else if (type === 'resume') {
         created = await addResume(buildResume(form));
       } else {
@@ -404,7 +418,7 @@ function PostModal({ open, prefill, onClose, onPublished }) {
       return;
     }
     if (!last) {
-      goTo(step + 1);
+      goTo(quick ? Math.max(step + 1, jobStep(form)) : step + 1);
       return;
     }
     // Попередні кроки теж мають бути заповнені
@@ -557,7 +571,9 @@ function PostModal({ open, prefill, onClose, onPublished }) {
             )}
             {type === 'job' && filled && !resumed && !another && (
               <Note>
-                <span className="min-w-0 flex-1">Заповнив ШІ. Перевірте, чи все правильно.</span>
+                <span className="min-w-0 flex-1">
+                  {form.offer ? 'Вакансія вже заповнена. Перевірте, чи все правильно.' : 'Заповнив ШІ. Перевірте, чи все правильно.'}
+                </span>
                 {step === 0 && (
                   <button
                     type="button"

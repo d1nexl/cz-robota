@@ -296,3 +296,29 @@ export function validate(type, step, form) {
   }
   return needDescription(form, 'Додайте опис');
 }
+
+// Перший крок вакансії, де ще чогось бракує. Якщо все заповнено, останній
+export function jobStep(form) {
+  const index = [0, 1, 2].find((step) => Object.keys(validate('job', step, form)).length);
+  return index ?? 3;
+}
+
+const GAPS = {
+  title: 'Кого шукаєте',
+  industry: 'Галузь роботи',
+  city: 'Місто',
+  company: 'Назва компанії',
+  workType: 'Ви роботодавець чи агентство',
+  salary: 'Зарплата',
+  schedule: 'Графік',
+  housing: 'Чи є житло',
+  housingPaymentType: 'Чи платне житло',
+  housingPrice: 'Ціна житла',
+  description: 'Опис роботи',
+  contacts: 'Телефон або інший контакт',
+  contactRows: 'Перевірити контакти',
+};
+
+// Усе, чого ще бракує вакансії перед публікацією
+export const jobGaps = (form) =>
+  [0, 1, 2, 3].flatMap((step) => Object.keys(validate('job', step, form)).map((key) => GAPS[key] || key));

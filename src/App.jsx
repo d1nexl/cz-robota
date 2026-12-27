@@ -21,6 +21,7 @@ import { JobsProvider } from '../src/components/contexts/JobsContext';
 import { ResumesProvider } from '../src/components/contexts/ResumesContext';
 import { EMPTY_FILTERS } from './utils/jobFilters';
 import { ADD_JOB_PATH } from './data/addJob';
+import { OFFER_PATH } from './utils/jobOffer';
 import { readJobDraft } from './utils/jobDraft';
 import Snow from './components/Snow';
 import { SnowButton } from './components/SnowSwitch';
@@ -48,6 +49,7 @@ const ResumeDetail = lazyPart(() => import('./components/ResumeDetail'));
 const SavedJobs = lazyPart(() => import('./components/SavedJobs'));
 const AuthModal = lazyPart(() => import('./components/Auth/AuthModal'), { soon: true });
 const AddJobPage = lazyPart(() => import('./components/AddJobPage'));
+const OfferPage = lazyPart(() => import('./components/OfferPage'));
 const FAQ = lazyPart(() => import('./components/FAQ'));
 const PostModal = lazyPart(() => import('./components/PostModal'), { soon: true });
 const Profile = lazyPart(() => import('./components/Profile'));
@@ -679,6 +681,17 @@ function AppContent() {
                 setPostWindow('job');
               }}
               onStart={() => setPostWindow('job')}
+            />
+          }
+        />
+        <Route
+          path={`${OFFER_PATH}/:code`}
+          element={
+            <OfferPage
+              onFill={(form) => {
+                setPostPrefill(form);
+                setPostWindow('job');
+              }}
             />
           }
         />

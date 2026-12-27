@@ -603,6 +603,7 @@ export const NOINDEX_PREFIXES = [
   '/profile',
   '/applications',
   '/my-jobs',
+  '/gotova',
   '/admin',
   '/reset-password',
   '/auth',

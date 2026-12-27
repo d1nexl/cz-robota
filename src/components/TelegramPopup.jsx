@@ -4,9 +4,13 @@ import { useAuth } from './contexts/AuthContext';
 import Modal from './Modal';
 import plane from '../img/icons/tg-big.webp';
 import cloud from '../img/hero/cloud.webp';
+import { ADD_JOB_PATH } from '../data/addJob';
+import { OFFER_PATH } from '../utils/jobOffer';
 
 const CHANNEL = 'https://t.me/robotaczcz2';
 const DELAY = 9000;
+// Тут роботодавці й адмін, їм канал із вакансіями не потрібен
+const QUIET = ['/admin', ADD_JOB_PATH, OFFER_PATH];
 const has = (key) => localStorage.getItem(key) === 'true';
 
 const VIEWS = {
@@ -51,7 +55,7 @@ function TelegramPopup() {
       const busy =
         document.querySelector('[role="dialog"]') ||
         /^(input|textarea|select)$/i.test(document.activeElement?.tagName || '') ||
-        window.location.pathname.startsWith('/admin');
+        QUIET.some((path) => window.location.pathname.startsWith(path));
       if (busy) {
         timer = setTimeout(show, 4000);
         return;
