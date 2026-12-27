@@ -213,7 +213,7 @@ export function setupUser(bot) {
       username: msg.from.username || null,
       first_name: msg.from.first_name || null,
       last_name: msg.from.last_name || null,
-    });
+    }, { onConflict: 'chat_id' });
     if (error) console.error('Save user error:', error.message);
 
     const caption =
