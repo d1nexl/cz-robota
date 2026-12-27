@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Check, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -189,12 +189,17 @@ function MyJobs({ onAddPost }) {
   const [jobs, setJobs] = useState(null);
   const [failed, setFailed] = useState(false);
   const [replies, setReplies] = useState({});
-  const [tab, setTab] = useState('all');
+  const [params, setParams] = useSearchParams();
+  const wantsDue = params.get('show') === 'due';
+  const [tab, setTab] = useState(wantsDue ? 'due' : 'all');
   const [search, setSearch] = useState('');
   const [shown, setShown] = useState(PAGE);
   const [busyId, setBusyId] = useState(null);
   const [asked, setAsked] = useState(null);
   const [asking, setAsking] = useState(false);
+  const [askingAll, setAskingAll] = useState(false);
+  // Число в заголовку не стає нулем, поки вікно закривається
+  const [allCount, setAllCount] = useState(0);
 
   const userId = user?.id;
   const load = useCallback(async () => {
@@ -226,6 +231,14 @@ function MyJobs({ onAddPost }) {
     return () => window.removeEventListener('refresh-jobs', load);
   }, [load]);
 
+  // Зі сповіщення сюди ведуть одразу на вакансії, які треба підтвердити
+  useEffect(() => {
+    if (!jobs || !wantsDue) return;
+    setTab(jobs.some(isDue) ? 'due' : 'all');
+    setSearch('');
+    setParams({}, { replace: true });
+  }, [jobs, wantsDue, setParams]);
+
   const setTop = async (job, on) => {
     setBusyId(job.id);
     const change = on ? { is_top: true, top_at: new Date().toISOString() } : { is_top: false, top_at: null };
@@ -242,23 +255,33 @@ function MyJobs({ onAddPost }) {
   };
 
   // Дату ставить база, а не сайт, тож беремо ту, що вона повернула
-  const confirmJob = async (job) => {
-    setBusyId(job.id);
+  const confirmJobs = async (list) => {
+    setBusyId(list.length > 1 ? 'all' : list[0].id);
     const { data, error } = await supabase
       .from('jobs')
       .update({ confirmed_at: new Date().toISOString() })
-      .eq('id', job.id)
-      .select('confirmed_at')
-      .single();
+      .eq('user_id', userId)
+      .in('id', list.map(({ id }) => id))
+      .select('id, confirmed_at');
     setBusyId(null);
-    if (error) {
-      console.error('Job confirm error:', error);
+    if (error || !data.length) {
+      console.error('Job confirm error:', error || 'Nothing changed');
       showToast('Не вдалося підтвердити. Спробуйте ще раз', 'error', 3500);
       return;
     }
-    if (due.length === 1) setTab((now) => (now === 'due' ? 'all' : now));
-    setJobs((list) => list.map((item) => (item.id === job.id ? { ...item, ...data } : item)));
-    showToast('Дякуємо! Люди побачать, що вакансія актуальна', 'success', 3500);
+    setAskingAll(false);
+    if (due.length === data.length) setTab((now) => (now === 'due' ? 'all' : now));
+    const dates = new Map(data.map((row) => [row.id, row.confirmed_at]));
+    setJobs((old) =>
+      old.map((item) => (dates.has(item.id) ? { ...item, confirmed_at: dates.get(item.id) } : item)),
+    );
+    showToast(
+      data.length > 1
+        ? `Дякуємо! Підтверджено ${data.length} ${plural(data.length, 'вакансію', 'вакансії', 'вакансій')}`
+        : 'Дякуємо! Люди побачать, що вакансія актуальна',
+      'success',
+      3500,
+    );
   };
 
   const remove = async () => {
@@ -343,6 +366,29 @@ function MyJobs({ onAddPost }) {
             ]}
           />
         )}
+        {tab === 'due' && due.length > 1 && !query && (
+          <section className="deep-panel mt-5 flex flex-wrap items-center gap-x-5 gap-y-4 rounded-[28px] p-5 text-white sm:px-7">
+            <Icon3D name="clock" className="h-16 w-16 shrink-0" />
+            <div className="min-w-0 flex-[1_1_220px]">
+              <h2 className="text-[21px] font-bold leading-tight tracking-[-0.02em]">Ще шукаєте людей?</h2>
+              <p className="mt-1.5 text-base leading-snug text-[#D9F5EC]">
+                Видаліть зайві вакансії, а решту підтвердьте одним натисканням.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={busyId === 'all'}
+              onClick={() => {
+                setAllCount(due.length);
+                setAskingAll(true);
+              }}
+              className="press inline-flex min-h-[54px] items-center justify-center gap-2 rounded-[18px] bg-[#FFD75E] px-6 text-base font-bold text-ink transition hover:bg-[#FFE28A] disabled:opacity-60 max-sm:w-full"
+            >
+              <Check size={19} strokeWidth={2.6} className="shrink-0" />
+              Підтвердити всі {due.length}
+            </button>
+          </section>
+        )}
         {found.length === 0 && (
           <p className="py-14 text-center text-lg font-semibold">
             {query ? `Нічого не знайшли за «${search}»` : 'Тут поки порожньо'}
@@ -363,9 +409,9 @@ function MyJobs({ onAddPost }) {
                 <JobRow
                   job={job}
                   replies={replies[job.id]}
-                  busy={busyId === job.id}
+                  busy={busyId === job.id || busyId === 'all'}
                   onTop={setTop}
-                  onConfirm={confirmJob}
+                  onConfirm={(item) => confirmJobs([item])}
                   onDelete={(item) => {
                     setAsked(item);
                     setAsking(true);
@@ -420,6 +466,37 @@ function MyJobs({ onAddPost }) {
       >
         <p className="text-[17px] leading-relaxed">
           «{asked?.title}» зникне з сайту. Повернути її не вийде.
+        </p>
+      </Modal>
+      <Modal
+        open={askingAll}
+        onClose={() => busyId !== 'all' && setAskingAll(false)}
+        icon={Check}
+        title={`Підтвердити ${allCount} ${plural(allCount, 'вакансію', 'вакансії', 'вакансій')}?`}
+        width="sm:max-w-[460px]"
+        footer={
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              disabled={busyId === 'all'}
+              onClick={() => setAskingAll(false)}
+              className={`${softButton} !min-h-[54px] !rounded-[18px]`}
+            >
+              Ще перегляну
+            </button>
+            <button
+              type="button"
+              disabled={busyId === 'all'}
+              onClick={() => confirmJobs(due)}
+              className={`${mainButton} press !min-h-[54px] !px-3`}
+            >
+              {busyId === 'all' ? 'Підтверджуємо' : 'Підтвердити'}
+            </button>
+          </div>
+        }
+      >
+        <p className="text-[17px] leading-relaxed">
+          Люди побачать на них позначку «Актуальна». Підтверджуйте, лише якщо справді шукаєте працівників на кожну.
         </p>
       </Modal>
     </Page>

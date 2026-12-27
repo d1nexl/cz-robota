@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { Bell, BellRing, CheckCheck } from 'lucide-react';
 import Icon3D from './Icon3D';
+import JobsCheckCard, { JOBS_CHECK_LINK } from './JobsCheckCard';
 import Modal from './Modal';
 import { Popover } from './PickMenu';
 import { softButton } from './profile/ProfileText';
@@ -23,6 +24,7 @@ function look({ type, title, metadata, related_id: relatedId }) {
     return { icon: 'help', tone: 'bg-[#DDF7EC]', to: relatedId ? `/support?ticket=${relatedId}` : '/support' };
   }
   if (type === 'employer_reply') return { icon: 'letter', tone: 'bg-[#E0F0FD]', to: '/applications/my' };
+  if (type === 'jobs_check') return { icon: 'clock', tone: 'bg-[#FFF1CC]', to: JOBS_CHECK_LINK };
   if (type === 'status_change') {
     const status = STATUS[metadata?.new_status];
     return { icon: 'clock', tone: 'bg-[#FFF1CC]', ...status, title: status?.title || title, to: '/applications/my' };
@@ -151,10 +153,23 @@ function List({ items, status, onOpen, onRetry }) {
       />
     );
   }
-  const today = items.filter((item) => shortDate(item.created_at) === 'Сьогодні');
-  const earlier = items.filter((item) => !today.includes(item));
+  // Прохання перевірити вакансії тримаємо зверху, доки його не відкрили
+  const asks = items.filter((item) => item.type === 'jobs_check' && !item.is_read);
+  const rest = items.filter((item) => !asks.includes(item));
+  const today = rest.filter((item) => shortDate(item.created_at) === 'Сьогодні');
+  const earlier = rest.filter((item) => !today.includes(item));
   return (
     <div className="grid gap-4">
+      {asks.map((item) => (
+        <JobsCheckCard
+          key={item.id}
+          title={item.title}
+          message={item.message}
+          jobs={item.metadata?.jobs}
+          time={when(item.created_at)}
+          onOpen={() => onOpen(item)}
+        />
+      ))}
       <Group title="Сьогодні" items={today} onOpen={onOpen} />
       <Group title="Раніше" items={earlier} onOpen={onOpen} />
     </div>

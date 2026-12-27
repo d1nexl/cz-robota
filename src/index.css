@@ -1352,6 +1352,17 @@ html[data-modal='open'] .ai-fab {
   }
 }
 
+/* Прохання перевірити вакансії: годинник раз хитнеться, коли відкрили дзвіночок */
+.jobs-check__clock {
+  animation: bell-ring 0.9s ease-in-out 0.35s 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jobs-check__clock {
+    animation: none;
+  }
+}
+
 /* ----- Вгору ----- */
 .up-btn {
   position: fixed;

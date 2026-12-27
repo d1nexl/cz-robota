@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import Icon3D from '../Icon3D';
 import { SectionTitle } from '../detail/parts';
 import { plural } from '../../utils/plural';
+import JobsCheck from './JobsCheck';
 import { TabState, dayAndTime, useAdmin, useTabData, white } from './shared';
 
 const number = (value) => Number(value || 0).toLocaleString('uk-UA');
@@ -238,6 +239,8 @@ function Overview() {
               </ul>
             </section>
           </div>
+
+          <JobsCheck />
 
           <section className={`${white} mt-4 p-5 sm:p-7`}>
             <SectionTitle>Останні дії команди</SectionTitle>
