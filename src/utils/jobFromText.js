@@ -112,6 +112,7 @@ export function jobFromText(answer, text) {
   const housing = oneOf(ai.housing, ['provide', 'help', 'not']);
   const housingPrice = housing === 'provide' ? amount(ai.housingPrice, known) : '';
   const contacts = readContacts(text);
+  const contractType = oneOf(ai.contractType, ['hpp', 'dpc', 'dpp']);
 
   return {
     title: line(ai.title, 120),
@@ -124,7 +125,7 @@ export function jobFromText(answer, text) {
     // Період видно з самої суми, навіть якщо ШІ помилився
     salaryPeriod: salaryFrom ? (Number(salaryFrom) >= 3000 ? 'month' : 'hour') : oneOf(ai.salaryPeriod, ['hour', 'month']) || 'hour',
     schedule: oneOf(ai.schedule, ['full', 'part', 'shift']),
-    contractType: oneOf(ai.contractType, ['hpp', 'dpc', 'dpp']),
+    contractType,
     housing,
     housingPaymentType: housing === 'provide' ? (housingPrice ? 'paid' : oneOf(ai.housingPaymentType, ['free', 'paid'])) : '',
     housingPrice,
@@ -132,9 +133,11 @@ export function jobFromText(answer, text) {
     experience: oneOf(ai.experience, ['no', 'junior', 'senior']),
     language: oneOf(ai.language, ['bez', 'bazova', 'vilna']),
     genderAudience: oneOf(ai.genderAudience, ['all', 'male', 'female']),
-    medicalInsurance: yesNo(ai.medicalInsurance),
-    advances: yesNo(ai.advances),
-    couples: yesNo(ai.couples),
+    // На HPP медстраховку платить роботодавець
+    medicalInsurance: contractType === 'hpp' ? true : yesNo(ai.medicalInsurance),
+    // Лише «Так», коли це є в оголошенні. Інакше лишаємо порожнім
+    advances: ai.advances === true || null,
+    couples: ai.couples === true || null,
     description: readDescription(ai.description, known),
     contacts: contacts.length ? contacts : [{ type: 'phone', value: '' }],
   };

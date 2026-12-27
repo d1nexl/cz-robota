@@ -21,6 +21,13 @@ import {
 import { salaryProblem } from './model';
 import * as options from './options';
 
+// На HPP медстраховку платить роботодавець, тому ставимо «Так» самі.
+// Передумали щодо HPP: прибираємо, бо на інших договорах буває по-різному
+const insuranceFor = (contractType, form) => {
+  if (contractType === 'hpp') return { medicalInsurance: true };
+  return form.contractType === 'hpp' ? { medicalInsurance: null } : {};
+};
+
 const text = (set, key) => (event) => set({ [key]: event.target.value });
 
 function Industries({ value, onChange, error }) {
@@ -216,7 +223,7 @@ function JobTerms({ form, set, errors }) {
           optional
           options={options.CONTRACTS}
           value={form.contractType}
-          onChange={(contractType) => set({ contractType })}
+          onChange={(contractType) => set({ contractType, ...insuranceFor(contractType, form) })}
         />
       </Group>
       <Group label="Що ще пропонуєте" hint="за бажанням">
