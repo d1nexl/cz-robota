@@ -6,6 +6,7 @@ import JobsCheckCard from '../JobsCheckCard';
 import Modal from '../Modal';
 import { mainButton, softButton } from '../profile/ProfileText';
 import { plural } from '../../utils/plural';
+import JobsCheckEmail from './JobsCheckEmail';
 import { dayAndTime, useAdmin, useTabData, white } from './shared';
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
@@ -87,6 +88,8 @@ function JobsCheck() {
           </p>
         </div>
       )}
+
+      <JobsCheckEmail />
 
       <Modal
         open={open}
