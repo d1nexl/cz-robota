@@ -1,27 +1,9 @@
 import { factsForAi } from '../src/utils/jobAdvice.js';
+import { limiter } from './_limit.js';
+import { MODELS } from './_models.js';
 
 // ШІ для помічника. Перетворює складний запит на умови пошуку або коротко відповідає на питання.
 // Самі вакансії шукає сайт (src/utils/jobSearch.js), тому ШІ не може їх вигадати.
-//
-// Ключ лежить тільки на сервері: змінна GROQ_API_KEY у Vercel.
-// Другий, запасний ШІ підключається сам, якщо додати OPENROUTER_API_KEY.
-
-const GROQ = {
-  url: 'https://api.groq.com/openai/v1/chat/completions',
-  key: () => process.env.GROQ_API_KEY || process.env.VITE_GROQ_API_KEY,
-};
-const OPENROUTER = {
-  url: 'https://openrouter.ai/api/v1/chat/completions',
-  key: () => process.env.OPENROUTER_API_KEY,
-};
-
-// Безкоштовний ліміт рахується окремо для кожної моделі, тому пробуємо їх по черзі
-const MODELS = [
-  { host: GROQ, model: 'openai/gpt-oss-120b', extra: { reasoning_effort: 'low' } },
-  { host: GROQ, model: 'qwen/qwen3.8-27b' },
-  { host: GROQ, model: 'openai/gpt-oss-20b', extra: { reasoning_effort: 'low' } },
-  { host: OPENROUTER, model: 'openrouter/free' },
-];
 
 const system = () => `Ти помічник сайту robota-cz.cz, де українці шукають роботу в Чехії. Поверни лише JSON.
 
@@ -69,18 +51,7 @@ function withoutInvented(answer, text) {
     : 'Точно відповісти на це не можу. Перевірте на suip.gov.cz (інспекція праці) або mpsv.gov.cz, там пояснюють безкоштовно.';
 }
 
-const WINDOW = 10 * 60 * 1000;
-const PER_PERSON = 15;
-const visits = new Map();
-
-function tooMany(ip) {
-  const now = Date.now();
-  if (visits.size > 5000) visits.clear();
-  const recent = (visits.get(ip) || []).filter((time) => now - time < WINDOW);
-  recent.push(now);
-  visits.set(ip, recent);
-  return recent.length > PER_PERSON;
-}
+const tooMany = limiter(15);
 
 async function ask({ host, model, extra }, text, before) {
   const response = await fetch(host.url, {
@@ -118,8 +89,7 @@ export default async function handler(req, res) {
   const text = clean(req.body?.text);
   if (!text) return res.status(400).json({ error: 'Text is required' });
 
-  const ip = String(req.headers['x-forwarded-for'] || 'local').split(',')[0].trim();
-  if (tooMany(ip)) return res.status(429).json({ error: 'Too many requests' });
+  if (tooMany(req)) return res.status(429).json({ error: 'Too many requests' });
 
   for (const option of MODELS) {
     if (!option.host.key()) continue;

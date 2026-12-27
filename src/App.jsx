@@ -20,6 +20,8 @@ import { AuthProvider, useAuth } from '../src/components/contexts/AuthContext';
 import { JobsProvider } from '../src/components/contexts/JobsContext';
 import { ResumesProvider } from '../src/components/contexts/ResumesContext';
 import { EMPTY_FILTERS } from './utils/jobFilters';
+import { ADD_JOB_PATH } from './data/addJob';
+import { readJobDraft } from './utils/jobDraft';
 import Snow from './components/Snow';
 import { SnowButton } from './components/SnowSwitch';
 import { ToastProvider, useToast } from './components/ToastContainer';
@@ -45,6 +47,7 @@ const JobDetail = lazyPart(() => import('./components/JobDetail'), { soon: true 
 const ResumeDetail = lazyPart(() => import('./components/ResumeDetail'));
 const SavedJobs = lazyPart(() => import('./components/SavedJobs'));
 const AuthModal = lazyPart(() => import('./components/Auth/AuthModal'), { soon: true });
+const AddJobPage = lazyPart(() => import('./components/AddJobPage'));
 const FAQ = lazyPart(() => import('./components/FAQ'));
 const PostModal = lazyPart(() => import('./components/PostModal'), { soon: true });
 const Profile = lazyPart(() => import('./components/Profile'));
@@ -238,7 +241,15 @@ function AppContent() {
   const [isAdmin, setIsAdmin] = useState(false);
   // null: закрито, 'choose': вибір типу, 'job' або 'gig': одразу форма
   const [postWindow, setPostWindow] = useState(null);
+  // Поля вакансії, які ШІ заповнив на сторінці для роботодавців
+  const [postPrefill, setPostPrefill] = useState(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+
+  // Вакансію заповнили без акаунта: після входу (або якщо передумали) повертаємо людину до неї
+  const isAuthOpen = Boolean(isLoginOpen || isRegisterOpen);
+  useEffect(() => {
+    if (!isAuthOpen && readJobDraft()) setPostWindow('job');
+  }, [isAuthOpen, user?.id]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -659,6 +670,18 @@ function AppContent() {
           path="/saved"
           element={<SavedJobs onNavigate={handleNavigate} />}
         />
+        <Route
+          path={ADD_JOB_PATH}
+          element={
+            <AddJobPage
+              onFill={(form) => {
+                setPostPrefill(form);
+                setPostWindow('job');
+              }}
+              onStart={() => setPostWindow('job')}
+            />
+          }
+        />
         <Route path="/faq" element={<FAQ onShowJobs={showJobs} />} />
         <Route path="/support" element={<SupportPage />} />
         <Route path="/terms" element={<LegalPages page="terms" onAddPost={() => setPostWindow('choose')} />} />
@@ -728,14 +751,22 @@ function AppContent() {
       </AnimatePresence>
 
       <Once when={Boolean(postWindow)}>
-        <PostModal open={postWindow} onClose={() => setPostWindow(null)} onPublished={handlePublished} />
+        <PostModal
+          open={postWindow}
+          prefill={postPrefill}
+          onClose={() => {
+            setPostWindow(null);
+            setPostPrefill(null);
+          }}
+          onPublished={handlePublished}
+        />
       </Once>
       <Once when={Boolean(isLoginOpen || isRegisterOpen)}>
         <AuthModal />
       </Once>
       <Once when={isRoleModalOpen}>
         <RoleSelectionModal
-          isOpen={isRoleModalOpen}
+          isOpen={isRoleModalOpen && !postWindow}
           onClose={() => setIsRoleModalOpen(false)}
           onRoleSelected={() => {
             setListingType('vacancy');

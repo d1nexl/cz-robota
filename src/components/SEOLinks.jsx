@@ -4,6 +4,7 @@
 import { Link } from 'react-router-dom';
 import { PROFESSIONS, CITIES, FILTERS, listingPath } from '../seo/config';
 import { POPULAR } from '../seo/texts';
+import { ADD_JOB_PATH } from '../data/addJob';
 
 const chip =
   'rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700';
@@ -70,6 +71,7 @@ function SEOLinks({ className = '' }) {
       </Group>
 
       <Group title="Корисне">
+        <Link to={ADD_JOB_PATH} className={chip}>Дати вакансію безкоштовно</Link>
         <Link to="/insights" className={chip}>Зарплати та ринок праці в Чехії</Link>
         <Link to="/faq" className={chip}>Часті питання</Link>
         <Link to="/rules" className={chip}>Правила розміщення</Link>

@@ -1,6 +1,6 @@
 import { loadEnv } from 'vite';
 
-// Локально відповідає на /api/assistant тим самим кодом, що й Vercel, тому окремий сервер не потрібен
+// Локально відповідає на /api/assistant і /api/parse-job тим самим кодом, що й Vercel, тому окремий сервер не потрібен
 export default function apiPlugin() {
   return {
     name: 'local-api',
@@ -11,22 +11,25 @@ export default function apiPlugin() {
         if (env[key]) process.env[key] ??= env[key];
       });
 
-      server.middlewares.use('/api/assistant', async (req, res) => {
-        const chunks = [];
-        for await (const chunk of req) chunks.push(chunk);
-        try {
-          req.body = JSON.parse(Buffer.concat(chunks).toString() || '{}');
-        } catch {
-          req.body = {};
-        }
-        res.status = (code) => Object.assign(res, { statusCode: code });
-        res.json = (data) => {
-          res.setHeader('Content-Type', 'application/json');
-          res.end(JSON.stringify(data));
-        };
-        const { default: handler } = await import('./api/assistant.js');
-        await handler(req, res);
-      });
+      const local = (name, load) =>
+        server.middlewares.use(`/api/${name}`, async (req, res) => {
+          const chunks = [];
+          for await (const chunk of req) chunks.push(chunk);
+          try {
+            req.body = JSON.parse(Buffer.concat(chunks).toString() || '{}');
+          } catch {
+            req.body = {};
+          }
+          res.status = (code) => Object.assign(res, { statusCode: code });
+          res.json = (data) => {
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify(data));
+          };
+          const { default: handler } = await load();
+          await handler(req, res);
+        });
+      local('assistant', () => import('./api/assistant.js'));
+      local('parse-job', () => import('./api/parse-job.js'));
     },
   };
 }

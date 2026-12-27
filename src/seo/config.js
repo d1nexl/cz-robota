@@ -543,6 +543,13 @@ export const STATIC_PAGES = {
     changefreq: 'daily',
     priority: 1.0,
   },
+  '/dodaty-vakansiyu': {
+    title: 'Дати вакансію в Чехії безкоштовно: знайти працівників | Robota-CZ',
+    description:
+      'Дайте вакансію в Чехії безкоштовно. Вставте своє оголошення, ШІ сам заповнить форму, і вакансію побачать українці, які шукають роботу.',
+    changefreq: 'monthly',
+    priority: 0.7,
+  },
   '/insights': {
     title: 'Ринок праці в Чехії: зарплати та вакансії по містах | Robota-CZ',
     description:

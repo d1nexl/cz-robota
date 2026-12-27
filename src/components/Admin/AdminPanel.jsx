@@ -13,6 +13,7 @@ import { AdminContext } from './shared';
 import Overview from './Overview';
 import People from './People';
 import Posts from './Posts';
+import Invite from './Invite';
 import Tickets from './Tickets';
 import Reports from './Reports';
 import Campaigns from './Campaigns';
@@ -20,6 +21,7 @@ import SiteSettings from './SiteSettings';
 
 const TABS = [
   { id: 'overview', label: 'Огляд', icon: 'chart', View: Overview },
+  { id: 'invite', label: 'Запросити', icon: 'letter', View: Invite },
   { id: 'people', label: 'Люди', icon: 'people', View: People },
   { id: 'posts', label: 'Оголошення', icon: 'work', View: Posts },
   { id: 'support', label: 'Підтримка', icon: 'help', View: Tickets },

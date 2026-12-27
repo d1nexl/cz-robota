@@ -26,6 +26,9 @@ const TEXTS = {
   sent: ['Перевірте пошту', 'Лист уже в дорозі.'],
 };
 
+// Роботодавець уже заповнив вакансію, лишився акаунт
+const JOB_READY = ['Вакансія готова', 'Створіть безкоштовний акаунт, щоб її опублікувати.'];
+
 const HELLO = {
   login: 'О, привіт! Радий бачити вас знову.',
   register: 'Привіт! Я Робік, допоможу знайти роботу в Чехії.',
@@ -67,7 +70,7 @@ function GoogleIcon() {
 }
 
 // Прага з головної, перед нею махає Робік
-function Side({ mode, greet }) {
+function Side({ mode, greet, jobReady }) {
   return (
     <div className="auth-side relative isolate hidden w-[390px] shrink-0 overflow-hidden lg:block">
       <picture>
@@ -79,9 +82,9 @@ function Side({ mode, greet }) {
           key={mode}
           className="auth-hello w-fit max-w-[300px] rounded-[26px] rounded-bl-[8px] bg-white px-5 py-4 text-xl font-bold leading-snug tracking-[-0.02em] shadow-[0_18px_40px_-22px_rgba(4,70,58,0.8)]"
         >
-          {HELLO[mode]}
+          {jobReady ? 'Майже все! Вакансію я зберіг, вона вас чекає.' : HELLO[mode]}
         </p>
-        {mode === 'register' && (
+        {mode === 'register' && !jobReady && (
           <ul className="mt-4 grid gap-2">
             {GAINS.map(([icon, text]) => (
               <li key={icon} className="flex items-center gap-3 rounded-[20px] bg-white/80 p-2 pr-4 text-[15px] font-semibold leading-snug">
@@ -233,8 +236,9 @@ function AuthModal() {
     }
   };
 
-  const [title, text] = TEXTS[mode];
   const joining = mode === 'register';
+  const jobReady = joining && isRegisterOpen === 'job';
+  const [title, text] = jobReady ? JOB_READY : TEXTS[mode];
   const typo = fixEmail(form.email);
   const taken = errors.email === 'Ця пошта вже має акаунт.';
   const button = `${mainButton} !min-h-[58px] w-full !rounded-[20px] !text-[17px]`;
@@ -252,7 +256,7 @@ function AuthModal() {
           <Robot className="!absolute -bottom-1 -left-3 h-20 w-20" />
         </span>
       }
-      aside={<Side mode={mode} greet={greet} />}
+      aside={<Side mode={mode} greet={greet} jobReady={jobReady} />}
       above={
         ['login', 'register'].includes(mode) && (
           <SlideTabs id="auth-tab" label="Вхід чи реєстрація" options={TABS} value={mode} onChange={go} />

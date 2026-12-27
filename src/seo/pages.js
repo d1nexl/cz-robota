@@ -1,5 +1,6 @@
 // Текст питань, аналітики, підтримки й правил для початкового HTML.
 // Береться з тих самих файлів, що й сторінки на сайті, тож Google і люди читають одне й те саме.
+import { ADD_JOB, ADD_JOB_PATH } from '../data/addJob.js';
 import { FAQ_GROUPS } from '../data/faq.js';
 import { LEGAL } from '../data/legal.js';
 import { contracts } from '../utils/jobAdvice.js';
@@ -112,7 +113,13 @@ export function insightsHtml(jobs = []) {
   return parts.join('');
 }
 
+const addJobHtml = () => {
+  const part = ({ title, text }) => `<h2>${esc(title)}</h2><p>${esc(text)}</p>`;
+  return `<h1>${esc(ADD_JOB.title)}</h1><p>${esc(ADD_JOB.subtitle)}</p>${[...ADD_JOB.steps, ...ADD_JOB.questions].map(part).join('')}`;
+};
+
 export function staticPageHtml(pathname) {
+  if (pathname === ADD_JOB_PATH) return addJobHtml();
   if (pathname === '/faq') return faqHtml();
   if (pathname === '/support') return supportHtml();
   const legal = LEGAL[pathname.slice(1)];

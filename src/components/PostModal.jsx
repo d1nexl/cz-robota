@@ -9,6 +9,7 @@ import {
   FileUser,
   LogIn,
   Megaphone,
+  Sparkles,
   Zap,
 } from 'lucide-react';
 import Modal from './Modal';
@@ -21,6 +22,8 @@ import { useJobs } from './contexts/JobsContext';
 import { useResumes } from './contexts/ResumesContext';
 import { supabase } from '../lib/supabase';
 import { useDetailLink } from '../utils/useDetailLink';
+import { clearJobDraft, readJobDraft, saveJobDraft } from '../utils/jobDraft';
+import AdText from './post/AdText';
 import { blank, buildGig, buildJob, buildResume, isDirty, validate } from './post/model';
 import { STEPS } from './post/steps';
 import helmetAvif from '../img/post/helmet.avif';
@@ -216,13 +219,32 @@ const failure = ({ message = '' }) => {
   return `Не вдалося опублікувати: ${message || 'спробуйте ще раз'}`;
 };
 
+function Note({ children }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[20px] bg-[#E3F8EF] px-4 py-3.5 text-base leading-snug text-[#1E4A3E]">
+      <Sparkles size={20} aria-hidden="true" className="shrink-0 text-emerald-700" />
+      {children}
+    </div>
+  );
+}
+
+// Лише те, що ШІ справді знайшов: порожнє не затирає введеного людиною
+const foundOnly = (form) =>
+  Object.fromEntries(
+    Object.entries(form).filter(([key, value]) =>
+      key === 'contacts' ? value.some((contact) => contact.value) : value !== '' && value !== null,
+    ),
+  );
+
 const brandButton =
   'brand-gradient flex min-h-[56px] items-center justify-center gap-2.5 rounded-[20px] px-7 text-[17px] font-semibold text-white transition disabled:opacity-60';
 
 // Вікно «Дати оголошення»: вибір типу, чотири кроки форми, готово.
 // Введене лишається, якщо вікно випадково закрили.
-function PostModal({ open, onClose, onPublished }) {
-  const { user, setIsLoginOpen, setIsRegisterOpen } = useAuth();
+// Вакансію можна заповнити без акаунта: його просимо перед самою публікацією.
+// prefill: поля вакансії, які ШІ заповнив на сторінці для роботодавців
+function PostModal({ open, prefill, onClose, onPublished }) {
+  const { user, isRoleModalOpen, updateUserRole, setIsLoginOpen, setIsRegisterOpen } = useAuth();
   const { addJob } = useJobs();
   const { addResume } = useResumes();
   const { addGig } = useGigs();
@@ -237,6 +259,12 @@ function PostModal({ open, onClose, onPublished }) {
   const [isSending, setIsSending] = useState(false);
   const [sendError, setSendError] = useState('');
   const [published, setPublished] = useState(null);
+  // ШІ вже заповнив форму
+  const [filled, setFilled] = useState(false);
+  const [another, setAnother] = useState(false);
+  // Повернулись після реєстрації: { photo: чи загубилось фото }
+  const [resumed, setResumed] = useState(null);
+  const owner = useRef(user?.id);
 
   const name = user?.name || '';
   const kind = KINDS.find((item) => item.id === type);
@@ -252,15 +280,45 @@ function PostModal({ open, onClose, onPublished }) {
     setSendError('');
   };
 
-  useEffect(() => {
-    if (open === 'gig' || open === 'job') start(open);
-  }, [open]);
+  const fillJob = (found) => {
+    setDrafts((current) => {
+      const job = current.job || blank('job');
+      // Другий текст це вже інша вакансія, тож від першої лишаємо тільки фото
+      const base = filled ? { ...blank('job'), imageFile: job.imageFile, imagePreview: job.imagePreview } : job;
+      return { ...current, job: { ...base, ...foundOnly(found) } };
+    });
+    setErrors({});
+    setFilled(true);
+    setAnother(false);
+    bodyRef.current?.scrollTo({ top: 0 });
+  };
 
-  // Чернетка належить тому, хто її писав
+  // Чернетка належить тому, хто її писав. Хто заповнив без акаунта, забирає її в новий
   useEffect(() => {
+    const before = owner.current;
+    owner.current = user?.id;
+    if (!before || before === user?.id) return;
     setDrafts({});
     setType(null);
+    setFilled(false);
+    setResumed(null);
+    clearJobDraft();
   }, [user?.id]);
+
+  useEffect(() => {
+    if (open !== 'gig' && open !== 'job') return;
+    const waiting = open === 'job' && !prefill && readJobDraft();
+    if (waiting) {
+      const lost = waiting.photo && !drafts.job?.imageFile;
+      setDrafts((current) => ({ ...current, job: current.job || { ...blank('job'), ...waiting.form } }));
+      setType('job');
+      setStep(STEPS.job.length - 1);
+      setResumed({ photo: lost });
+      return;
+    }
+    start(open);
+    if (prefill) fillJob(prefill);
+  }, [open, prefill]);
 
   useEffect(() => {
     bodyRef.current?.scrollTo({ top: 0 });
@@ -301,6 +359,10 @@ function PostModal({ open, onClose, onPublished }) {
     try {
       let created;
       if (type === 'job') {
+        // Новачок, який дає вакансію, вже показав, хто він: зайвого запитання не ставимо
+        if (isRoleModalOpen) {
+          await updateUserRole('employer').catch((error) => console.error('Role update error:', error));
+        }
         const job = buildJob(form);
         if (form.imageFile) {
           try {
@@ -322,6 +384,11 @@ function PostModal({ open, onClose, onPublished }) {
       setDrafts((current) => ({ ...current, [type]: undefined }));
       setType(null);
       setStep(0);
+      if (type === 'job') {
+        setFilled(false);
+        setResumed(null);
+        clearJobDraft();
+      }
       onPublished(kind.id);
     } catch (error) {
       console.error('Error creating post:', error);
@@ -352,24 +419,36 @@ function PostModal({ open, onClose, onPublished }) {
         return;
       }
     }
+    if (!user) {
+      saveJobDraft(form);
+      onClose();
+      setIsRegisterOpen('job');
+      return;
+    }
     publish();
   };
 
   const close = () => {
     if (isSending) return;
     setPublished(null);
+    setResumed(null);
+    clearJobDraft();
     onClose();
   };
 
-  if (!user) {
-    const go = (openAuth) => () => {
+  if (!user && type && type !== 'job') {
+    const leave = () => {
+      setType(null);
       onClose();
+    };
+    const go = (openAuth) => () => {
+      leave();
       openAuth(true);
     };
     return (
       <Modal
         open={Boolean(open)}
-        onClose={onClose}
+        onClose={leave}
         icon={Megaphone}
         title="Дати оголошення"
         text="Спершу увійдіть, щоб потім його змінити чи прибрати"
@@ -470,7 +549,43 @@ function PostModal({ open, onClose, onPublished }) {
             transition={{ duration: 0.32, ease: [0.2, 0.8, 0.2, 1] }}
             className="grid min-w-0 gap-7"
           >
+            {type === 'job' && step === 0 && (!filled || another) && (
+              <section aria-label="Заповнити з тексту" className="rounded-[26px] bg-[#DDF7EC] p-4 sm:p-5">
+                <h3 className="mb-3 flex items-center gap-2.5 text-[19px] font-bold leading-tight tracking-[-0.02em]">
+                  <Sparkles size={21} aria-hidden="true" className="shrink-0 text-emerald-700" />
+                  ШІ заповнить форму за вас
+                </h3>
+                <AdText onFill={fillJob} rows={4} />
+              </section>
+            )}
+            {type === 'job' && filled && !resumed && !another && (
+              <Note>
+                <span className="min-w-0 flex-1">Заповнив ШІ. Перевірте, чи все правильно.</span>
+                {step === 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setAnother(true)}
+                    className="min-h-11 font-semibold text-emerald-800 underline underline-offset-4 hover:text-emerald-950"
+                  >
+                    Вставити інший текст
+                  </button>
+                )}
+              </Note>
+            )}
+            {type === 'job' && last && user && resumed && (
+              <Note>
+                <span className="min-w-0 flex-1">
+                  Акаунт готовий. Лишилось натиснути «Опублікувати».
+                  {resumed.photo && ' Фото додайте ще раз у кроці «Опис».'}
+                </span>
+              </Note>
+            )}
             <Step form={form} set={set} errors={errors} />
+            {type === 'job' && last && !user && (
+              <p className="text-base leading-snug text-[#48655C]">
+                Далі попросимо створити безкоштовний акаунт: туди прийдуть відгуки людей.
+              </p>
+            )}
           </motion.form>
           {/* На телефоні картка з'являється в кінці, коли вже є що показати */}
           <aside className={`${last ? '' : 'hidden'} lg:sticky lg:top-0 lg:block`}>
