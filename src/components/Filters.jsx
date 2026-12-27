@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { SlidersHorizontal, X } from 'lucide-react';
+import { RotateCcw, SlidersHorizontal, X } from 'lucide-react';
 import Icon3D from './Icon3D';
 import Modal from './Modal';
+import NearbyModal from './NearbyModal';
 import SlideTabs from './SlideTabs';
 import { useGigs } from './contexts/GigsContext';
 import { useJobs } from './contexts/JobsContext';
@@ -52,6 +53,32 @@ const QUICK = [
   })),
 ];
 
+const SHOWN = new Set(['near', 'housing:provide', 'languages:bez', 'couples', 'advances']);
+
+// «Поруч зі мною», а коли місто вибрано, то воно саме і хрестик, щоб прибрати
+function NearChip({ near, onOpen, onClear }) {
+  return (
+    <div className="find-chip find-chip--near group" data-on={near ? '' : undefined}>
+      <button type="button" aria-haspopup="dialog" onClick={onOpen} className="find-chip__open press">
+        <Icon3D name="pin" className="h-[30px] w-[30px] shrink-0" />
+        {near ? (
+          <span className="min-w-0 text-left leading-tight">
+            <span className="block truncate">{near.name}</span>
+            <span className="block whitespace-nowrap text-[13px] font-medium text-[#C5F3E4]">до {near.km} км</span>
+          </span>
+        ) : (
+          <span className="whitespace-nowrap">Поруч зі мною</span>
+        )}
+      </button>
+      {near && (
+        <button type="button" onClick={onClear} aria-label="Прибрати місто" className="find-chip__clear close-btn">
+          <X size={17} />
+        </button>
+      )}
+    </div>
+  );
+}
+
 const Count = ({ children }) => <span className="choice__hint tabular-nums">{children}</span>;
 
 function Chosen({ items, onRemove, onReset }) {
@@ -79,17 +106,16 @@ function Chosen({ items, onRemove, onReset }) {
             </button>
           </motion.li>
         ))}
-        {onReset && (
-          <motion.li key="reset" layout={!calm}>
-            <button
-              type="button"
-              onClick={onReset}
-              className="press min-h-11 rounded-full px-3.5 text-[15px] font-semibold text-emerald-800 transition hover:bg-[#DDF3EA]"
-            >
-              Скинути все
-            </button>
-          </motion.li>
-        )}
+        {/* На комп'ютері для цього є кругла стрілка біля «Фільтри» */}
+        <li key="reset" className="sm:hidden">
+          <button
+            type="button"
+            onClick={onReset}
+            className="press min-h-11 rounded-full px-3 text-[15px] font-semibold text-emerald-800"
+          >
+            Скинути все
+          </button>
+        </li>
       </AnimatePresence>
     </ul>
   );
@@ -249,9 +275,13 @@ function Filters({ listingType, onListingTypeChange, filters, onFilterChange }) 
   const { gigs } = useGigs();
   const { resumes } = useResumes();
   const [open, setOpen] = useState(false);
+  const [nearOpen, setNearOpen] = useState(false);
 
   const items = { vacancy: jobs, gigs, resume: resumes }[listingType] || [];
+  const jobsTab = listingType === 'vacancy';
   const chosen = chosenFilters(listingType, filters);
+  // Умови, у яких є своя кнопка, другий раз не показуємо
+  const more = jobsTab ? chosen.filter(({ id }) => !SHOWN.has(id)) : chosen;
 
   const patch = (change) => onFilterChange({ ...filters, ...change });
   const reset = () => onFilterChange(EMPTY_FILTERS);
@@ -264,51 +294,65 @@ function Filters({ listingType, onListingTypeChange, filters, onFilterChange }) 
   };
 
   return (
-    <div className="mb-7 grid grid-cols-1 gap-3.5">
-      <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+    <div className="mb-7">
+      <section aria-label="Умови пошуку" className={`find-panel ${jobsTab ? '' : 'find-panel--short'}`}>
         <SlideTabs
           id="listing-type"
           label="Що показати"
-          options={TYPES}
+          options={TYPES.map((type) => ({ ...type, count: { vacancy: jobs, gigs, resume: resumes }[type.id]?.length }))}
           value={listingType}
           onChange={onListingTypeChange}
           compact
         />
 
-        <div className="scroll-row -mx-4 flex items-center gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
-          {items.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setOpen(true)}
-              aria-haspopup="dialog"
-              className="brand-gradient inline-flex min-h-[50px] shrink-0 items-center gap-2 rounded-full px-5 text-[15px] font-semibold text-white transition lg:order-last"
-            >
-              <SlidersHorizontal size={18} />
-              Усі фільтри
-              {chosen.length > 0 && (
-                <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[#FFD75E] px-1.5 text-[13px] text-ink">
-                  {chosen.length}
-                </span>
-              )}
-            </button>
-          )}
-          {listingType === 'vacancy' &&
-            QUICK.map(({ label, icon, isOn, toggle }) => (
+        {items.length > 0 && (
+          <div className="find-panel__row">
+            {jobsTab && <NearChip near={filters.near} onOpen={() => setNearOpen(true)} onClear={() => patch({ near: null })} />}
+            {jobsTab &&
+              QUICK.map(({ label, icon, isOn, toggle }) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={isOn(filters)}
+                  onClick={() => patch(toggle(filters))}
+                  className="find-chip find-chip--quick group press"
+                >
+                  <Icon3D name={icon} className="h-[30px] w-[30px] shrink-0" />
+                  <span>{label}</span>
+                </button>
+              ))}
+            <div className="find-panel__all">
               <button
-                key={label}
                 type="button"
-                aria-pressed={isOn(filters)}
-                onClick={() => patch(toggle(filters))}
-                className="quick-chip group press"
+                onClick={() => setOpen(true)}
+                aria-haspopup="dialog"
+                className="brand-gradient inline-flex min-h-[52px] min-w-0 flex-1 items-center justify-center gap-2 rounded-[18px] px-4 text-[15px] font-semibold text-white transition lg:px-5"
               >
-                <Icon3D name={icon} className="h-[30px] w-[30px]" />
-                {label}
+                <SlidersHorizontal size={18} className="shrink-0" />
+                <span className="whitespace-nowrap">{chosen.length ? 'Фільтри' : 'Усі фільтри'}</span>
+                {chosen.length > 0 && (
+                  <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[#FFD75E] px-1.5 text-[13px] text-ink">
+                    {chosen.length}
+                  </span>
+                )}
               </button>
-            ))}
-        </div>
-      </div>
+              {chosen.length > 0 && (
+                <button
+                  type="button"
+                  onClick={reset}
+                  aria-label="Скинути всі умови"
+                  title="Скинути всі умови"
+                  className="press hidden min-h-[52px] w-[48px] shrink-0 sm:grid place-items-center rounded-[18px] bg-[#EAF7F1] text-emerald-800 transition hover:bg-[#D5F6E9]"
+                >
+                  <RotateCcw size={19} />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
-      {chosen.length > 0 && <Chosen items={chosen} onRemove={patch} onReset={reset} />}
+        {more.length > 0 && <Chosen items={more} onRemove={patch} onReset={reset} />}
+      </section>
 
       <FilterWindow
         open={open}
@@ -320,6 +364,17 @@ function Filters({ listingType, onListingTypeChange, filters, onFilterChange }) 
         onPatch={patch}
         onReset={reset}
         onShow={show}
+      />
+      <NearbyModal
+        open={nearOpen}
+        onClose={() => setNearOpen(false)}
+        jobs={jobs}
+        filters={filters}
+        onApply={(near) => {
+          patch({ near });
+          setNearOpen(false);
+          show();
+        }}
       />
     </div>
   );

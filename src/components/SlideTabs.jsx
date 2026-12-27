@@ -10,7 +10,7 @@ function SlideTabs({ id: group, label, options, value, onChange, compact = false
     : 'gap-1.5 pl-2.5 pr-3.5 text-base sm:pl-3.5 sm:pr-5';
   return (
     <div role="group" aria-label={label} className={`flex rounded-full bg-[#DDF3EA] p-1 ${compact ? 'max-[389px]:rounded-[24px]' : ''}`}>
-      {options.map(({ id, label: text, icon }) => {
+      {options.map(({ id, label: text, icon, count }) => {
         const active = value === id;
         return (
           <button
@@ -31,6 +31,11 @@ function SlideTabs({ id: group, label, options, value, onChange, compact = false
             )}
             <Icon3D name={icon} className={`relative ${compact ? 'h-7 w-7 sm:h-8 sm:w-8' : 'h-8 w-8'}`} />
             <span className="relative">{text}</span>
+            {count > 0 && (
+              <span className="relative hidden rounded-full bg-[#CDEEE0] px-2 py-0.5 text-sm tabular-nums text-emerald-800 md:inline">
+                {count}
+              </span>
+            )}
           </button>
         );
       })}

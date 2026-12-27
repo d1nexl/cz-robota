@@ -1,4 +1,5 @@
 import { jobCityId } from './cityMatch.js';
+import { isNearby } from './nearby.js';
 
 // Усі умови пошуку в одному місці: підписи, порядок і те, як вони перевіряються.
 // Цим користуються список вакансій, резюме, фушки й вікно фільтрів
@@ -17,6 +18,8 @@ export const EMPTY_FILTERS = {
   genderAudience: [],
   couples: null,
   remote: null,
+  // «Поруч зі мною»: { name, lat, lon, km }, лише для вакансій
+  near: null,
 };
 
 const labels = (item) => (item.tags || []).map((tag) => String(tag?.label ?? tag ?? '').toLowerCase());
@@ -200,8 +203,10 @@ const passesPerk = (item, perk, filters) => !perkOn(filters, perk) || perk.test(
 
 export const filterItems = (type, items, filters, skip) => {
   const { groups, perks } = FILTERS[type];
+  const near = type === 'vacancy' && skip !== 'near' ? filters.near : null;
   return (items || []).filter(
     (item) =>
+      (!near || isNearby(item, near)) &&
       groups.every((group) => group.key === skip || passes(item, group, filters)) &&
       perks.every((perk) => perk.key === skip || passesPerk(item, perk, filters)),
   );
@@ -223,10 +228,13 @@ export function countOptions(type, items, filters) {
   return counts;
 }
 
+const nearLabel = ({ name, km }) => `${name}, до ${km} км`;
+
 // Вибране зараз: підпис і те, на що змінити фільтри, щоб прибрати цю умову
 export function chosenFilters(type, filters) {
   const { groups, perks } = FILTERS[type];
   return [
+    ...(type === 'vacancy' && filters.near ? [{ id: 'near', label: nearLabel(filters.near), without: { near: null } }] : []),
     ...groups.flatMap((group) =>
       group.options
         .filter(([id]) => filters[group.key]?.includes(id))

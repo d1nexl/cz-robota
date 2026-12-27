@@ -244,7 +244,7 @@ const brandButton =
 // Вакансію можна заповнити без акаунта: його просимо перед самою публікацією.
 // prefill: поля вакансії, які ШІ заповнив на сторінці для роботодавців
 function PostModal({ open, prefill, onClose, onPublished }) {
-  const { user, isRoleModalOpen, updateUserRole, setIsLoginOpen, setIsRegisterOpen } = useAuth();
+  const { user, markEmployer, setIsLoginOpen, setIsRegisterOpen } = useAuth();
   const { addJob } = useJobs();
   const { addResume } = useResumes();
   const { addGig } = useGigs();
@@ -359,10 +359,7 @@ function PostModal({ open, prefill, onClose, onPublished }) {
     try {
       let created;
       if (type === 'job') {
-        // Новачок, який дає вакансію, вже показав, хто він: зайвого запитання не ставимо
-        if (isRoleModalOpen) {
-          await updateUserRole('employer').catch((error) => console.error('Role update error:', error));
-        }
+        await markEmployer();
         const job = buildJob(form);
         if (form.imageFile) {
           try {

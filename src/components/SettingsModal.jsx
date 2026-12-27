@@ -33,7 +33,7 @@ const toForm = (profile) => ({
   ...Object.fromEntries(TEXTS.map((key) => [key, profile[key] || ''])),
   ...Object.fromEntries(SHOWS.map((key) => [key, Boolean(profile.privacy_settings?.[key])])),
   skills: profile.skills || [],
-  role: profile.role || 'jobseeker',
+  role: profile.role || '',
 });
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -46,7 +46,7 @@ function changesOf(form, profile) {
     if (form[key].trim() !== start[key].trim()) patch[key] = form[key].trim();
   });
   if (!same(form.skills, start.skills)) patch.skills = form.skills;
-  if (form.role !== start.role) patch.role = form.role;
+  if (form.role !== start.role) Object.assign(patch, { role: form.role, role_selected: true });
   if (SHOWS.some((key) => form[key] !== start[key])) {
     patch.privacy_settings = {
       ...profile.privacy_settings,
@@ -426,7 +426,7 @@ function SettingsModal({ isOpen, onClose }) {
       showToast('Не вдалося зберегти. Спробуйте ще раз', 'error', 3500);
       return;
     }
-    patchUser({ ...(changes.name && { name: changes.name }), ...(changes.role && { role: changes.role }) });
+    patchUser({ ...(changes.name && { name: changes.name }), ...(changes.role && { role: changes.role, role_selected: true, isNew: false }) });
     window.dispatchEvent(new CustomEvent('profile-changed', { detail: patch }));
     showToast('Налаштування збережено', 'success', 2500);
     onClose();

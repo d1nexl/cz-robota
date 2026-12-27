@@ -33,8 +33,9 @@ export default defineConfig({
           },
         ],
       },
-      // Адмінку потрібно лише команді, не зберігаємо її на телефонах усіх відвідувачів
-      workbox: { globIgnores: ['**/AdminPanel-*'] },
+      // Адмінку потрібно лише команді, а координати міст лише для «Поруч зі мною»:
+      // не зберігаємо їх на телефонах усіх відвідувачів
+      workbox: { globIgnores: ['**/AdminPanel-*', '**/places-*'] },
     }),
     sitemapPlugin(),
     apiPlugin(),

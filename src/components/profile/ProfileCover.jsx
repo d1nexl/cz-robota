@@ -76,9 +76,11 @@ function ProfileCover({ profile, isOwn, onPickPhoto, onShare, onSettings, childr
                 {profile.name}
               </h1>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px] text-[#48655C]">
-                <RoleBadge
-                  role={profile.role !== 'employer' ? 'worker' : profile.is_verified_employer ? 'verified' : 'employer'}
-                />
+                {profile.role && (
+                  <RoleBadge
+                    role={profile.role !== 'employer' ? 'worker' : profile.is_verified_employer ? 'verified' : 'employer'}
+                  />
+                )}
                 {profile.isAdmin && <RoleBadge role="team" />}
                 {joined && (
                   <span className="inline-flex items-center gap-1.5">

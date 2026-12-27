@@ -7,11 +7,13 @@ import { useToast } from './ToastContainer';
 import { useAuth } from '../components/contexts/AuthContext';
 import { salaryParts } from '../utils/salary';
 import Icon3D from './Icon3D';
+import { distanceLabel } from '../utils/nearby';
 import { industryLook } from '../utils/industryLook';
 import { useDetailLink } from '../utils/useDetailLink';
 import {
   Heart,
   Home,
+  MapPin,
   MessageCircle,
   Phone,
   Mail,
@@ -85,7 +87,7 @@ const getHousingShortLabel = (job) => {
 const pill =
   'inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-[7px] text-sm font-medium leading-none';
 
-function JobCard({ job }) {
+function JobCard({ job, distance = null }) {
   const jobPath = `/job/${job.id}`;
   const { state: linkState, open } = useDetailLink(jobPath);
   const { isSaved, toggleSaved } = useSavedJobs();
@@ -262,7 +264,15 @@ function JobCard({ job }) {
           <Icon3D name={icon} className="h-[52px] w-[52px]" />
         </span>
         <div className="min-w-0 flex-1 text-[15px] leading-snug">
-          <div className="truncate font-semibold">{job.city || 'Чехія'}</div>
+          <div className="flex items-center gap-2">
+            <span className="truncate font-semibold">{job.city || 'Чехія'}</span>
+            {distance !== null && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#DDF7EC] px-2 py-[3px] text-[13px] font-semibold leading-none text-emerald-800">
+                <MapPin size={13} aria-hidden="true" />
+                {distanceLabel(distance)}
+              </span>
+            )}
+          </div>
           <div className="truncate text-[#48655C]">
             {job.company || 'Роботодавець'}
           </div>

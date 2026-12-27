@@ -5,6 +5,7 @@ import SalaryCalculator from './SalaryCalculator';
 import TelegramBanner from './TelegramBanner';
 import SortMenu from './SortMenu';
 import { filterItems } from '../utils/jobFilters';
+import { jobDistance } from '../utils/nearby';
 import { plural } from '../utils/plural';
 import { jobSource } from '../utils/jobSource';
 import { salaryRank } from '../utils/salary';
@@ -26,6 +27,11 @@ function JobList({ filters, searchQuery = '', onReset }) {
 
   const [sort, setSort] = useState('newest');
   const [visibleCount, setVisibleCount] = useState(FIRST_PAGE);
+  const { near } = filters;
+  const isNear = Boolean(near);
+
+  // Коли шукають поруч, найближчі вгорі
+  useEffect(() => setSort(isNear ? 'near' : 'newest'), [isNear]);
 
   useEffect(() => {
     setVisibleCount(FIRST_PAGE);
@@ -101,14 +107,15 @@ function JobList({ filters, searchQuery = '', onReset }) {
         if (aTopAt !== bTopAt) return bTopAt - aTopAt;
       }
 
-      // Сортування за зарплатою або датою
+      // Сортування за відстанню, зарплатою або датою
+      if (sort === 'near' && near) return jobDistance(a, near) - jobDistance(b, near) || listDate(b) - listDate(a);
       if (sort === 'salary') return salaryRank(b?.salary) - salaryRank(a?.salary);
 
       return listDate(b) - listDate(a);
     });
 
     return sorted;
-  }, [filteredJobs, sort]);
+  }, [filteredJobs, sort, near]);
 
   const total = displayedJobs.length;
 
@@ -123,7 +130,7 @@ function JobList({ filters, searchQuery = '', onReset }) {
             ? 'Завантажуємо вакансії'
             : `${total} ${plural(total, 'вакансія', 'вакансії', 'вакансій')}`}
         </h2>
-        <SortMenu value={sort} onChange={setSort} salaryLabel="з вищою зарплатою" />
+        <SortMenu value={sort} onChange={setSort} salaryLabel="з вищою зарплатою" near={isNear} />
       </div>
 
       <div className="grid grid-cols-1 gap-[18px] md:grid-cols-2 xl:grid-cols-3">
@@ -145,7 +152,7 @@ function JobList({ filters, searchQuery = '', onReset }) {
         {displayedJobs.slice(0, visibleCount).map((job, index) => (
           <Fragment key={job.id}>
             {index === CALC_AFTER && <SalaryCalculator className="md:row-span-2" />}
-            <JobCard job={job} />
+            <JobCard job={job} distance={near ? jobDistance(job, near) : null} />
           </Fragment>
         ))}
         {total <= CALC_AFTER && !isLoading && <SalaryCalculator />}

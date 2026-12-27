@@ -1,6 +1,8 @@
 import { createContext, useState, useContext, useEffect, useRef } from 'react';
 import { supabase } from '../../lib/supabase';
 
+const hasRole = (profile) => Boolean(profile?.role_selected || profile?.role);
+
 const AuthContext = createContext();
 
 // Функція з таймаутом
@@ -79,15 +81,15 @@ export function AuthProvider({ children }) {
       email: authUser.email,
       name: profile?.name || authUser.user_metadata?.name || authUser.email?.split('@')[0],
       role: profile?.role || null,
-      role_selected: profile?.role_selected || false,
-      isNew: !profile?.role_selected,
+      role_selected: hasRole(profile),
+      isNew: !hasRole(profile),
       isVerifiedEmployer: profile?.is_verified_employer || false, // <-- ДОДАНО
     };
 
     setUser(userData);
     console.log('✅ User set:', userData.email, 'role:', userData.role, 'verified:', userData.isVerifiedEmployer);
 
-    if (!profile?.role_selected && profile?.id) {
+    if (profile?.id && !hasRole(profile)) {
       setIsRoleModalOpen(true);
     }
 
@@ -134,14 +136,14 @@ useEffect(() => {
         return {
           ...prev,
           role: profile?.role || null,
-          role_selected: profile?.role_selected || false,
-          isNew: !!profile ? !profile.role_selected : true,
+          role_selected: hasRole(profile),
+          isNew: !hasRole(profile),
           name: profile?.name || prev?.name || prev?.email?.split('@')[0] || 'Користувач',
           isVerifiedEmployer: profile?.is_verified_employer || false, // <-- ДОДАНО
         };
       });
 
-      if (profile?.id && !profile?.role_selected) {
+      if (profile?.id && !hasRole(profile)) {
         setIsRoleModalOpen(true);
       } else {
         setIsRoleModalOpen(false);
@@ -264,8 +266,8 @@ useEffect(() => {
           return {
             ...prev,
             role: profile?.role || null,
-            role_selected: profile?.role_selected || false,
-            isNew: !!profile ? !profile.role_selected : true,
+            role_selected: hasRole(profile),
+            isNew: !hasRole(profile),
             name:
               profile?.name ||
               prev?.name ||
@@ -274,7 +276,7 @@ useEffect(() => {
           };
         });
 
-        if (profile?.id && !profile?.role_selected) {
+        if (profile?.id && !hasRole(profile)) {
           setIsRoleModalOpen(true);
         } else {
           setIsRoleModalOpen(false);
@@ -395,6 +397,24 @@ useEffect(() => {
     }
   };
 
+  // Хто дає вакансію, той роботодавець. Ставимо самі, якщо людина ще нічого не вибрала:
+  // запитання про роль можна закрити, і тоді профіль лишався б «Шукаю роботу»
+  const markEmployer = async () => {
+    if (!user?.id || user.role) return;
+    const { data, error } = await supabase
+      .from('profiles')
+      .update({ role: 'employer', role_selected: true })
+      .eq('id', user.id)
+      .is('role', null)
+      .select('id');
+    if (error) {
+      console.error('Role update error:', error);
+      return;
+    }
+    if (data?.length) patchUser({ role: 'employer', role_selected: true, isNew: false });
+    setIsRoleModalOpen(false);
+  };
+
   const logout = async () => {
     console.log('🚪 LOGOUT');
 
@@ -468,6 +488,7 @@ useEffect(() => {
         login,
         register,
         logout,
+        markEmployer,
         updateUserRole,
         patchUser,
         getUserRole,

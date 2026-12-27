@@ -1643,3 +1643,280 @@ html[data-modal='open'] .ai-fab {
     animation: none;
   }
 }
+
+/* ----- Робота поруч: мапа з крапок ----- */
+.near-panel {
+  background:
+    radial-gradient(70% 90% at 78% 0%, rgba(20, 145, 135, 0.85), transparent 70%),
+    linear-gradient(150deg, #06694f, #053f37);
+}
+
+.near-map {
+  aspect-ratio: 1000 / 582;
+  overflow: visible;
+}
+
+.near-map__dot {
+  fill: rgba(213, 245, 234, 0.24);
+  transition: fill 0.45s ease;
+}
+
+.near-map__dot[data-in] {
+  fill: #6ee7b7;
+}
+
+.near-map__spot {
+  fill: #ffd75e;
+  fill-opacity: 0.92;
+  transition: fill-opacity 0.45s ease;
+}
+
+.near-map[data-active] .near-map__spot:not([data-in]) {
+  fill-opacity: 0.3;
+}
+
+.near-map__zone,
+.near-map__wave {
+  fill: rgba(110, 231, 183, 0.12);
+  stroke: rgba(213, 245, 234, 0.85);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.near-map__zone {
+  transition: transform 0.6s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+.near-map__wave {
+  fill: none;
+  animation: near-wave 2.8s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+}
+
+.near-map__label {
+  fill: #fff;
+  font-size: 27px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: rgba(5, 63, 55, 0.75);
+  stroke-width: 6px;
+}
+
+@media (max-width: 639px) {
+  .near-map__label {
+    font-size: 38px;
+  }
+
+  .near-map__me {
+    scale: 1.35;
+  }
+}
+
+@keyframes near-wave {
+  from {
+    transform: scale(0);
+    opacity: 1;
+  }
+
+  to {
+    transform: scale(var(--reach));
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .near-map__dot,
+  .near-map__spot,
+  .near-map__zone {
+    transition: none;
+  }
+
+  .near-map__wave {
+    display: none;
+  }
+}
+
+.near-place {
+  display: flex;
+  width: 100%;
+  min-height: 50px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border-radius: 16px;
+  background: #f2faf7;
+  text-align: left;
+  font-size: 16px;
+  transition: background-color 0.2s ease;
+}
+
+.near-place:hover {
+  background: #d5f6e9;
+}
+
+/* ----- Панель пошуку над списком ----- */
+.find-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px;
+  border-radius: 30px;
+  background: #fff;
+  box-shadow: 0 18px 44px -32px rgba(4, 90, 72, 0.6);
+}
+
+.find-panel__row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.find-chip {
+  border-radius: 18px;
+  background: #f0f9f5;
+  font-size: 15px;
+  font-weight: 600;
+  transition: background-color 0.2s ease;
+}
+
+.find-chip:hover {
+  background: #ddf3ea;
+}
+
+.find-chip[aria-pressed='true'],
+.find-chip[data-on] {
+  background: #065f4f;
+  color: #fff;
+}
+
+/* На телефоні чотири плитки в ряд: усе видно, нічого не треба гортати */
+.find-chip--quick {
+  display: flex;
+  order: 3;
+  min-height: 78px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 2px;
+  font-size: 13px;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.find-chip--near {
+  display: flex;
+  grid-column: span 2;
+  min-width: 0;
+  min-height: 52px;
+}
+
+.find-chip__open {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 0 10px;
+}
+
+.find-chip--near[data-on] .find-chip__open {
+  padding-right: 0;
+}
+
+.find-chip__clear {
+  display: grid;
+  width: 42px;
+  flex-shrink: 0;
+  place-items: center;
+  color: #ffd75e;
+}
+
+.find-panel__all {
+  display: flex;
+  grid-column: span 2;
+  min-width: 0;
+  gap: 6px;
+}
+
+.find-panel--short .find-panel__all {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 359px) {
+  .find-chip__open {
+    gap: 5px;
+    padding: 0 6px;
+    font-size: 14px;
+  }
+
+  .find-chip__open .icon-3d {
+    width: 24px;
+    height: 24px;
+  }
+
+  .find-chip--quick {
+    font-size: 12px;
+  }
+
+  .find-chip__clear {
+    width: 30px;
+  }
+
+  .find-panel__all .brand-gradient {
+    gap: 6px;
+    padding: 0 8px;
+  }
+}
+
+@media (min-width: 640px) {
+  .find-chip--quick {
+    min-height: 52px;
+    flex-direction: row;
+    gap: 7px;
+    padding: 0 10px;
+    font-size: 15px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .find-panel {
+    gap: 12px;
+    padding: 12px;
+    border-radius: 34px;
+  }
+
+  .find-panel__row {
+    display: flex;
+  }
+
+  .find-chip--quick {
+    order: 0;
+    padding: 0 16px 0 11px;
+    white-space: nowrap;
+  }
+
+  .find-chip--near {
+    max-width: 250px;
+    flex-shrink: 0;
+  }
+
+  .find-panel__all {
+    margin-left: auto;
+  }
+
+  /* Фушки й резюме: перемикач і кнопка фільтрів в один ряд */
+  .find-panel--short:has(.find-panel__row) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .find-panel--short > ul {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1179px) {
+  .find-chip--quick {
+    gap: 5px;
+    padding: 0 11px 0 7px;
+  }
+}

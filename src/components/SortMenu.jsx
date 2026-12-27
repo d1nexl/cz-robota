@@ -1,9 +1,10 @@
-import { ArrowDownWideNarrow, ChevronDown, Clock3, TrendingUp } from 'lucide-react';
+import { ArrowDownWideNarrow, ChevronDown, Clock3, MapPin, TrendingUp } from 'lucide-react';
 import PickMenu from './PickMenu';
 
 // Порядок у списках вакансій, фушок і резюме
-function SortMenu({ value, onChange, salaryLabel }) {
+function SortMenu({ value, onChange, salaryLabel, near = false }) {
   const options = [
+    ...(near ? [{ id: 'near', label: 'найближчі', hint: 'Від вашого міста далі', icon: MapPin }] : []),
     { id: 'newest', label: 'нові', hint: 'Свіжі оголошення вгорі', icon: Clock3 },
     { id: 'salary', label: salaryLabel, hint: 'Від більшої суми до меншої', icon: TrendingUp },
   ];
@@ -22,7 +23,8 @@ function SortMenu({ value, onChange, salaryLabel }) {
     >
       {(open) => (
         <>
-          Спочатку
+          <ArrowDownWideNarrow size={18} aria-hidden="true" className="text-emerald-700 sm:hidden" />
+          <span className="max-sm:sr-only">Спочатку</span>
           <span className="font-semibold text-emerald-700">{current.label}</span>
           <ChevronDown
             size={18}
