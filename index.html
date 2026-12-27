@@ -24,6 +24,25 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://grvsddlatmilvljurfsa.supabase.co" crossorigin />
 
+    <script>
+      // Файл сайту не завантажився (найчастіше в мить оновлення): беремо свіжі копії з сервера
+      // й відкриваємо сторінку ще раз, але не частіше разу на хвилину
+      window.addEventListener('error', function (event) {
+        var url = event.target && (event.target.src || event.target.href);
+        if (!url || String(url).indexOf('/assets/') < 0 || !/^(SCRIPT|LINK)$/.test(event.target.tagName)) return;
+        try {
+          if (Date.now() - Number(sessionStorage.getItem('assets_retry')) < 60000) return;
+          sessionStorage.setItem('assets_retry', String(Date.now()));
+        } catch (e) {
+          return;
+        }
+        var files = document.querySelectorAll('script[src*="/assets/"], link[href*="/assets/"]');
+        Promise.all([].map.call(files, function (file) {
+          return fetch(file.src || file.href, { cache: 'reload' }).catch(function () {});
+        })).then(function () { location.reload(); });
+      }, true);
+    </script>
+
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",

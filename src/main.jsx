@@ -6,17 +6,8 @@ import './index.css';
 
 import { registerSW } from 'virtual:pwa-register';
 
-registerSW({
-  immediate: true,
-  onNeedRefresh() {
-    if (confirm('Доступна нова версія Robota-CZ. Оновити?')) {
-      window.location.reload();
-    }
-  },
-  onOfflineReady() {
-    console.log('Robota-CZ готовий працювати офлайн');
-  },
-});
+// Нова версія ставиться сама, без запитань
+registerSW({ immediate: true });
 
 // Після нової версії сайту старі файли зникають із сервера.
 // Якщо відкрита вкладка їх просить, перезавантажуємо її, але не частіше разу на хвилину
