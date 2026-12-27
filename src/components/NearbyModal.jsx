@@ -229,7 +229,7 @@ function NearbyModal({ open, onClose, jobs, filters, onApply }) {
             <button
               type="button"
               onClick={() => onApply(null)}
-              className="press min-h-[56px] shrink-0 rounded-[20px] bg-[#EAF7F1] px-5 text-base font-semibold text-emerald-800 transition hover:bg-[#D5F6E9]"
+              className="press min-h-[56px] shrink-0 rounded-[20px] bg-[#EAF7F1] px-4 text-base font-semibold text-emerald-800 transition hover:bg-[#D5F6E9] sm:px-5"
             >
               Уся Чехія
             </button>
@@ -238,7 +238,7 @@ function NearbyModal({ open, onClose, jobs, filters, onApply }) {
             type="button"
             disabled={!total}
             onClick={() => onApply(near)}
-            className="brand-gradient min-h-[56px] min-w-0 flex-1 rounded-[20px] px-5 text-[17px] font-semibold text-white transition disabled:opacity-55"
+            className="brand-gradient min-h-[56px] min-w-0 flex-1 rounded-[20px] px-2 text-base leading-tight font-semibold text-white transition disabled:opacity-55 sm:text-[17px]"
           >
             <span aria-live="polite">
               {!near
