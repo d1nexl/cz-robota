@@ -26,6 +26,7 @@ import {
   buildJobPosting,
   cleanCity,
 } from './src/seo/config.js';
+import { isBadBot } from './src/utils/badBots.js';
 import { fetchSitemapJobs, buildSitemap } from './src/seo/sitemap.js';
 import { INSIGHTS_FIELDS, insightsHtml, pageTextHtml, staticPageHtml } from './src/seo/pages.js';
 import { POPULAR, TEXT_FIELDS, homeText, listingText } from './src/seo/texts.js';
@@ -92,6 +93,13 @@ const handleWww = (url) => {
   return Response.redirect(`${SITE_URL}${url.pathname}${url.search}`, 308);
 };
 
+// Чужий сайт не може показати наш у себе в рамці, а браузер не вгадує тип файлів. Те саме для файлів у vercel.json
+const PROTECTION = {
+  'x-frame-options': 'SAMEORIGIN',
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+};
+
 const next = () => new Response(null, { headers: { 'x-middleware-next': '1' } });
 
 const esc = (s) =>
@@ -123,18 +131,31 @@ async function rest(path, { count = false } = {}) {
   return { data, total };
 }
 
+// Списки однакові для всіх, тому 10 хвилин беремо їх із пам'яті, а не з бази
+const LIST_TTL = 10 * 60 * 1000;
+const lists = new Map();
+
+async function restList(path, options) {
+  const known = lists.get(path);
+  if (known && Date.now() - known.at < LIST_TTL) return known.answer;
+  const answer = await rest(path, options);
+  if (lists.size > 300) lists.clear();
+  lists.set(path, { answer, at: Date.now() });
+  return answer;
+}
+
 async function fetchJobList(sel, limit = 30) {
   const filters = listingRestParams(sel);
   const byGender = FILTERS[sel.filter]?.field === 'gender_audience' ? 'gender_audience.desc,' : '';
   const q = `jobs?select=${JOB_LIST_FIELDS}${filters ? `&${filters}` : ''}&order=${byGender}created_at.desc&limit=${limit}`;
-  return rest(q, { count: true });
+  return restList(q, { count: true });
 }
 
 // Цифри й відповіді під вакансіями. Якщо база не відповіла, сторінка просто буде без них
 async function listingTextHtml(sel) {
   try {
     const filters = listingRestParams(sel);
-    const { data } = await rest(`jobs?select=${TEXT_FIELDS}&${filters}&limit=1000`);
+    const { data } = await restList(`jobs?select=${TEXT_FIELDS}&${filters}&limit=1000`);
     return pageTextHtml(listingText(sel, data));
   } catch (error) {
     console.error('Listing text error:', error);
@@ -427,6 +448,10 @@ export default async function middleware(request) {
   // файли (robots.txt, іконки, sw.js …) — без змін
   if (/\.[a-z0-9]+$/i.test(pathname)) return next();
 
+  if (isBadBot(request.headers.get('user-agent'))) {
+    return new Response('Forbidden', { status: 403, headers: { 'cache-control': 'no-store' } });
+  }
+
   // старі адреси → нові (301)
   if (LEGACY_REDIRECTS[pathname]) {
     return Response.redirect(new URL(LEGACY_REDIRECTS[pathname], url.origin), 301);
@@ -449,6 +474,7 @@ export default async function middleware(request) {
     return new Response(request.method === 'HEAD' ? null : html, {
       status: page.status,
       headers: {
+        ...PROTECTION,
         'content-type': 'text/html; charset=utf-8',
         'cache-control': 'public, max-age=0, must-revalidate',
         'x-robots-tag': page.head.noindex ? 'noindex' : 'all',

@@ -1,15 +1,13 @@
 // src/components/JobsListingPage.jsx
-import { useState, useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useParams, useNavigate, useLocation, Link, Navigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { supabase } from '../lib/supabase';
-import { JOB_FIELDS } from '../utils/jobFields';
 import { plural } from '../utils/plural';
 import JobCard from './JobCard';
 import SEO from './SEO';
 import NotFound from './NotFound';
 import PageText from './PageText';
-import { useListingText } from '../utils/useListingText';
+import { useListing } from '../utils/useListing';
 import {
   PROFESSIONS,
   CITIES,
@@ -17,7 +15,6 @@ import {
   parseListingParams,
   listingPath,
   listingMeta,
-  applyListingQuery,
   shouldIndexListing,
   LEGACY_REDIRECTS,
 } from '../seo/config';
@@ -102,53 +99,7 @@ function JobsListingPage() {
     [params.profession, params.city, params.filter],
   );
 
-  const text = useListingText(sel);
-  const [jobs, setJobs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [totalCount, setTotalCount] = useState(0);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    if (!sel.valid) return undefined;
-    let isMounted = true;
-
-    const fetchJobs = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const query = applyListingQuery(
-          supabase.from('jobs').select(JOB_FIELDS, { count: 'exact' }),
-          sel,
-        );
-        // На сторінках «для жінок» і «для чоловіків» спершу саме такі вакансії, потім «для всіх»
-        const { data, error: dbError, count } = await query
-          .order('is_vip', { ascending: false })
-          .order(FILTERS[sel.filter]?.field === 'gender_audience' ? 'gender_audience' : 'created_at', { ascending: false })
-          .order('created_at', { ascending: false })
-          .limit(50);
-
-        if (dbError) throw dbError;
-        if (isMounted) {
-          setJobs(data || []);
-          setTotalCount(count || 0);
-        }
-      } catch (err) {
-        console.error('JobsListingPage error:', err);
-        if (isMounted) {
-          setError(err.message);
-          setJobs([]);
-          setTotalCount(0);
-        }
-      } finally {
-        if (isMounted) setLoading(false);
-      }
-    };
-
-    fetchJobs();
-    return () => {
-      isMounted = false;
-    };
-  }, [sel]);
+  const { jobs, total: totalCount, text, loading, error } = useListing(sel);
 
   if (LEGACY_REDIRECTS[location.pathname]) {
     return <Navigate to={LEGACY_REDIRECTS[location.pathname]} replace />;

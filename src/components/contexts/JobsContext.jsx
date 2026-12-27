@@ -5,14 +5,18 @@ import {
   useState,
   useEffect,
   useCallback,
+  useMemo,
 } from 'react';
 import { supabase } from '../../lib/supabase';
 import { JOB_FIELDS } from '../../utils/jobFields';
+import { loadJobs } from '../../utils/loadJobs';
 
 const JobsContext = createContext();
 
 export function JobsProvider({ children }) {
-  const [jobs, setJobs] = useState([]);
+  // rows: рядки бази як є, для карток на сторінках міст і категорій. jobs: вони ж для решти сайту
+  const [rows, setRows] = useState([]);
+  const jobs = useMemo(() => rows.map(transformJob), [rows]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -76,34 +80,16 @@ export function JobsProvider({ children }) {
   // ─────────────────────────────────────────────
   // fetchJobs — початкове завантаження для списку
   // ─────────────────────────────────────────────
-  const fetchJobs = useCallback(async () => {
-    console.log('🔵 FETCH JOBS - STARTED');
+  // changed: людина щойно щось змінила, тому читаємо прямо з бази
+  const fetchJobs = useCallback(async (options) => {
     setIsLoading(true);
     setError(null);
-
     try {
-      const { data, error } = await supabase
-        .from('jobs')
-        .select(JOB_FIELDS)
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('❌ Supabase error:', error);
-        throw error;
-      }
-
-      console.log(`✅ Fetched ${data?.length || 0} jobs from DB`);
-
-      if (!data || data.length === 0) {
-        setJobs([]);
-        return;
-      }
-
-      setJobs(data.map(transformJob));
+      setRows(await loadJobs(options));
     } catch (error) {
       console.error('❌ Error fetching jobs:', error);
       setError(error.message);
-      setJobs([]);
+      setRows([]);
     } finally {
       setIsLoading(false);
     }
@@ -116,8 +102,7 @@ export function JobsProvider({ children }) {
 
   useEffect(() => {
     const handleRefreshJobs = () => {
-      console.log('🔄 Global refresh jobs event received');
-      fetchJobs();
+      fetchJobs({ changed: true });
     };
     window.addEventListener('refresh-jobs', handleRefreshJobs);
     return () => window.removeEventListener('refresh-jobs', handleRefreshJobs);
@@ -176,7 +161,7 @@ export function JobsProvider({ children }) {
 
       if (error) throw error;
 
-      await fetchJobs();
+      // Список оновить подія refresh-jobs, яку надсилає вікно публікації
       return data;
     } catch (error) {
       console.error('Error adding job:', error);
@@ -229,12 +214,12 @@ export function JobsProvider({ children }) {
     <JobsContext.Provider
       value={{
         jobs,
+        rows,
         isLoading,
         error,
         addJob,
         getJobById,
-        fetchJobs,
-        refreshJobs: fetchJobs,
+        refreshJobs: () => fetchJobs(),
       }}
     >
       {children}

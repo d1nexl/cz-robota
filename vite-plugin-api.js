@@ -1,6 +1,6 @@
 import { loadEnv } from 'vite';
 
-// Локально відповідає на /api/assistant і /api/parse-job тим самим кодом, що й Vercel, тому окремий сервер не потрібен
+// Локально відповідає на адреси /api/ тим самим кодом, що й Vercel, тому окремий сервер не потрібен
 export default function apiPlugin() {
   return {
     name: 'local-api',
@@ -30,6 +30,8 @@ export default function apiPlugin() {
         });
       local('assistant', () => import('./api/assistant.js'));
       local('parse-job', () => import('./api/parse-job.js'));
+      local('check-job', () => import('./api/check-job.js'));
+      local('jobs', () => import('./api/jobs.js'));
     },
   };
 }

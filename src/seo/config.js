@@ -356,21 +356,7 @@ export function jobMatches(job, { profession, city, filter }) {
   return true;
 }
 
-// Застосувати ті самі умови до запиту Supabase
-export function applyListingQuery(query, { profession, city, filter }) {
-  let q = query;
-  if (profession) q = q.eq('industry', PROFESSIONS[profession].industry);
-  if (filter) q = q.in(FILTERS[filter].field, [FILTERS[filter].value].flat());
-  if (city) {
-    const ors = CITIES[city].variants
-      .flatMap((v) => [`city.ilike."*${v}*"`, `normalized_city.ilike."*${v}*"`])
-      .join(',');
-    q = q.or(ors);
-  }
-  return q;
-}
-
-// Те саме для REST-запиту (middleware без supabase-js)
+// Ті самі умови для REST-запиту в middleware
 export function listingRestParams({ profession, city, filter }) {
   const params = [];
   if (profession) params.push(`industry=eq.${encodeURIComponent(PROFESSIONS[profession].industry)}`);

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -29,7 +29,6 @@ import { useToast } from './ToastContainer';
 import { useAuth } from '../components/contexts/AuthContext';
 import { useJobs } from '../components/contexts/JobsContext';
 import { supabase } from '../lib/supabase';
-import { JOB_FIELDS } from '../utils/jobFields';
 import { loadOwnContacts } from '../utils/contacts';
 import { getVisitorId } from '../utils/visitorId';
 import { extractIdFromSlug } from '../components/utils/slugify';
@@ -98,7 +97,7 @@ function JobDetail({ onLoginClick, inPanel = false }) {
   const goBack = useGoBack();
   const actualId = extractIdFromSlug(id) || id;
   const { isSaved, toggleSaved } = useSavedJobs();
-  const { jobs, getJobById } = useJobs();
+  const { jobs, rows, getJobById } = useJobs();
   const { showToast } = useToast();
   const { user } = useAuth();
   // Зі списку вакансія вже завантажена, тому показуємо її одразу
@@ -116,9 +115,18 @@ function JobDetail({ onLoginClick, inPanel = false }) {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [applicantProfile, setApplicantProfile] = useState(null);
-  const [similarJobs, setSimilarJobs] = useState([]);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+
+  // Схожі: те саме місто, спершу VIP, потім новіші
+  const similarJobs = useMemo(
+    () =>
+      rows
+        .filter((item) => job && item.city === job.city && item.id !== job.id)
+        .sort((a, b) => Number(Boolean(b.is_vip)) - Number(Boolean(a.is_vip)))
+        .slice(0, 4),
+    [rows, job],
+  );
 
   const incrementViewCount = async (itemId, type) => {
     try {
@@ -184,21 +192,6 @@ function JobDetail({ onLoginClick, inPanel = false }) {
         : foundJob;
 
       setJob(updatedJob);
-
-      const { data: similarData, error: similarError } = await supabase
-        .from('jobs')
-        .select(JOB_FIELDS)
-        .neq('id', foundJob.id)
-        .eq('city', foundJob.city)
-        .order('is_vip', { ascending: false })
-        .order('created_at', { ascending: false })
-        .limit(4);
-
-      if (!similarError && similarData) {
-        setSimilarJobs(similarData);
-      } else {
-        setSimilarJobs([]);
-      }
 
       if (foundJob?.user_id) {
         const { data: profileData, error } = await supabase

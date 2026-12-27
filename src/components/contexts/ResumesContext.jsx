@@ -32,15 +32,11 @@ export function ResumesProvider({ children }) {
         return
       }
       
-      const transformedResumes = await Promise.all(data.map(async (resume) => {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('name')
-          .eq('id', resume.user_id)
-          .single()
-        
-        return transformResumeData(resume, profile?.name)
-      }))
+      // Імена всіх людей одним запитом, а не окремим для кожного резюме
+      const people = [...new Set(data.map((resume) => resume.user_id).filter(Boolean))]
+      const { data: profiles } = await supabase.from('profiles').select('id, name').in('id', people)
+      const names = new Map((profiles || []).map(({ id, name }) => [id, name]))
+      const transformedResumes = data.map((resume) => transformResumeData(resume, names.get(resume.user_id)))
       
       setResumes(transformedResumes)
       console.log('✅ Resumes state updated with', transformedResumes.length, 'items')

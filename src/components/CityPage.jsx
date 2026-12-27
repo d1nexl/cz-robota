@@ -1,21 +1,17 @@
 // src/components/CityPage.jsx
-import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { supabase } from '../lib/supabase';
-import { JOB_FIELDS } from '../utils/jobFields';
 import { plural } from '../utils/plural';
 import JobCard from './JobCard';
 import SEO from './SEO';
 import NotFound from './NotFound';
 import PageText from './PageText';
-import { useListingText } from '../utils/useListingText';
+import { useListing } from '../utils/useListing';
 import {
   CITIES,
   PROFESSIONS,
   FILTERS,
   cityMeta,
-  applyListingQuery,
   listingPath,
 } from '../seo/config';
 
@@ -25,44 +21,8 @@ const chip =
 function CityPage() {
   const { citySlug } = useParams();
   const navigate = useNavigate();
-  const [jobs, setJobs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [totalCount, setTotalCount] = useState(0);
-
   const city = CITIES[citySlug];
-  const text = useListingText({ city: city ? citySlug : null });
-
-  useEffect(() => {
-    if (!city) return undefined;
-    let isMounted = true;
-
-    const fetchCityJobs = async () => {
-      setLoading(true);
-      try {
-        const { data, error, count } = await applyListingQuery(
-          supabase.from('jobs').select(JOB_FIELDS, { count: 'exact' }),
-          { city: citySlug },
-        )
-          .order('is_vip', { ascending: false })
-          .order('created_at', { ascending: false })
-          .limit(50);
-
-        if (!error && data && isMounted) {
-          setJobs(data);
-          setTotalCount(count || 0);
-        }
-      } catch (error) {
-        console.error('Error fetching city jobs:', error);
-      } finally {
-        if (isMounted) setLoading(false);
-      }
-    };
-
-    fetchCityJobs();
-    return () => {
-      isMounted = false;
-    };
-  }, [citySlug, city]);
+  const { jobs, total: totalCount, text, loading } = useListing({ city: city ? citySlug : null });
 
   if (!city) return <NotFound />;
 

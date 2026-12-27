@@ -25,6 +25,7 @@ import { useDetailLink } from '../utils/useDetailLink';
 import { clearJobDraft, readJobDraft, saveJobDraft } from '../utils/jobDraft';
 import { finishOffer } from '../utils/jobOffer';
 import AdText from './post/AdText';
+import { checkJob } from './post/check';
 import { blank, buildGig, buildJob, buildResume, isDirty, jobStep, validate } from './post/model';
 import { STEPS } from './post/steps';
 import helmetAvif from '../img/post/helmet.avif';
@@ -215,6 +216,7 @@ async function uploadJobImage(file, userId) {
 
 const failure = ({ message = '' }) => {
   if (message.includes('duplicate')) return 'Таке оголошення вже є на сайті';
+  if (message.includes('daily limit')) return 'За добу можна додати обмежену кількість оголошень. Решту додайте завтра';
   if (message.includes('permission')) return 'Цей акаунт не може додавати оголошення';
   if (/network|fetch/i.test(message)) return "Немає зв'язку з сайтом. Перевірте інтернет і спробуйте ще раз";
   return `Не вдалося опублікувати: ${message || 'спробуйте ще раз'}`;
@@ -226,6 +228,34 @@ function Note({ children }) {
       <Sparkles size={20} aria-hidden="true" className="shrink-0 text-emerald-700" />
       {children}
     </div>
+  );
+}
+
+// Зауваження ШІ перед публікацією. Вирішує людина: виправити чи лишити як є
+function Noted({ list, onFix, disabled }) {
+  return (
+    <section role="alert" className="rounded-[26px] bg-[#FFF1D6] p-4 text-[#5B3A00] sm:p-5">
+      <h3 className="flex items-center gap-2.5 text-[19px] font-bold leading-tight tracking-[-0.02em]">
+        <Sparkles size={21} aria-hidden="true" className="shrink-0" />
+        Перевірте перед публікацією
+      </h3>
+      <ul className="mt-3 grid gap-2.5">
+        {list.map(({ kind, step, text }) => (
+          <li key={kind} className="flex flex-col gap-3 rounded-[18px] bg-white p-3.5 sm:flex-row sm:items-center">
+            <span className="min-w-0 flex-1 text-base leading-snug">{text}</span>
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => onFix(step)}
+              className="press min-h-11 shrink-0 rounded-[14px] bg-[#FFE2A8] px-5 text-base font-semibold transition hover:bg-[#FFD684]"
+            >
+              Виправити
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-[15px] leading-snug">Якщо все правильно, натисніть «Опублікувати так».</p>
+    </section>
   );
 }
 
@@ -268,6 +298,9 @@ function PostModal({ open, prefill, onClose, onPublished }) {
   const [quick, setQuick] = useState(false);
   // Повернулись після реєстрації: { photo: чи загубилось фото }
   const [resumed, setResumed] = useState(null);
+  // Що ШІ помітив перед публікацією: { of: перевірена вакансія, list: зауваження }
+  const [notes, setNotes] = useState(null);
+  const [isChecking, setIsChecking] = useState(false);
   const owner = useRef(user?.id);
 
   const name = user?.name || '';
@@ -275,6 +308,7 @@ function PostModal({ open, prefill, onClose, onPublished }) {
   const steps = type ? STEPS[type] : [];
   const form = type ? drafts[type] || blank(type, name) : null;
   const last = step === steps.length - 1;
+  const noted = type === 'job' && last && notes?.of === JSON.stringify(buildJob(form)) ? notes.list : [];
 
   const start = (next) => {
     setType(next);
@@ -409,9 +443,11 @@ function PostModal({ open, prefill, onClose, onPublished }) {
     }
   };
 
-  const handleSubmit = (event) => {
+  const isBusy = isSending || isChecking;
+
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    if (isSending) return;
+    if (isBusy) return;
     const found = validate(type, step, form);
     if (Object.keys(found).length) {
       showErrors(found);
@@ -436,11 +472,22 @@ function PostModal({ open, prefill, onClose, onPublished }) {
       setIsRegisterOpen('job');
       return;
     }
+    if (type === 'job' && !noted.length) {
+      setIsChecking(true);
+      const job = buildJob(form);
+      const list = await checkJob(form, job);
+      setIsChecking(false);
+      if (list.length) {
+        setNotes({ of: JSON.stringify(job), list });
+        bodyRef.current?.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+        return;
+      }
+    }
     publish();
   };
 
   const close = () => {
-    if (isSending) return;
+    if (isBusy) return;
     setPublished(null);
     setResumed(null);
     clearJobDraft();
@@ -503,6 +550,8 @@ function PostModal({ open, prefill, onClose, onPublished }) {
   }
 
   const Step = type ? steps[step][1] : null;
+  const publishLabel =
+    (isChecking && 'Перевіряємо') || (isSending && 'Публікуємо') || (noted.length ? 'Опублікувати так' : 'Опублікувати');
 
   return (
     <Modal
@@ -526,7 +575,7 @@ function PostModal({ open, prefill, onClose, onPublished }) {
             <div className="flex gap-2.5 sm:justify-between">
               <button
                 type="button"
-                disabled={isSending}
+                disabled={isBusy}
                 onClick={() => (step ? goTo(step - 1) : setType(null))}
                 aria-label="Назад"
                 className="back-btn press flex min-h-[56px] min-w-[56px] items-center justify-center gap-2.5 rounded-[20px] bg-[#EEF6F3] text-[17px] font-semibold transition hover:bg-[#D5F6E9] sm:px-6"
@@ -537,10 +586,10 @@ function PostModal({ open, prefill, onClose, onPublished }) {
               <button
                 type="submit"
                 form="post-form"
-                disabled={isSending}
+                disabled={isBusy}
                 className={`${brandButton} flex-1 sm:min-w-[250px] sm:flex-none`}
               >
-                {last ? (isSending ? 'Публікуємо' : 'Опублікувати') : 'Далі'}
+                {last ? publishLabel : 'Далі'}
                 {last ? <Check size={20} strokeWidth={2.4} /> : <ArrowRight size={20} />}
               </button>
             </div>
@@ -569,7 +618,7 @@ function PostModal({ open, prefill, onClose, onPublished }) {
                 <AdText onFill={fillJob} rows={4} />
               </section>
             )}
-            {type === 'job' && filled && !resumed && !another && (
+            {type === 'job' && filled && !resumed && !another && !noted.length && (
               <Note>
                 <span className="min-w-0 flex-1">
                   {form.offer ? 'Вакансія вже заповнена. Перевірте, чи все правильно.' : 'Заповнив ШІ. Перевірте, чи все правильно.'}
@@ -593,6 +642,7 @@ function PostModal({ open, prefill, onClose, onPublished }) {
                 </span>
               </Note>
             )}
+            {noted.length > 0 && <Noted list={noted} onFix={goTo} disabled={isSending} />}
             <Step form={form} set={set} errors={errors} />
             {type === 'job' && last && !user && (
               <p className="text-base leading-snug text-[#48655C]">

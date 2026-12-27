@@ -8,7 +8,7 @@ import { cityNames, isClosed, isSuitable, loadChanges, rank, toJob } from './_la
 
 export const config = { maxDuration: 180 };
 
-// Бот на безкоштовному Render: будимо його, щоб нові вакансії одразу пішли людям
+// Бот на безкоштовному Render: будимо його, щоб нові вакансії пішли людям (бот чекає 10 хвилин)
 const BOT = 'https://cz-robota-bot.onrender.com';
 
 const PER_DAY = 2;
