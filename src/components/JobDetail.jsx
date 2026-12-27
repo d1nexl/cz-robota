@@ -40,6 +40,7 @@ import SalaryCalculator from './SalaryCalculator';
 import { formatKc, parseSalary, salaryParts } from '../utils/salary';
 import Icon3D from './Icon3D';
 import { industryLook } from '../utils/industryLook';
+import { jobSource, withoutSource } from '../utils/jobSource';
 import { getJobTags } from '../components/utils/getJobTags';
 import ReportModal from './ReportModal';
 import SEO from './SEO';
@@ -52,6 +53,7 @@ import ContactCard from './detail/ContactCard';
 import DetailCover from './detail/DetailCover';
 import DetailPhoto from './detail/DetailPhoto';
 import PersonCard from './detail/PersonCard';
+import SourceCard from './detail/SourceCard';
 import RichText from './detail/RichText';
 import { CoverButton, Facts, SectionTitle, Tags, card } from './detail/parts';
 
@@ -523,7 +525,9 @@ function JobDetail({ onLoginClick, inPanel = false }) {
     if (onLoginClick) onLoginClick();
     else showToast('🔐 Будь ласка, увійдіть в акаунт', 'info', 3000);
   };
-  const apply = user ? () => setShowApplyModal(true) : undefined;
+  // На вакансію служби зайнятості відгукнутись через сайт не можна: роботодавець відгуку не побачить
+  const source = jobSource(job);
+  const apply = user && !source ? () => setShowApplyModal(true) : undefined;
   const showContacts = () =>
     document
       .getElementById('job-contacts')
@@ -661,7 +665,7 @@ function JobDetail({ onLoginClick, inPanel = false }) {
 
               <section className={card}>
                 <SectionTitle>Про роботу</SectionTitle>
-                <RichText text={job.description} />
+                <RichText text={withoutSource(job.description)} />
               </section>
 
               <DetailPhoto src={job.image_url} alt={job.title || 'Фото вакансії'} />
@@ -690,7 +694,11 @@ function JobDetail({ onLoginClick, inPanel = false }) {
                 />
               )}
 
-              <PersonCard title="Роботодавець" person={employer} userId={job.user_id} />
+              {source ? (
+                <SourceCard url={source.url} />
+              ) : (
+                <PersonCard title="Роботодавець" person={employer} userId={job.user_id} />
+              )}
             </aside>
           </div>
 

@@ -1,14 +1,12 @@
 import TelegramBot from 'node-telegram-bot-api';
 import express from 'express';
 import { supabase } from './supabase.js';
+import { COMMANDS, setupUser } from './handlers/user.js';
+import { channel } from './services/access.js';
+import { valueLabel } from './services/filters.js';
+import { escapeHtml } from './services/jobCard.js';
 import { pollNewJobs } from './services/pollNewJobs.js';
 
-const officialChannel = process.env.TELEGRAM_CHANNEL_USERNAME;
-console.log('OFFICIAL CHANNEL:', officialChannel);
-console.log(
-  'CHANNEL URL:',
-  `https://t.me/${officialChannel?.replace('@', '')}`,
-);
 const token = process.env.TELEGRAM_BOT_TOKEN;
 const PORT = process.env.PORT || 3000;
 const ADMIN_CHAT_IDS = new Set(
@@ -25,19 +23,8 @@ if (!token) {
   process.exit(1);
 }
 
-const bot = new TelegramBot(token, { polling: false });
-bot.on('message', (msg) => {
-  console.log('📩 MESSAGE RECEIVED');
-  console.log('chatId:', msg.chat.id);
-  console.log('from:', msg.from?.username);
-  console.log('text:', msg.text);
-});
-
-bot.on('callback_query', (query) => {
-  console.log('📲 CALLBACK RECEIVED');
-  console.log('from:', query.from?.username);
-  console.log('data:', query.data);
-});
+// TELEGRAM_API_URL потрібна лише для перевірки без справжнього Telegram
+const bot = new TelegramBot(token, { polling: false, baseApiUrl: process.env.TELEGRAM_API_URL });
 
 bot.on('polling_error', (error) => {
   console.error('❌ POLLING ERROR');
@@ -55,29 +42,11 @@ bot.on('error', (error) => {
   console.error('❌ BOT ERROR');
   console.error(error);
 });
-const userState = new Map();
 const adminState = new Map();
 const ADMIN_USERS_PAGE_SIZE = 8;
 const ADMIN_SUBS_PAGE_SIZE = 8;
 
-function isAdminChat(chatId) {
-  console.log('🔍 isAdminChat check:', {
-    receivedChatId: chatId,
-    receivedChatIdType: typeof chatId,
-    receivedChatIdAsNumber: Number(chatId),
-    adminSet: [...ADMIN_CHAT_IDS],
-    isAdmin: ADMIN_CHAT_IDS.has(Number(chatId))
-  });
-  return ADMIN_CHAT_IDS.has(Number(chatId));
-}
-
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
+const isAdminChat = (chatId) => ADMIN_CHAT_IDS.has(Number(chatId));
 
 function truncate(value, maxLength = 22) {
   const str = String(value ?? '');
@@ -115,28 +84,6 @@ function formatDate(value) {
     hour: '2-digit',
     minute: '2-digit',
   });
-}
-
-function getMainMenu(isActive = true) {
-  return {
-    reply_markup: {
-      inline_keyboard: [
-        [{ text: '⚙️ Змінити фільтри', callback_data: 'change_filters' }],
-        [{ text: '📋 Мої фільтри', callback_data: 'show_my_filters' }],
-        [
-          isActive
-            ? {
-                text: '🔕 Вимкнути сповіщення',
-                callback_data: 'disable_notifications',
-              }
-            : {
-                text: '🔔 Увімкнути сповіщення',
-                callback_data: 'enable_notifications',
-              },
-        ],
-      ],
-    },
-  };
 }
 
 function getAdminPanelKeyboard() {
@@ -185,323 +132,7 @@ function getAdminPaginationKeyboard(prefix, page, hasMore) {
   };
 }
 
-function getHousingLabel(value) {
-  if (value === 'provide') return 'Надається житло';
-  if (value === 'help') return 'Допомога з пошуком';
-  if (value === 'not') return 'Без житла';
-  return 'Не важливо';
-}
-
-function getSalaryLabel(value) {
-  if (!value) return 'Не важливо';
-  return `від ${value} Kč/год`;
-}
-
-function getBooleanFilterLabel(value) {
-  if (value === true) return 'Так';
-  if (value === false) return 'Ні';
-  return 'Не важливо';
-}
-
-async function loadExistingFilters(chatId) {
-  const { data } = await supabase
-    .from('telegram_subscriptions')
-    .select('*')
-    .eq('chat_id', chatId)
-    .maybeSingle();
-
-  return data || null;
-}
-
-async function sendCityStep(chatId, messageId = null, mode = 'send') {
-  const text = '👋 Обери місто:';
-
-  const options = {
-    chat_id: chatId,
-    message_id: messageId,
-    reply_markup: {
-      inline_keyboard: [
-        [{ text: 'Прага', callback_data: 'city_Прага' }],
-        [{ text: 'Брно', callback_data: 'city_Брно' }],
-        [{ text: 'Плзень', callback_data: 'city_Плзень' }],
-        [{ text: 'Будь-яке', callback_data: 'city_any' }],
-      ],
-    },
-  };
-
-  if (mode === 'edit' && messageId) {
-    return bot.editMessageText(text, options);
-  }
-
-  return bot.sendMessage(chatId, text, {
-    reply_markup: options.reply_markup,
-  });
-}
-
-async function sendIndustryStep(chatId, messageId, cityValue) {
-  return bot.editMessageText(
-    `✅ Місто: ${cityValue === 'any' ? 'Будь-яке' : cityValue}\n\nТепер вибери галузь:`,
-    {
-      chat_id: chatId,
-      message_id: messageId,
-      reply_markup: {
-        inline_keyboard: [
-          [{ text: 'Склад', callback_data: 'industry_Склад' }],
-          [{ text: 'Завод', callback_data: 'industry_Завод' }],
-          [{ text: 'Будівництво', callback_data: 'industry_Будівництво' }],
-          [{ text: 'Будь-яка', callback_data: 'industry_any' }],
-        ],
-      },
-    },
-  );
-}
-
-async function sendHousingStep(chatId, messageId, current) {
-  return bot.editMessageText(
-    `✅ Місто: ${current.city === 'any' ? 'Будь-яке' : current.city}\n✅ Галузь: ${current.industry === 'any' ? 'Будь-яка' : current.industry}\n\nЧи потрібне житло?`,
-    {
-      chat_id: chatId,
-      message_id: messageId,
-      reply_markup: {
-        inline_keyboard: [
-          [{ text: 'Надається житло', callback_data: 'housing_provide' }],
-          [{ text: 'Допомога з пошуком', callback_data: 'housing_help' }],
-          [{ text: 'Без житла', callback_data: 'housing_not' }],
-          [{ text: 'Не важливо', callback_data: 'housing_any' }],
-        ],
-      },
-    },
-  );
-}
-
-async function sendSalaryStep(chatId, messageId, current) {
-  return bot.editMessageText(
-    `✅ Місто: ${current.city === 'any' ? 'Будь-яке' : current.city}\n✅ Галузь: ${current.industry === 'any' ? 'Будь-яка' : current.industry}\n✅ Житло: ${getHousingLabel(current.housing === 'any' ? null : current.housing)}\n\nОберіть мінімальну зарплату:`,
-    {
-      chat_id: chatId,
-      message_id: messageId,
-      reply_markup: {
-        inline_keyboard: [
-          [{ text: '140+ Kč/год', callback_data: 'salary_140' }],
-          [{ text: '160+ Kč/год', callback_data: 'salary_160' }],
-          [{ text: '180+ Kč/год', callback_data: 'salary_180' }],
-          [{ text: 'Не важливо', callback_data: 'salary_any' }],
-        ],
-      },
-    },
-  );
-}
-
-async function sendCouplesStep(chatId, messageId, current) {
-  return bot.editMessageText(
-    `✅ Місто: ${current.city === 'any' ? 'Будь-яке' : current.city}\n✅ Галузь: ${current.industry === 'any' ? 'Будь-яка' : current.industry}\n✅ Житло: ${getHousingLabel(current.housing === 'any' ? null : current.housing)}\n✅ Зарплата: ${getSalaryLabel(current.salary_min)}\n\nЧи потрібні вакансії для пар?`,
-    {
-      chat_id: chatId,
-      message_id: messageId,
-      reply_markup: {
-        inline_keyboard: [
-          [{ text: 'Так', callback_data: 'couples_true' }],
-          [{ text: 'Ні', callback_data: 'couples_false' }],
-          [{ text: 'Не важливо', callback_data: 'couples_any' }],
-        ],
-      },
-    },
-  );
-}
-
-async function sendAdvancesStep(chatId, messageId, current) {
-  return bot.editMessageText(
-    `✅ Місто: ${current.city === 'any' ? 'Будь-яке' : current.city}\n✅ Галузь: ${current.industry === 'any' ? 'Будь-яка' : current.industry}\n✅ Житло: ${getHousingLabel(current.housing === 'any' ? null : current.housing)}\n✅ Зарплата: ${getSalaryLabel(current.salary_min)}\n✅ Для пар: ${getBooleanFilterLabel(current.couples === 'any' ? null : current.couples === 'true')}\n\nЧи потрібні вакансії з авансами?`,
-    {
-      chat_id: chatId,
-      message_id: messageId,
-      reply_markup: {
-        inline_keyboard: [
-          [{ text: 'Так', callback_data: 'advances_true' }],
-          [{ text: 'Ні', callback_data: 'advances_false' }],
-          [{ text: 'Не важливо', callback_data: 'advances_any' }],
-        ],
-      },
-    },
-  );
-}
-
-async function sendInsuranceStep(chatId, messageId, current) {
-  return bot.editMessageText(
-    `✅ Місто: ${current.city === 'any' ? 'Будь-яке' : current.city}\n✅ Галузь: ${current.industry === 'any' ? 'Будь-яка' : current.industry}\n✅ Житло: ${getHousingLabel(current.housing === 'any' ? null : current.housing)}\n✅ Зарплата: ${getSalaryLabel(current.salary_min)}\n✅ Для пар: ${getBooleanFilterLabel(current.couples === 'any' ? null : current.couples === 'true')}\n✅ Аванси: ${getBooleanFilterLabel(current.advances === 'any' ? null : current.advances === 'true')}\n\nЧи потрібна медстраховка?`,
-    {
-      chat_id: chatId,
-      message_id: messageId,
-      reply_markup: {
-        inline_keyboard: [
-          [{ text: 'Так', callback_data: 'insurance_true' }],
-          [{ text: 'Ні', callback_data: 'insurance_false' }],
-          [{ text: 'Не важливо', callback_data: 'insurance_any' }],
-        ],
-      },
-    },
-  );
-}
-
-async function saveSubscription(chatId, current) {
-  const cityValue = current.city === 'any' ? null : current.city;
-  const industryValue = current.industry === 'any' ? null : current.industry;
-  const housingValue = current.housing === 'any' ? null : current.housing;
-  const salaryMinValue =
-    current.salary_min === 'any' || current.salary_min == null
-      ? null
-      : Number(current.salary_min);
-
-  const couplesValue =
-    current.couples === 'any' || current.couples == null
-      ? null
-      : current.couples === 'true';
-
-  const advancesValue =
-    current.advances === 'any' || current.advances == null
-      ? null
-      : current.advances === 'true';
-
-  const insuranceValue =
-    current.medical_insurance === 'any' || current.medical_insurance == null
-      ? null
-      : current.medical_insurance === 'true';
-
-  return supabase.from('telegram_subscriptions').upsert(
-    {
-      chat_id: chatId,
-      city: cityValue,
-      industry: industryValue,
-      housing: housingValue,
-      salary_min: salaryMinValue,
-      couples: couplesValue,
-      advances: advancesValue,
-      medical_insurance: insuranceValue,
-      is_active: true,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: 'chat_id' },
-  );
-}
-
-function buildFiltersText(filters) {
-  const status = filters.is_active ? 'Увімкнені' : 'Вимкнені';
-
-  return `📋 Твої фільтри:\n\n📍 Місто: ${filters.city || 'Будь-яке'}\n🏭 Галузь: ${filters.industry || 'Будь-яка'}\n🏠 Житло: ${getHousingLabel(filters.housing)}\n💰 Зарплата: ${getSalaryLabel(filters.salary_min)}\n👫 Для пар: ${getBooleanFilterLabel(filters.couples)}\n💸 Аванси: ${getBooleanFilterLabel(filters.advances)}\n🏥 Медстраховка: ${getBooleanFilterLabel(filters.medical_insurance)}\n🔔 Сповіщення: ${status}`;
-}
-
-async function showSavedFilters(chatId) {
-  const filters = await loadExistingFilters(chatId);
-
-  if (!filters) {
-    await bot.sendMessage(
-      chatId,
-      'У тебе ще немає збережених фільтрів.\n\nНатисни /start щоб налаштувати сповіщення.',
-    );
-    return;
-  }
-
-  await bot.sendMessage(
-    chatId,
-    buildFiltersText(filters),
-    getMainMenu(filters.is_active),
-  );
-}
-
-async function isUserSubscribed(userId) {
-  try {
-    const member = await bot.getChatMember(officialChannel, userId);
-    const allowedStatuses = ['member', 'administrator', 'creator'];
-    return allowedStatuses.includes(member.status);
-  } catch (error) {
-    console.error('Subscription check error:', error.message);
-    return false;
-  }
-}
-
-async function deactivateSubscription(chatId) {
-  const { error } = await supabase
-    .from('telegram_subscriptions')
-    .update({
-      is_active: false,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('chat_id', chatId);
-
-  if (error) {
-    console.error('Deactivate subscription error:', error);
-  }
-}
-
-async function ensureChannelAccess(chatId, telegramUserId, options = {}) {
-  const subscribed = await isUserSubscribed(telegramUserId);
-
-  if (subscribed) {
-    return true;
-  }
-
-  await deactivateSubscription(chatId);
-  userState.delete(chatId);
-
-  if (!options.silent) {
-    try {
-      await bot.sendMessage(
-        chatId,
-        '❗ Ви більше не підписані на офіційний канал.\n\nЩоб знову отримувати вакансії за фільтрами, спочатку підпишіться і підтвердіть підписку.',
-        {
-          reply_markup: {
-            inline_keyboard: [
-              [
-                {
-                  text: '📢 Підписатися на канал',
-                  url: `https://t.me/${officialChannel.replace('@', '')}`,
-                },
-              ],
-              [
-                {
-                  text: '✅ Перевірити підписку',
-                  callback_data: 'check_subscription',
-                },
-              ],
-            ],
-          },
-        },
-      );
-    } catch (error) {
-      console.error('Failed to send re-subscribe message:', error.message);
-    }
-  }
-
-  return false;
-}
-
-async function sendSubscriptionGate(chatId, messageId = null, mode = 'send') {
-  const text = `👋 Привіт!\n\nЯ бот Robota-CZ, який надсилає нові вакансії саме за твоїми фільтрами.\n\nЩо я вмію:\n📍 вакансії по місту\n🏭 по галузі\n🏠 з житлом або без\n💰 по зарплаті\n👫 для пар\n💸 з авансами\n🏥 з медстраховкою\n\nСпочатку підпишись на наш офіційний Telegram-канал, а потім натисни "Перевірити підписку".`;
-
-  const replyMarkup = {
-    inline_keyboard: [
-      [
-        {
-          text: '📢 Підписатися на канал',
-          url: `https://t.me/${officialChannel.replace('@', '')}`,
-        },
-      ],
-      [{ text: '✅ Перевірити підписку', callback_data: 'check_subscription' }],
-    ],
-  };
-
-  if (mode === 'edit' && messageId) {
-    return bot.editMessageText(text, {
-      chat_id: chatId,
-      message_id: messageId,
-      reply_markup: replyMarkup,
-    });
-  }
-
-  return bot.sendMessage(chatId, text, {
-    reply_markup: replyMarkup,
-  });
-}
+const getBooleanFilterLabel = (value) => (value === true ? 'Так' : 'Не важливо');
 
 async function getAdminStatsText() {
   const [
@@ -702,8 +333,8 @@ async function getAdminSubscriptionsText(page = 0) {
         `👤 ${username}`,
         `📍 ${escapeHtml(item.city || 'будь-яке')}`,
         `🏭 ${escapeHtml(item.industry || 'будь-яка')}`,
-        `🏠 ${escapeHtml(getHousingLabel(item.housing))}`,
-        `💰 ${escapeHtml(getSalaryLabel(item.salary_min))}`,
+        `🏠 ${escapeHtml(valueLabel('housing', item.housing))}`,
+        `💰 ${escapeHtml(valueLabel('salary_min', item.salary_min))}`,
         `👫 ${escapeHtml(getBooleanFilterLabel(item.couples))} | 💸 ${escapeHtml(getBooleanFilterLabel(item.advances))}`,
         `🏥 ${escapeHtml(getBooleanFilterLabel(item.medical_insurance))}`,
         `🕒 ${escapeHtml(formatDate(item.updated_at))}`,
@@ -776,8 +407,8 @@ async function getAdminUserDetailsText(targetChatId) {
     `🔔 Статус: <b>${status}</b>`,
     `📍 Місто: ${escapeHtml(subscription?.city || 'Будь-яке')}`,
     `🏭 Галузь: ${escapeHtml(subscription?.industry || 'Будь-яка')}`,
-    `🏠 Житло: ${escapeHtml(getHousingLabel(subscription?.housing))}`,
-    `💰 Зарплата: ${escapeHtml(getSalaryLabel(subscription?.salary_min))}`,
+    `🏠 Житло: ${escapeHtml(valueLabel('housing', subscription?.housing))}`,
+    `💰 Зарплата: ${escapeHtml(valueLabel('salary_min', subscription?.salary_min))}`,
     `👫 Для пар: ${escapeHtml(getBooleanFilterLabel(subscription?.couples))}`,
     `💸 Аванси: ${escapeHtml(getBooleanFilterLabel(subscription?.advances))}`,
     `🏥 Медстраховка: ${escapeHtml(getBooleanFilterLabel(subscription?.medical_insurance))}`,
@@ -861,36 +492,9 @@ async function sendAdminPanel(chatId, messageId = null, mode = 'send') {
   });
 }
 
-bot.onText(/\/start/, async (msg) => {
-  const chatId = msg.chat.id;
-  const username = msg.from.username || null;
-  const firstName = msg.from.first_name || null;
-  const lastName = msg.from.last_name || null;
-  const telegramUserId = msg.from.id;
+const user = setupUser(bot);
 
-  await supabase.from('telegram_users').upsert({
-    chat_id: chatId,
-    username,
-    first_name: firstName,
-    last_name: lastName,
-  });
-
-  userState.set(chatId, {});
-  const subscribed = await isUserSubscribed(telegramUserId);
-
-  if (!subscribed) {
-    await sendSubscriptionGate(chatId);
-    return;
-  }
-
-  await sendCityStep(chatId);
-});
-
-bot.onText(/\/myfilters/, async (msg) => {
-  await showSavedFilters(msg.chat.id);
-});
-
-bot.onText(/\/cancel/, async (msg) => {
+bot.onText(/^\/cancel/, async (msg) => {
   const chatId = msg.chat.id;
 
   if (adminState.has(chatId)) {
@@ -902,7 +506,7 @@ bot.onText(/\/cancel/, async (msg) => {
   await bot.sendMessage(chatId, 'Немає активної дії для скасування.');
 });
 
-bot.onText(/\/admin_user (.+)/, async (msg, match) => {
+bot.onText(/^\/admin_user (.+)/, async (msg, match) => {
   const chatId = msg.chat.id;
 
   if (!isAdminChat(chatId)) {
@@ -935,18 +539,8 @@ bot.onText(/\/admin_user (.+)/, async (msg, match) => {
   }
 });
 
-bot.onText(/\/admin/, async (msg) => {
+bot.onText(/^\/admin(?:@\w+)?$/, async (msg) => {
   const chatId = msg.chat.id;
-
-  console.log('=================================');
-  console.log('📌 /admin COMMAND RECEIVED');
-  console.log('chatId from message:', chatId);
-  console.log('chatId type:', typeof chatId);
-  console.log('ADMIN_CHAT_IDS raw from env:', process.env.ADMIN_CHAT_IDS);
-  console.log('ADMIN_CHAT_IDS parsed Set:', [...ADMIN_CHAT_IDS]);
-  console.log('ADMIN_CHAT_IDS size:', ADMIN_CHAT_IDS.size);
-  console.log('Is admin?', isAdminChat(chatId));
-  console.log('=================================');
 
   if (!isAdminChat(chatId)) {
     await bot.sendMessage(chatId, `⛔ Немає доступу.\nchatId: ${chatId}`);
@@ -956,36 +550,17 @@ bot.onText(/\/admin/, async (msg) => {
   await sendAdminPanel(chatId);
 });
 
-bot.onText(/\/stop/, async (msg) => {
-  const chatId = msg.chat.id;
-
-  const { error } = await supabase
-    .from('telegram_subscriptions')
-    .update({
-      is_active: false,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('chat_id', chatId);
-
-  if (error) {
-    console.error('Error disabling notifications:', error);
-    await bot.sendMessage(chatId, '❌ Не вдалося вимкнути сповіщення');
-    return;
-  }
-
-  await bot.sendMessage(chatId, '🔕 Сповіщення вимкнено.', getMainMenu(false));
-});
-
 bot.on('message', async (msg) => {
   const chatId = msg.chat.id;
 
   if (!msg.text) return;
   if (msg.text.startsWith('/')) return;
-  if (!isAdminChat(chatId)) return;
+  const adminAction = isAdminChat(chatId) ? adminState.get(chatId) : null;
 
-  const adminAction = adminState.get(chatId);
-
-  if (!adminAction) return;
+  if (!adminAction) {
+    await user.onText(msg);
+    return;
+  }
 
   if (adminAction.mode === 'broadcast_waiting_text') {
     const broadcastText = msg.text.trim();
@@ -1186,270 +761,31 @@ bot.on('callback_query', async (query) => {
       }
     }
 
-    if (data === 'check_subscription') {
-      const telegramUserId = query.from.id;
-      const subscribed = await isUserSubscribed(telegramUserId);
-
-      if (!subscribed) {
-        await bot.answerCallbackQuery(query.id, {
-          text: 'Спочатку підпишись на канал',
-          show_alert: true,
-        });
-        return;
-      }
-
-      const existingFilters = await loadExistingFilters(chatId);
-
-      await supabase
-        .from('telegram_subscriptions')
-        .update({
-          is_active: true,
-          updated_at: new Date().toISOString(),
-          channel_gate_sent_at: null,
-        })
-        .eq('chat_id', chatId);
-
-      if (existingFilters) {
-        await bot.editMessageText(
-          `✅ Підписку підтверджено.\n\n${buildFiltersText({ ...existingFilters, is_active: true })}`,
-          {
-            chat_id: chatId,
-            message_id: messageId,
-            reply_markup: getMainMenu(true).reply_markup,
-          },
-        );
-      } else {
-        userState.set(chatId, {});
-        await sendCityStep(chatId, messageId, 'edit');
-      }
-      await bot.answerCallbackQuery(query.id, {
-        text: 'Підписку підтверджено',
-      });
-      return;
-    }
-
-    if (!userState.has(chatId)) {
-      userState.set(chatId, {});
-    }
-
-    const current = userState.get(chatId);
-
-    if (data === 'change_filters') {
-      userState.set(chatId, {});
-      await sendCityStep(chatId, messageId, 'edit');
-      await bot.answerCallbackQuery(query.id);
-      return;
-    }
-
-    if (data === 'show_my_filters') {
-      const filters = await loadExistingFilters(chatId);
-
-      if (!filters) {
-        await bot.editMessageText(
-          'У тебе ще немає збережених фільтрів.\n\nНатисни /start щоб налаштувати сповіщення.',
-          {
-            chat_id: chatId,
-            message_id: messageId,
-          },
-        );
-        await bot.answerCallbackQuery(query.id);
-        return;
-      }
-
-      await bot.editMessageText(buildFiltersText(filters), {
-        chat_id: chatId,
-        message_id: messageId,
-        reply_markup: getMainMenu(filters.is_active).reply_markup,
-      });
-
-      await bot.answerCallbackQuery(query.id);
-      return;
-    }
-
-    if (data === 'disable_notifications') {
-      const { error } = await supabase
-        .from('telegram_subscriptions')
-        .update({
-          is_active: false,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('chat_id', chatId);
-
-      if (error) {
-        console.error(error);
-        await bot.answerCallbackQuery(query.id, {
-          text: 'Не вдалося вимкнути сповіщення',
-        });
-        return;
-      }
-
-      const filters = await loadExistingFilters(chatId);
-
-      await bot.editMessageText(
-        filters
-          ? buildFiltersText({ ...filters, is_active: false })
-          : '🔕 Сповіщення вимкнено.',
-        {
-          chat_id: chatId,
-          message_id: messageId,
-          reply_markup: getMainMenu(false).reply_markup,
-        },
-      );
-
-      await bot.answerCallbackQuery(query.id, {
-        text: 'Сповіщення вимкнено',
-      });
-      return;
-    }
-
-    if (data === 'enable_notifications') {
-      const telegramUserId = query.from.id;
-      const hasAccess = await ensureChannelAccess(chatId, telegramUserId);
-
-      if (!hasAccess) {
-        await bot.answerCallbackQuery(query.id, {
-          text: 'Спочатку підпишіться на канал',
-          show_alert: true,
-        });
-        return;
-      }
-
-      const { error } = await supabase
-        .from('telegram_subscriptions')
-        .update({
-          is_active: true,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('chat_id', chatId);
-
-      if (error) {
-        console.error(error);
-        await bot.answerCallbackQuery(query.id, {
-          text: 'Не вдалося увімкнути сповіщення',
-        });
-        return;
-      }
-
-      const filters = await loadExistingFilters(chatId);
-
-      if (!filters) {
-        await sendCityStep(chatId, messageId, 'edit');
-        await bot.answerCallbackQuery(query.id, {
-          text: 'Спочатку налаштуй фільтри',
-        });
-        return;
-      }
-
-      await bot.editMessageText(
-        buildFiltersText({ ...filters, is_active: true }),
-        {
-          chat_id: chatId,
-          message_id: messageId,
-          reply_markup: getMainMenu(true).reply_markup,
-        },
-      );
-
-      await bot.answerCallbackQuery(query.id, {
-        text: 'Сповіщення увімкнено',
-      });
-      return;
-    }
-
-    if (data.startsWith('city_')) {
-      current.city = data.replace('city_', '');
-      userState.set(chatId, current);
-      await sendIndustryStep(chatId, messageId, current.city);
-      await bot.answerCallbackQuery(query.id);
-      return;
-    }
-
-    if (data.startsWith('industry_')) {
-      current.industry = data.replace('industry_', '');
-      userState.set(chatId, current);
-      await sendHousingStep(chatId, messageId, current);
-      await bot.answerCallbackQuery(query.id);
-      return;
-    }
-
-    if (data.startsWith('housing_')) {
-      current.housing = data.replace('housing_', '');
-      userState.set(chatId, current);
-      await sendSalaryStep(chatId, messageId, current);
-      await bot.answerCallbackQuery(query.id);
-      return;
-    }
-
-    if (data.startsWith('salary_')) {
-      current.salary_min = data.replace('salary_', '');
-      userState.set(chatId, current);
-      await sendCouplesStep(chatId, messageId, current);
-      await bot.answerCallbackQuery(query.id);
-      return;
-    }
-
-    if (data.startsWith('couples_')) {
-      current.couples = data.replace('couples_', '');
-      userState.set(chatId, current);
-      await sendAdvancesStep(chatId, messageId, current);
-      await bot.answerCallbackQuery(query.id);
-      return;
-    }
-
-    if (data.startsWith('advances_')) {
-      current.advances = data.replace('advances_', '');
-      userState.set(chatId, current);
-      await sendInsuranceStep(chatId, messageId, current);
-      await bot.answerCallbackQuery(query.id);
-      return;
-    }
-
-    if (data.startsWith('insurance_')) {
-      current.medical_insurance = data.replace('insurance_', '');
-      userState.set(chatId, current);
-
-      const { error } = await saveSubscription(chatId, current);
-
-      if (error) {
-        console.error(error);
-        await bot.editMessageText(
-          '❌ Помилка при збереженні фільтрів. Спробуй ще раз через /start',
-          {
-            chat_id: chatId,
-            message_id: messageId,
-          },
-        );
-        await bot.answerCallbackQuery(query.id);
-        return;
-      }
-
-      const savedFilters = await loadExistingFilters(chatId);
-
-      await bot.editMessageText(
-        `🔥 Готово!\n\n${buildFiltersText({ ...savedFilters, is_active: true })}\n\nТепер я буду надсилати тільки відповідні вакансії.`,
-        {
-          chat_id: chatId,
-          message_id: messageId,
-          reply_markup: getMainMenu(true).reply_markup,
-        },
-      );
-
-      await bot.answerCallbackQuery(query.id, {
-        text: 'Фільтри збережено',
-      });
-      return;
-    }
-
-    await bot.answerCallbackQuery(query.id);
+    const answer = await user.onButton(query);
+    await bot.answerCallbackQuery(query.id, typeof answer === 'string' ? { text: answer } : answer);
   } catch (error) {
-    console.error('Callback query error:', error);
+    console.error('Callback query error:', error.message);
 
     try {
       await bot.answerCallbackQuery(query.id, {
-        text: 'Сталася помилка',
+        text: 'Не вийшло. Спробуйте ще раз за хвилину',
+        show_alert: true,
       });
     } catch {}
   }
 });
+
+// Кнопка «Меню» біля поля вводу й текст, який людина бачить до першого запуску
+async function describeBot() {
+  await bot.setMyCommands(COMMANDS);
+  await bot.setMyShortDescription({
+    short_description: 'Вакансії в Чехії за вашими фільтрами: місто, робота, житло, зарплата. Сайт robota-cz.cz',
+  });
+  await bot.setMyDescription({
+    description:
+      'Надсилаю вакансії в Чехії, які підходять саме вам.\n\nОберіть місто, роботу й житло. Нові вакансії приходитимуть самі, безкоштовно.\n\nНатисніть «Почати».',
+  });
+}
 
 async function startBot() {
   try {
@@ -1460,7 +796,7 @@ async function startBot() {
       'TELEGRAM_BOT_TOKEN exists:',
       Boolean(process.env.TELEGRAM_BOT_TOKEN),
     );
-    console.log('TELEGRAM_CHANNEL_USERNAME:', officialChannel || 'missing');
+    console.log('TELEGRAM_CHANNEL_USERNAME:', channel || 'missing');
     console.log('ADMIN_CHAT_IDS:', [...ADMIN_CHAT_IDS]);
 
     const webhookInfo = await bot.getWebHookInfo();
@@ -1484,6 +820,7 @@ async function startBot() {
     });
 
     console.log('✅ Telegram polling started successfully');
+    await describeBot().catch((error) => console.error('Describe bot error:', error.message));
   } catch (error) {
     console.error('❌ Failed to start Telegram polling:', error.message);
     console.error(error);
@@ -1497,6 +834,17 @@ setInterval(async () => {
     console.error('Polling jobs error:', error);
   }
 }, 30000);
+
+// Безкоштовний Render присипляє сервіс після 15 хвилин без запитів, і бот мовчить.
+// Тому раз на 10 хвилин відкриваємо власну адресу. 750 безкоштовних годин на місяць вистачає на один сервіс.
+const ownUrl = process.env.RENDER_EXTERNAL_URL;
+if (ownUrl) {
+  setInterval(() => {
+    fetch(ownUrl, { signal: AbortSignal.timeout(30000) }).catch((error) =>
+      console.error('Keep awake error:', error.message),
+    );
+  }, 10 * 60 * 1000);
+}
 
 const app = express();
 

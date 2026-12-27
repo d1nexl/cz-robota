@@ -1,4 +1,5 @@
 // src/seo/config.js
+import { jobSource, withoutSource } from '../utils/jobSource.js';
 import { plural } from '../utils/plural.js';
 // Єдине джерело SEO-даних. Використовується:
 //  - React-сторінками (JobsListingPage, CityPage, SEOLinks, JobDetail)
@@ -476,7 +477,7 @@ export function buildJobPosting(job) {
   if (job.contract_type === 'dpp' || job.contract_type === 'dpc') employmentType.push('TEMPORARY');
   if (!employmentType.length) employmentType.push('FULL_TIME');
 
-  const descriptionHtml = `<p>${escapeHtml(job.description || job.title).replace(/\n+/g, '<br>')}</p>`;
+  const descriptionHtml = `<p>${escapeHtml(withoutSource(job.description) || job.title).replace(/\n+/g, '<br>')}</p>`;
 
   const schema = {
     '@context': 'https://schema.org/',
@@ -503,7 +504,7 @@ export function buildJobPosting(job) {
       name: SITE_NAME,
       value: job.id,
     },
-    directApply: true,
+    directApply: !jobSource(job),
     url: `${SITE_URL}${jobPath(job)}`,
   };
 

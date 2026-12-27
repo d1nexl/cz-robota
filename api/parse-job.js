@@ -33,11 +33,11 @@ advances (дають аванси), couples (беруть пари): true, ли�
 description: завжди перекладай простою українською, навіть коли оголошення чеською чи російською. Без позначок [контакт], без смайликів і зірочок, рядки через \\n. Тільки те, що є в оголошенні, усі важливі подробиці й суми залиш. Завжди розклади за цими розділами, кожен пункт з нового рядка й починається з «• ». Розділи без вмісту пропусти:
 Що робити:\\n• ...\\n\\nУмови:\\n• ...\\n\\nЩо потрібно:\\n• ...`;
 
-export async function parseJob({ host, model, extra }, text) {
+export async function parseJob({ host, model, extra }, text, patience = 14000) {
   const response = await fetch(host.url, {
     method: 'POST',
     headers: { Authorization: `Bearer ${host.key()}`, 'Content-Type': 'application/json' },
-    signal: AbortSignal.timeout(14000),
+    signal: AbortSignal.timeout(patience),
     body: JSON.stringify({
       model,
       messages: [
@@ -45,7 +45,7 @@ export async function parseJob({ host, model, extra }, text) {
         { role: 'user', content: `Оголошення:\n"""\n${hideContacts(text)}\n"""` },
       ],
       temperature: 0,
-      max_completion_tokens: 2500,
+      max_completion_tokens: 3500,
       response_format: { type: 'json_object' },
       ...extra,
     }),

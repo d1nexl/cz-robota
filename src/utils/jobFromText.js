@@ -52,7 +52,7 @@ const withCode = (number) => {
 export const hideContacts = (text) =>
   text.replace(EMAIL, HIDDEN).replace(TELEGRAM, HIDDEN).replace(PHONE, HIDDEN);
 
-function readContacts(text) {
+export function readContacts(text) {
   const found = [];
   const add = (type, value) => {
     if (!found.some((contact) => contact.type === type && contact.value === value)) found.push({ type, value });
@@ -102,6 +102,8 @@ const MENTIONS = {
   couples: /(^|[^\p{L}])пар(а|и|у|ы|ам|ами)?([^\p{L}]|$)|сімейн|семейн|подруж|супруж|pár/iu,
 };
 
+const FREE = /безкоштов|бесплат|безоплат|zdarma|zadarmo|bezplat|darmow|bezpłat/i;
+
 export function jobFromText(answer, text) {
   const ai = Object.fromEntries(
     Object.entries(answer || {}).filter(([key]) => !MENTIONS[key] || MENTIONS[key].test(text)),
@@ -112,6 +114,9 @@ export function jobFromText(answer, text) {
   const housing = oneOf(ai.housing, ['provide', 'help', 'not']);
   const housingPrice = housing === 'provide' ? amount(ai.housingPrice, known) : '';
   const contacts = readContacts(text);
+  // «Безкоштовно» лише тоді, коли так і написано
+  const housingPaymentType =
+    ai.housingPaymentType === 'free' && !FREE.test(text) ? '' : oneOf(ai.housingPaymentType, ['free', 'paid']);
   const contractType = oneOf(ai.contractType, ['hpp', 'dpc', 'dpp']);
 
   return {
@@ -127,7 +132,7 @@ export function jobFromText(answer, text) {
     schedule: oneOf(ai.schedule, ['full', 'part', 'shift']),
     contractType,
     housing,
-    housingPaymentType: housing === 'provide' ? (housingPrice ? 'paid' : oneOf(ai.housingPaymentType, ['free', 'paid'])) : '',
+    housingPaymentType: housing === 'provide' ? (housingPrice ? 'paid' : housingPaymentType) : '',
     housingPrice,
     housingPricePeriod: oneOf(ai.housingPricePeriod, ['month', 'day']) || 'month',
     experience: oneOf(ai.experience, ['no', 'junior', 'senior']),

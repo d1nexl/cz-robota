@@ -6,6 +6,7 @@ import TelegramBanner from './TelegramBanner';
 import SortMenu from './SortMenu';
 import { filterItems } from '../utils/jobFilters';
 import { plural } from '../utils/plural';
+import { jobSource } from '../utils/jobSource';
 import { salaryRank } from '../utils/salary';
 
 const TOP_DURATION = 3 * 24 * 60 * 60 * 1000;
@@ -13,6 +14,12 @@ const TOP_DURATION = 3 * 24 * 60 * 60 * 1000;
 const FIRST_PAGE = 22;
 const PAGE = 24;
 const CALC_AFTER = 2;
+
+// Вакансії самих роботодавців вище за сьогоднішні вакансії служби зайнятості
+const listDate = (job) => {
+  const created = job?.created_at ? new Date(job.created_at).getTime() : 0;
+  return jobSource(job) ? created - 24 * 60 * 60 * 1000 : created;
+};
 
 function JobList({ filters, searchQuery = '', onReset }) {
   const { jobs, isLoading } = useJobs();
@@ -97,9 +104,7 @@ function JobList({ filters, searchQuery = '', onReset }) {
       // Сортування за зарплатою або датою
       if (sort === 'salary') return salaryRank(b?.salary) - salaryRank(a?.salary);
 
-      const aCreated = a?.created_at ? new Date(a.created_at).getTime() : 0;
-      const bCreated = b?.created_at ? new Date(b.created_at).getTime() : 0;
-      return bCreated - aCreated;
+      return listDate(b) - listDate(a);
     });
 
     return sorted;

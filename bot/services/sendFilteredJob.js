@@ -1,170 +1,82 @@
-import { findMatchingSubscribers } from './findMatchingSubscribers.js';
 import { supabase } from '../supabase.js';
+import { gateKeyboard, isChannelMember } from './access.js';
+import { findMatchingSubscribers } from './findMatchingSubscribers.js';
+import { jobButton, jobText } from './jobCard.js';
 
-const officialChannel = process.env.TELEGRAM_CHANNEL_USERNAME;
-console.log('OFFICIAL CHANNEL:', officialChannel);
-console.log(
-  'CHANNEL URL:',
-  `https://t.me/${officialChannel?.replace('@', '')}`,
-);
+const GATE_PAUSE = 12 * 60 * 60 * 1000;
 
-async function isStillSubscribed(bot, chatId) {
-  try {
-    const member = await bot.getChatMember(officialChannel, chatId);
-    return ['member', 'administrator', 'creator'].includes(member.status);
-  } catch (e) {
-    console.error('Subscription check failed:', e.message);
-    return false;
-  }
+const update = async (chatId, change) => {
+  const { error } = await supabase
+    .from('telegram_subscriptions')
+    .update({ ...change, updated_at: new Date().toISOString() })
+    .eq('chat_id', chatId);
+  if (error) console.error('Update subscription error:', error.message);
+};
+
+// Людина відписалась від каналу: вимикаємо сповіщення й раз на 12 годин можемо нагадати
+async function pause(bot, chatId) {
+  const { data: sub } = await supabase
+    .from('telegram_subscriptions')
+    .select('channel_gate_sent_at')
+    .eq('chat_id', chatId)
+    .maybeSingle();
+  const last = sub?.channel_gate_sent_at;
+  const remind = !last || Date.now() - new Date(last).getTime() > GATE_PAUSE;
+
+  await update(chatId, { is_active: false, ...(remind && { channel_gate_sent_at: new Date().toISOString() }) });
+  if (!remind) return;
+  await bot.sendMessage(
+    chatId,
+    '<b>Є нова вакансія за вашими фільтрами</b>\n\nВи відписались від нашого каналу, тому сповіщення на паузі. Підпишіться знову, і вакансії приходитимуть далі.',
+    { parse_mode: 'HTML', reply_markup: gateKeyboard },
+  );
 }
 
 export async function sendFilteredJob(bot, job) {
-  const matchedUsers = await findMatchingSubscribers(job);
-
-  if (!matchedUsers.length) {
-    console.log('No matching subscribers for this job');
-    return { matched: 0, sent: 0 };
-  }
-
-  const text = formatJobMessage(job);
+  const people = await findMatchingSubscribers(job);
   let sent = 0;
 
-  for (const user of matchedUsers) {
+  for (const { chat_id: chatId } of people) {
     try {
-      // 🔥 1. Перевірка підписки
-      const subscribed = await isStillSubscribed(bot, user.chat_id);
-
-      if (!subscribed) {
-        const { data: sub } = await supabase
-          .from('telegram_subscriptions')
-          .select('channel_gate_sent_at')
-          .eq('chat_id', user.chat_id)
-          .maybeSingle();
-
-        const lastGate = sub?.channel_gate_sent_at;
-        const now = new Date();
-
-        const shouldSendGate =
-          !lastGate || now - new Date(lastGate) > 1000 * 60 * 60 * 12; // 12 годин
-
-        await supabase
-          .from('telegram_subscriptions')
-          .update({
-            is_active: false,
-            updated_at: now.toISOString(),
-            ...(shouldSendGate && { channel_gate_sent_at: now.toISOString() }),
-          })
-          .eq('chat_id', user.chat_id);
-
-        if (shouldSendGate) {
-          try {
-            await bot.sendMessage(
-              user.chat_id,
-              '❗ Ви більше не підписані на канал.\n\nЩоб знову отримувати вакансії — підпишіться та натисніть "Перевірити підписку".',
-              {
-                reply_markup: {
-                  inline_keyboard: [
-                    [
-                      {
-                        text: '📢 Підписатися',
-                        url: `https://t.me/${officialChannel.replace('@', '')}`,
-                      },
-                    ],
-                    [
-                      {
-                        text: '✅ Перевірити підписку',
-                        callback_data: 'check_subscription',
-                      },
-                    ],
-                  ],
-                },
-              },
-            );
-          } catch (e) {
-            console.error('Gate send error:', e.message);
-          }
-        }
-
+      if ((await isChannelMember(bot, chatId)) === false) {
+        await pause(bot, chatId);
         continue;
       }
 
-      // 🔥 2. Перевірка чи вже надсилали
-      const { error: existsError, data: exists } = await supabase
+      const { error: checkError, data: already } = await supabase
         .from('telegram_job_notifications')
         .select('id')
         .eq('job_id', job.id)
-        .eq('chat_id', user.chat_id)
+        .eq('chat_id', chatId)
+        .limit(1)
         .maybeSingle();
+      if (checkError || already) continue;
 
-      if (existsError || exists) continue;
-
-      // 🔥 3. Відправка вакансії
-      await bot.sendMessage(user.chat_id, text, {
+      await bot.sendMessage(chatId, jobText(job, '🔔 Нова вакансія для вас'), {
         parse_mode: 'HTML',
-        disable_web_page_preview: false,
+        disable_web_page_preview: true,
+        reply_markup: {
+          inline_keyboard: [
+            [jobButton(job)],
+            [
+              { text: '🔎 Усі вакансії', callback_data: 'new:jobs' },
+              { text: '⚙️ Фільтри', callback_data: 'new:filters' },
+            ],
+          ],
+        },
       });
-
-      await supabase.from('telegram_job_notifications').insert({
-        job_id: job.id,
-        chat_id: user.chat_id,
-      });
-
       sent++;
+
+      const { error } = await supabase
+        .from('telegram_job_notifications')
+        .insert({ job_id: job.id, chat_id: chatId });
+      if (error) console.error('Save notification error:', error.message);
     } catch (error) {
-      console.error(`Failed to send job to ${user.chat_id}:`, error.message);
+      console.error('Failed to send job:', error.message);
+      // Людина заблокувала бота або видалила акаунт
+      if (error.response?.statusCode === 403) await update(chatId, { is_active: false });
     }
   }
 
-  return { matched: matchedUsers.length, sent };
+  return { matched: people.length, sent };
 }
-
-function formatJobMessage(job) {
-  const title = job.title || 'Нова вакансія';
-  const company = job.company || 'Не вказано';
-  const city = job.city || 'Не вказано';
-  const salary = job.salary || 'Не вказано';
-  const schedule = job.schedule || 'Не вказано';
-
-  const industryMap = {
-    sklad: 'Склад',
-    zavod: 'Завод',
-    budivn: 'Будівництво',
-    budivnyctvo: 'Будівництво',
-    pryb: 'Прибирання',
-    kuhnia: 'Кухня',
-  };
-
-  const industry = industryMap[job.industry] || job.industry || 'Не вказано';
-
-  const housingMap = {
-    provide: 'Надається житло',
-    help: 'Допомога з пошуком',
-    not: 'Без житла',
-  };
-
-  const housing = housingMap[job.housing] || 'Не вказано';
-  const url = `https://www.robota-cz.cz/job/${job.id}`;
-
-  return `
-<b>🔥 Нова вакансія</b>
-
-<b>${escapeHtml(title)}</b>
-🏢 Компанія: ${escapeHtml(company)}
-📍 Місто: ${escapeHtml(city)}
-🏭 Галузь: ${escapeHtml(industry)}
-💰 Зарплата: ${escapeHtml(String(salary))}
-🕒 Графік: ${escapeHtml(String(schedule))}
-🏠 Житло: ${escapeHtml(housing)}
-
-<a href="${url}">Відкрити вакансію</a>
-  `.trim();
-}
-
-function escapeHtml(str) {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
-
-//test

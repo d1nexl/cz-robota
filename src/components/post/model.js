@@ -7,7 +7,7 @@ import {
   AUDIENCE,
   SCHEDULES,
   savedLabel,
-} from './options';
+} from './options.js';
 
 const common = {
   title: '',
