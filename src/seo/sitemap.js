@@ -31,6 +31,7 @@ const JOB_FIELDS = [
   'couples',
   'gender_audience',
   'contract_type',
+  'work_type',
   'experience',
   'advances',
   'medical_insurance',

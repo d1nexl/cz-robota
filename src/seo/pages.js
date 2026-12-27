@@ -58,6 +58,22 @@ const legalHtml = ({ title, subtitle, summary, sections, updated }) =>
 const supportHtml = () =>
   '<h1>Як ми можемо вам допомогти?</h1><p>Напишіть нам про будь-яку проблему із сайтом, оголошенням чи акаунтом. Відповідає жива людина.</p><p><a href="/faq">Питання про роботу в Чехії</a></p>';
 
+// Блоки й питання із seo/texts.js, ті самі, що показує PageText
+export function pageTextHtml(text) {
+  if (!text) return '';
+  const row = ({ label, value, to }) => `${to ? `<a href="${to}">${esc(label)}</a>` : esc(label)}: ${esc(value)}`;
+  const blocks = text.blocks
+    .map(
+      ({ title, text: lead, rows, points }) =>
+        `<h2>${esc(title)}</h2>${lead ? `<p>${esc(lead)}</p>` : ''}${points ? list(points.map(esc)) : ''}${rows?.length ? list(rows.map(row)) : ''}`,
+    )
+    .join('');
+  const questions = text.questions.length
+    ? `<h2>Часто питають</h2>${text.questions.map(({ question, answer }) => `<h3>${esc(question)}</h3>${richText(answer)}`).join('')}<p>Більше про договори, податки й документи: <a href="/faq">питання про роботу</a></p>`
+    : '';
+  return blocks + questions;
+}
+
 export const INSIGHTS_FIELDS = 'city,normalized_city,industry,salary,housing,advances,medical_insurance,couples';
 
 const jobsWord = (n) => `${n} ${plural(n, 'вакансія', 'вакансії', 'вакансій')}`;

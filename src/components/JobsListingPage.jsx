@@ -8,6 +8,8 @@ import { plural } from '../utils/plural';
 import JobCard from './JobCard';
 import SEO from './SEO';
 import NotFound from './NotFound';
+import PageText from './PageText';
+import { useListingText } from '../utils/useListingText';
 import {
   PROFESSIONS,
   CITIES,
@@ -100,6 +102,7 @@ function JobsListingPage() {
     [params.profession, params.city, params.filter],
   );
 
+  const text = useListingText(sel);
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [totalCount, setTotalCount] = useState(0);
@@ -117,8 +120,10 @@ function JobsListingPage() {
           supabase.from('jobs').select(JOB_FIELDS, { count: 'exact' }),
           sel,
         );
+        // На сторінках «для жінок» і «для чоловіків» спершу саме такі вакансії, потім «для всіх»
         const { data, error: dbError, count } = await query
           .order('is_vip', { ascending: false })
+          .order(FILTERS[sel.filter]?.field === 'gender_audience' ? 'gender_audience' : 'created_at', { ascending: false })
           .order('created_at', { ascending: false })
           .limit(50);
 
@@ -228,6 +233,8 @@ function JobsListingPage() {
                 ))}
               </div>
             )}
+
+            {!loading && <PageText text={text} className="mt-12" />}
 
             <RelatedLinks sel={sel} />
           </div>

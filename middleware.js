@@ -27,7 +27,8 @@ import {
   cleanCity,
 } from './src/seo/config.js';
 import { fetchSitemapJobs, buildSitemap } from './src/seo/sitemap.js';
-import { INSIGHTS_FIELDS, insightsHtml, staticPageHtml } from './src/seo/pages.js';
+import { INSIGHTS_FIELDS, insightsHtml, pageTextHtml, staticPageHtml } from './src/seo/pages.js';
+import { POPULAR, TEXT_FIELDS, homeText, listingText } from './src/seo/texts.js';
 
 export const config = {
   matcher: ['/((?!api/|assets/|_vercel/).*)'],
@@ -124,8 +125,38 @@ async function rest(path, { count = false } = {}) {
 
 async function fetchJobList(sel, limit = 30) {
   const filters = listingRestParams(sel);
-  const q = `jobs?select=${JOB_LIST_FIELDS}${filters ? `&${filters}` : ''}&order=created_at.desc&limit=${limit}`;
+  const byGender = FILTERS[sel.filter]?.field === 'gender_audience' ? 'gender_audience.desc,' : '';
+  const q = `jobs?select=${JOB_LIST_FIELDS}${filters ? `&${filters}` : ''}&order=${byGender}created_at.desc&limit=${limit}`;
   return rest(q, { count: true });
+}
+
+// Цифри й відповіді під вакансіями. Якщо база не відповіла, сторінка просто буде без них
+async function listingTextHtml(sel) {
+  try {
+    const filters = listingRestParams(sel);
+    const { data } = await rest(`jobs?select=${TEXT_FIELDS}&${filters}&limit=1000`);
+    return pageTextHtml(listingText(sel, data));
+  } catch (error) {
+    console.error('Listing text error:', error);
+    return '';
+  }
+}
+
+// Для головної потрібні всі вакансії, тому готовий текст тримаємо 15 хвилин
+const HOME_TEXT_TTL = 15 * 60 * 1000;
+let homeTextCache = { html: null, at: 0 };
+
+async function homeTextHtml() {
+  if (!homeTextCache.html || Date.now() - homeTextCache.at > HOME_TEXT_TTL) {
+    try {
+      const { data } = await rest(`jobs?select=${TEXT_FIELDS}&limit=1000`);
+      homeTextCache = { html: pageTextHtml(homeText(data)), at: Date.now() };
+    } catch (error) {
+      console.error('Home text error:', error);
+      return homeTextCache.html || pageTextHtml(homeText([]));
+    }
+  }
+  return homeTextCache.html;
 }
 
 // ---------- HTML-фрагменти ----------
@@ -215,12 +246,13 @@ async function resolvePage(pathname) {
   // Головна
   if (pathname === '/') {
     const page = STATIC_PAGES['/'];
-    const { data } = await fetchJobList({}, 30).catch(() => ({ data: [] }));
+    const [{ data }, text] = await Promise.all([fetchJobList({}, 30).catch(() => ({ data: [] })), homeTextHtml()]);
+    const popular = POPULAR.map(({ to, label }) => `<a href="${to}">${esc(label)}</a>`).join(' · ');
     return {
       status: 200,
       head: { title: page.title, description: page.description, canonical: '/' },
       body: wrapBody(
-        `<h1>Робота в Чехії для українців</h1><p>${esc(page.description)}</p><h2>Свіжі вакансії</h2>${jobLinksHtml(data)}${navLinksHtml()}`,
+        `<h1>Робота в Чехії для українців</h1><p>${esc(page.description)}</p><h2>Свіжі вакансії</h2>${jobLinksHtml(data)}${text}<p>${popular}</p>${navLinksHtml()}`,
       ),
     };
   }
@@ -275,7 +307,7 @@ async function resolvePage(pathname) {
   if (cityMatch) {
     const slug = cityMatch[1];
     if (!CITIES[slug]) return notFound();
-    const { data, total } = await fetchJobList({ city: slug });
+    const [{ data, total }, text] = await Promise.all([fetchJobList({ city: slug }), listingTextHtml({ city: slug })]);
     const meta = cityMeta(slug, total);
     return {
       status: 200,
@@ -286,7 +318,7 @@ async function resolvePage(pathname) {
         noindex: total === 0,
         ld: [breadcrumb(`Робота в ${CITIES[slug].nameLoc}`, `/city/${slug}`)],
       },
-      body: wrapBody(`<h1>${esc(meta.h1)}</h1><p>${esc(meta.description)}</p>${jobLinksHtml(data)}${navLinksHtml()}`),
+      body: wrapBody(`<h1>${esc(meta.h1)}</h1><p>${esc(meta.description)}</p>${jobLinksHtml(data)}${text}${navLinksHtml()}`),
     };
   }
 
@@ -295,7 +327,7 @@ async function resolvePage(pathname) {
   if (listMatch) {
     const sel = parseListingParams(listMatch[1], listMatch[2], listMatch[3]);
     if (!sel.valid) return notFound();
-    const { data, total } = await fetchJobList(sel);
+    const [{ data, total }, text] = await Promise.all([fetchJobList(sel), listingTextHtml(sel)]);
     const meta = listingMeta(sel, total);
     const path = listingPath(sel);
     return {
@@ -307,7 +339,7 @@ async function resolvePage(pathname) {
         noindex: !shouldIndexListing(sel, total),
         ld: [breadcrumb(meta.h1, path)],
       },
-      body: wrapBody(`<h1>${esc(meta.h1)}</h1><p>${esc(meta.description)}</p>${jobLinksHtml(data)}${navLinksHtml()}`),
+      body: wrapBody(`<h1>${esc(meta.h1)}</h1><p>${esc(meta.description)}</p>${jobLinksHtml(data)}${text}${navLinksHtml()}`),
     };
   }
 

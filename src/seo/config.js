@@ -119,10 +119,10 @@ export const CITIES = {
     desc: 'історичне місто з розвиненою економікою',
   },
   ceske: {
-    name: 'Чеське Будейовіце',
+    name: 'Чеські Будейовиці',
     nameLoc: 'Чеських Будейовицях',
     nameCs: 'České Budějovice',
-    variants: ['České Budějovice', 'Ceske Budejovice', 'Будейовіце'],
+    variants: ['České Budějovice', 'Ceske Budejovice', 'Будейовіце', 'Будейовиц'],
     desc: 'промисловий центр півдня Чехії',
   },
   mlada: {
@@ -163,7 +163,8 @@ export const CITIES = {
 };
 
 // ========== ФІЛЬТРИ (умови роботи) ==========
-// field/value — точна відповідність колонці таблиці jobs
+// field/value — точна відповідність колонці таблиці jobs.
+// Кілька значень: підходить будь-яке. «Для всіх» показуємо і жінкам, і чоловікам, як у фільтрах на сайті
 export const FILTERS = {
   ubytovani: {
     name: 'з житлом',
@@ -197,15 +198,22 @@ export const FILTERS = {
     name: 'для чоловіків',
     title: 'Робота для чоловіків',
     field: 'gender_audience',
-    value: 'male',
-    desc: 'Вакансії для чоловіків',
+    value: ['male', 'all'],
+    desc: 'Вакансії, на які беруть чоловіків',
   },
   'dlya-zhinok': {
     name: 'для жінок',
     title: 'Робота для жінок',
     field: 'gender_audience',
-    value: 'female',
-    desc: 'Вакансії для жінок',
+    value: ['female', 'all'],
+    desc: 'Вакансії, на які беруть жінок',
+  },
+  'bez-poserednykiv': {
+    name: 'без посередників',
+    title: 'Робота без посередників',
+    field: 'work_type',
+    value: 'direct',
+    desc: 'Вакансії напряму від роботодавця, не через агентство',
   },
   'oficiyne-pracevlashtuvannya': {
     name: 'з офіційним працевлаштуванням',
@@ -311,7 +319,7 @@ export function listingMeta({ profession, city, filter }, count) {
   );
   if (p) parts.push(`${p.desc}.`);
   if (f) parts.push(`${f.desc}.`);
-  parts.push('Прямі роботодавці, житло, офіційне працевлаштування для українців.');
+  parts.push('Зарплата, житло й договір видно одразу. Відгукнутися можна безкоштовно.');
   return { h1, title, description: parts.join(' ') };
 }
 
@@ -321,8 +329,9 @@ export function cityMeta(citySlug, count) {
   const h1 = `Робота в ${c.nameLoc} для українців`;
   return {
     h1,
-    title: `Робота в ${c.nameLoc} (${c.nameCs}) — ${countPhrase(count)} для українців | ${SITE_NAME}`,
-    description: `Актуальна робота в ${c.nameLoc} (${c.nameCs}) для українців: ${countPhrase(count)} на складах, заводах, будівництві. Робота з житлом і без чеської мови. ${c.nameCs} — ${c.desc}.`,
+    // Люди шукають і «робота Прага», і «робота в Празі», тому в заголовку є обидві форми
+    title: `Робота ${c.name} — ${countPhrase(count)} в ${c.nameLoc} для українців | ${SITE_NAME}`,
+    description: `Робота ${c.name} (${c.nameCs}) для українців: ${countPhrase(count)} в ${c.nameLoc}: склади, заводи, прибирання та інша робота. З житлом, без чеської мови, без посередників, для жінок, чоловіків і пар.`,
   };
 }
 
@@ -340,7 +349,7 @@ export function jobMatches(job, { profession, city, filter }) {
   if (profession && job.industry !== PROFESSIONS[profession].industry) return false;
   if (filter) {
     const f = FILTERS[filter];
-    if (job[f.field] !== f.value) return false;
+    if (![f.value].flat().includes(job[f.field])) return false;
   }
   if (city && !jobMatchesCity(job, city)) return false;
   return true;
@@ -350,7 +359,7 @@ export function jobMatches(job, { profession, city, filter }) {
 export function applyListingQuery(query, { profession, city, filter }) {
   let q = query;
   if (profession) q = q.eq('industry', PROFESSIONS[profession].industry);
-  if (filter) q = q.eq(FILTERS[filter].field, FILTERS[filter].value);
+  if (filter) q = q.in(FILTERS[filter].field, [FILTERS[filter].value].flat());
   if (city) {
     const ors = CITIES[city].variants
       .flatMap((v) => [`city.ilike."*${v}*"`, `normalized_city.ilike."*${v}*"`])
@@ -364,7 +373,7 @@ export function applyListingQuery(query, { profession, city, filter }) {
 export function listingRestParams({ profession, city, filter }) {
   const params = [];
   if (profession) params.push(`industry=eq.${encodeURIComponent(PROFESSIONS[profession].industry)}`);
-  if (filter) params.push(`${FILTERS[filter].field}=eq.${encodeURIComponent(String(FILTERS[filter].value))}`);
+  if (filter) params.push(`${FILTERS[filter].field}=in.(${[FILTERS[filter].value].flat().join(',')})`);
   if (city) {
     const ors = CITIES[city].variants
       .flatMap((v) => [`city.ilike."*${v}*"`, `normalized_city.ilike."*${v}*"`])
@@ -521,11 +530,16 @@ export function buildJobPosting(job) {
 }
 
 // ========== СТАТИЧНІ СТОРІНКИ ==========
+export const currentYear = () => new Date().getFullYear();
+
 export const STATIC_PAGES = {
   '/': {
-    title: 'Робота в Чехії для українців — свіжі вакансії з житлом | Robota-CZ',
+    // Рік рахується сам: 1 січня в заголовку з'явиться новий
+    get title() {
+      return `Робота в Чехії для українців ${currentYear()} — вакансії з житлом | Robota-CZ`;
+    },
     description:
-      'Робота в Чехії для українців: свіжі вакансії від прямих роботодавців у Празі, Брно, Пльзені та по всій Чехії. Робота з житлом, без чеської, для пар. Безкоштовно.',
+      'Робота в Чехії для українців: вакансії в Празі, Брно, Пльзені та по всій країні. З житлом, без чеської, без посередників, для жінок, чоловіків і пар. Безкоштовно.',
     changefreq: 'daily',
     priority: 1.0,
   },

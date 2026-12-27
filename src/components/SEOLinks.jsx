@@ -3,6 +3,7 @@
 // міста, професії, умови та популярні комбінації.
 import { Link } from 'react-router-dom';
 import { PROFESSIONS, CITIES, FILTERS, listingPath } from '../seo/config';
+import { POPULAR } from '../seo/texts';
 
 const chip =
   'rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700';
@@ -50,6 +51,11 @@ function SEOLinks({ className = '' }) {
       </Group>
 
       <Group title="Популярні пошуки">
+        {POPULAR.map(({ to, label }) => (
+          <Link key={to} to={to} className={chip}>
+            {label}
+          </Link>
+        ))}
         {TOP_CITIES.flatMap((citySlug) =>
           TOP_PROFESSIONS.map((profSlug) => (
             <Link
@@ -61,15 +67,6 @@ function SEOLinks({ className = '' }) {
             </Link>
           )),
         )}
-        {TOP_CITIES.slice(0, 3).map((citySlug) => (
-          <Link
-            key={`ubytovani-${citySlug}`}
-            to={listingPath({ filter: 'ubytovani', city: citySlug })}
-            className={chip}
-          >
-            Робота з житлом в {CITIES[citySlug].nameLoc}
-          </Link>
-        ))}
       </Group>
 
       <Group title="Корисне">

@@ -8,6 +8,8 @@ import { plural } from '../utils/plural';
 import JobCard from './JobCard';
 import SEO from './SEO';
 import NotFound from './NotFound';
+import PageText from './PageText';
+import { useListingText } from '../utils/useListingText';
 import {
   CITIES,
   PROFESSIONS,
@@ -28,6 +30,7 @@ function CityPage() {
   const [totalCount, setTotalCount] = useState(0);
 
   const city = CITIES[citySlug];
+  const text = useListingText({ city: city ? citySlug : null });
 
   useEffect(() => {
     if (!city) return undefined;
@@ -104,10 +107,10 @@ function CityPage() {
                 {meta.h1}
               </h1>
               <p className="mt-3 max-w-3xl text-[17px] leading-normal text-[#1E4A3E]">
-                {city.nameCs} — {city.desc}.{' '}
+                {city.name} ({city.nameCs}): {city.desc}.{' '}
                 {loading
                   ? 'Завантаження вакансій…'
-                  : `${totalCount} ${plural(totalCount, 'актуальна вакансія', 'актуальні вакансії', 'актуальних вакансій')} від роботодавців, які беруть українців: склади, заводи, будівництво, прибирання, з житлом і без знання чеської.`}
+                  : `${totalCount} ${plural(totalCount, 'актуальна вакансія', 'актуальні вакансії', 'актуальних вакансій')} для українців, з житлом і без нього, напряму й через агентства.`}
               </p>
             </div>
 
@@ -131,6 +134,8 @@ function CityPage() {
                 ))}
               </div>
             )}
+
+            {!loading && <PageText text={text} className="mt-12" />}
 
             <nav aria-label="Категорії в місті" className="mt-8 space-y-6 border-t border-slate-100 pt-6">
               <div>
