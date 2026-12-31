@@ -8,12 +8,15 @@ const SHOWN = 50;
 // Вакансії сторінки міста чи категорії. Беремо їх із уже завантаженого списку, без нового запиту до бази.
 // total і text рахуються за всіма вакансіями сторінки, а не лише за тими, що показані картками
 export function useListing({ profession = null, city = null, filter = null }) {
-  const { rows, isLoading, error } = useJobs();
+  const { rows, isLoading, error, refreshJobs } = useJobs();
+  // Поки список оновлюється, показуємо попередній. error лише тоді, коли показати нічого
+  const loading = isLoading && !rows.length;
+  const failed = Boolean(error) && !rows.length;
 
   return useMemo(() => {
     const sel = { profession, city, filter };
     const empty = !profession && !city && !filter;
-    if (isLoading || empty) return { jobs: [], total: 0, text: null, loading: isLoading, error };
+    if (loading || failed || empty) return { jobs: [], total: 0, text: null, loading, failed, retry: refreshJobs };
 
     const found = rows.filter((job) => jobMatches(job, sel));
     // На сторінках «для жінок» і «для чоловіків» спершу саме такі вакансії, потім «для всіх»
@@ -24,6 +27,6 @@ export function useListing({ profession = null, city = null, filter = null }) {
         (byGender ? b.gender_audience.localeCompare(a.gender_audience) : 0) ||
         new Date(b.created_at) - new Date(a.created_at),
     );
-    return { jobs: jobs.slice(0, SHOWN), total: found.length, text: listingText(sel, found), loading: false, error };
-  }, [rows, isLoading, error, profession, city, filter]);
+    return { jobs: jobs.slice(0, SHOWN), total: found.length, text: listingText(sel, found), loading, failed, retry: refreshJobs };
+  }, [rows, loading, failed, refreshJobs, profession, city, filter]);
 }

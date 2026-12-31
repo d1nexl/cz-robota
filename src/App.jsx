@@ -1,4 +1,3 @@
-// update APP.jsx
 import { Suspense, useState, useEffect, useCallback } from 'react';
 import {
   BrowserRouter,
@@ -40,6 +39,8 @@ import { GigsProvider } from './components/contexts/GigsContext';
 import { AnimatePresence } from 'framer-motion';
 import DetailOverlay from './components/DetailOverlay';
 import useCardGlow from './utils/useCardGlow';
+import { getVisitorId } from './utils/visitorId';
+import ErrorBoundary from './components/ErrorBoundary';
 import { Once, PageLoading, lazyPart, useIdle, usePreload } from './utils/lazyPart';
 
 // Головна вантажиться одразу, решта сторінок і вікон окремими файлами
@@ -158,17 +159,6 @@ function LoadingScreen() {
   );
 }
 
-function getVisitorId() {
-  let visitorId = localStorage.getItem('visitor_id');
-
-  if (!visitorId) {
-    visitorId = crypto.randomUUID();
-    localStorage.setItem('visitor_id', visitorId);
-  }
-
-  return visitorId;
-}
-
 async function trackVisitDirect(pathname) {
   try {
     const visitorId = getVisitorId();
@@ -230,9 +220,6 @@ function AppContent() {
     isRegisterOpen,
     setIsRoleModalOpen,
     logout,
-    getUserRole,
-    // setShowEmailConfirmationMessage,
-    currentUser,
   } = useAuth();
 
   const { showToast } = useToast();
@@ -262,27 +249,21 @@ function AppContent() {
   }, [location.pathname]);
 
   useEffect(() => {
-    const checkAdmin = async () => {
-      console.log('🔍 Checking admin for user:', user?.id);
-      if (user?.id) {
-        try {
-          const { data, error } = await supabase
-            .from('admins')
-            .select('user_id')
-            .eq('user_id', user.id)
-            .single();
-          console.log('🔍 Admin check result:', data, error);
-          setIsAdmin(!!data);
-        } catch (err) {
-          console.error('Admin check error:', err);
-          setIsAdmin(false);
-        }
-      } else {
-        console.log('🔍 No user, setting isAdmin false');
-        setIsAdmin(false);
-      }
+    setIsAdmin(false);
+    if (!user?.id) return undefined;
+    let live = true;
+    supabase
+      .from('admins')
+      .select('user_id')
+      .eq('user_id', user.id)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (error) console.error('Admin check error:', error);
+        if (live) setIsAdmin(Boolean(data));
+      });
+    return () => {
+      live = false;
     };
-    checkAdmin();
   }, [user?.id]);
 
   useEffect(() => {
@@ -325,7 +306,6 @@ function AppContent() {
           return;
         }
 
-        console.log('✅ Registration campaign attached:', lastCampaignCode);
       } catch (error) {
         console.error('Campaign attribution error:', error);
       }
@@ -333,76 +313,6 @@ function AppContent() {
 
     attachCampaignToProfile();
   }, [user?.id]);
-
-  // Обробка підтвердження email
-  // useEffect(() => {
-  //   const handleEmailConfirmation = async () => {
-  //     const hashParams = new URLSearchParams(window.location.hash.substring(1));
-  //     const accessToken = hashParams.get("access_token");
-  //     const refreshToken = hashParams.get("refresh_token");
-  //     const type = hashParams.get("type");
-
-  //     const searchParams = new URLSearchParams(window.location.search);
-  //     const code = searchParams.get("code");
-
-  //     if (accessToken && type === "email_confirmation") {
-  //       try {
-  //         const { data, error } = await supabase.auth.setSession({
-  //           access_token: accessToken,
-  //           refresh_token: refreshToken || "",
-  //         });
-  //         if (error) throw error;
-  //         window.history.replaceState(
-  //           {},
-  //           document.title,
-  //           window.location.pathname,
-  //         );
-  //         showToast(
-  //           "✅ Email успішно підтверджено! Тепер ви можете увійти.",
-  //           "success",
-  //           6000,
-  //         );
-  //         setShowEmailConfirmationMessage(false);
-  //         setTimeout(() => setIsLoginOpen(true), 500);
-  //       } catch (error) {
-  //         showToast(
-  //           "Помилка підтвердження email. Спробуйте знову.",
-  //           "error",
-  //           5000,
-  //         );
-  //       }
-  //       return;
-  //     }
-
-  //     if (code && !accessToken) {
-  //       setTimeout(() => {
-  //         showToast(
-  //           "✅ Email успішно підтверджено! Тепер ви можете увійти.",
-  //           "success",
-  //           6000,
-  //         );
-  //         setShowEmailConfirmationMessage(false);
-  //         window.history.replaceState(
-  //           {},
-  //           document.title,
-  //           window.location.pathname,
-  //         );
-  //         setTimeout(() => setIsLoginOpen(true), 300);
-  //       }, 1000);
-  //     }
-  //   };
-  //   handleEmailConfirmation();
-  // }, [setShowEmailConfirmationMessage, setIsLoginOpen, showToast]);
-
-  // Автоматичне перемикання типу
-  // useEffect(() => {
-  //   const userRole = getUserRole();
-  //   if (userRole === "employer") {
-  //     setListingType("resume");
-  //   } else if (userRole === "jobseeker") {
-  //     setListingType("vacancy");
-  //   }
-  // }, [user, getUserRole]);
 
   // Скрол вверх
   useEffect(() => {
@@ -421,16 +331,6 @@ function AppContent() {
     setSearchQuery('');
     setFilters(EMPTY_FILTERS);
     showToast('Всі фільтри та пошук скинуто', 'info', 2000);
-  }
-
-  function handleHomeRefresh() {
-    navigate('/');
-    setRefreshKey((prev) => prev + 1);
-
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth',
-    });
   }
 
   // Часткова зміна фільтрів з головного екрана. Галузь і житло є лише у вакансій.
@@ -464,10 +364,6 @@ function AppContent() {
   };
 
   const handleNavigate = (page, link, userId = null) => {
-    console.log('🚀 handleNavigate called');
-    console.log('🚀 page:', page);
-    console.log('🚀 link:', link);
-
     if (page === 'profile') {
       navigate(userId ? `/profile/${userId}` : `/profile/${user?.id}`);
     } else if (page === 'saved') {
@@ -500,7 +396,6 @@ function AppContent() {
     } else if (page === 'support') {
       navigate('/support');
     } else if (page === 'insights') {
-      // ✅ ДОДАТИ ЦЕЙ РЯДОК
       navigate('/insights');
     } else if (page === 'gigs') {
       setListingType('gigs');
@@ -583,8 +478,6 @@ function AppContent() {
     <ResumeList
       filters={filters}
       searchQuery={searchQuery}
-      refreshKey={refreshKey}
-      onLoginClick={() => setIsLoginOpen(true)}
       onAddPostClick={() => setPostWindow('choose')}
     />
   )}
@@ -593,7 +486,6 @@ function AppContent() {
       filters={filters}
       searchQuery={searchQuery}
       onAddPostClick={() => setPostWindow('gig')}
-      onLoginClick={() => setIsLoginOpen(true)}
     />
   )}
 </main>
@@ -805,14 +697,7 @@ function AppContent() {
 function AppGate() {
   const { isLoading } = useAuth();
 
-  useEffect(() => {
-    console.log('🔄 AppGate - isLoading:', isLoading);
-  }, [isLoading]);
-
-  if (isLoading) {
-    console.log('⏳ Showing loading screen...');
-    return <LoadingScreen />;
-  }
+  if (isLoading) return <LoadingScreen />;
 
   return (
     <SavedJobsProvider>
@@ -832,11 +717,13 @@ function AppGate() {
 function App() {
   return (
     <HelmetProvider>
-      <BrowserRouter>
-        <AuthProvider>
-          <AppGate />
-        </AuthProvider>
-      </BrowserRouter>
+      <ErrorBoundary>
+        <BrowserRouter>
+          <AuthProvider>
+            <AppGate />
+          </AuthProvider>
+        </BrowserRouter>
+      </ErrorBoundary>
     </HelmetProvider>
   );
 }

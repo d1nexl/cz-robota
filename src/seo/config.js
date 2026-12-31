@@ -259,6 +259,13 @@ export const LEGACY_REDIRECTS = {
   '/jobs/vip-vakansiyi': '/',
 };
 
+// Стара адреса → нова або null. Старі назви професій трапляються і з містом: /jobs/logistika/brno
+export function legacyRedirect(pathname) {
+  if (LEGACY_REDIRECTS[pathname]) return LEGACY_REDIRECTS[pathname];
+  const [, old, rest] = pathname.match(/^(\/jobs\/[^/]+)(\/.+)$/) || [];
+  return old && LEGACY_REDIRECTS[old] && LEGACY_REDIRECTS[old] !== '/' ? LEGACY_REDIRECTS[old] + rest : null;
+}
+
 // ========== РОЗБІР АДРЕСИ /jobs/... ==========
 // Підтримує: /jobs/:a, /jobs/:a/:city, /jobs/:prof/:city/:filter
 // де :a — професія або фільтр.
@@ -400,7 +407,7 @@ export function parseSalary(salary) {
     : /міс|mes|měs|month/.test(str)
       ? 'MONTH'
       : null;
-  const nums = (str.replace(/(\d)[\s .](?=\d{3}\b)/g, '$1').match(/\d+/g) || [])
+  const nums = (str.replace(/(\d)[\s.](?=\d{3}\b)/g, '$1').match(/\d+/g) || [])
     .map((n) => parseInt(n, 10))
     .filter((n) => n > 0);
   if (!nums.length) return null;

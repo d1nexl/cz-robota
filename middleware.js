@@ -14,7 +14,7 @@ import {
   PROFESSIONS,
   FILTERS,
   STATIC_PAGES,
-  LEGACY_REDIRECTS,
+  legacyRedirect,
   parseListingParams,
   listingPath,
   listingMeta,
@@ -453,8 +453,9 @@ export default async function middleware(request) {
   }
 
   // старі адреси → нові (301)
-  if (LEGACY_REDIRECTS[pathname]) {
-    return Response.redirect(new URL(LEGACY_REDIRECTS[pathname], url.origin), 301);
+  const moved = legacyRedirect(pathname);
+  if (moved) {
+    return Response.redirect(new URL(moved, url.origin), 301);
   }
   if (pathname.startsWith('/category/')) {
     return Response.redirect(new URL('/', url.origin), 301);

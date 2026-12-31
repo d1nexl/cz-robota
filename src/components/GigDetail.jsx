@@ -1,5 +1,5 @@
 // src/components/Gigs/GigDetail.jsx
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -19,15 +19,15 @@ import {
 import { useToast } from './ToastContainer';
 import { useAuth } from './contexts/AuthContext';
 import { useGigs } from './contexts/GigsContext';
-import { supabase } from '../lib/supabase';
-import { getVisitorId } from '../utils/visitorId';
 import { extractIdFromSlug } from '../components/utils/slugify';
 import ReportModal from './ReportModal';
 import ShareModal from './ShareModal';
 import SEO from './SEO';
 import NotFound from './NotFound';
+import LoadFailed from './LoadFailed';
 import DetailSkeleton from './DetailSkeleton';
 import CalendarLeaf from './CalendarLeaf';
+import { useDetail } from '../utils/useDetail';
 import { useGoBack } from '../utils/useDetailLink';
 import { dateRange, toDate } from '../utils/gigDates';
 import { gigPay, parseSalary } from '../utils/salary';
@@ -48,137 +48,14 @@ function GigDetail({ onLoginClick, inPanel = false }) {
   const { gigs, getGigById } = useGigs();
   const { showToast } = useToast();
   const { user } = useAuth();
-  // Зі списку фушка вже завантажена, тому показуємо її одразу
-  const [gig, setGig] = useState(
-    () => gigs?.find((item) => item.id === actualId) || null,
-  );
-  const [employer, setEmployer] = useState(null);
-  const [loading, setLoading] = useState(!gig);
+  const { item: gig, person: employer, status, retry } = useDetail({
+    type: 'gigs',
+    id: actualId,
+    items: gigs,
+    getById: getGigById,
+  });
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
-  const incrementViewCount = async (itemId) => {
-  try {
-    const visitorId = getVisitorId();
-
-    // Перевіряємо чи був цей відвідувач вже
-    const { data: existingView, error: checkError } = await supabase
-      .from('unique_views')
-      .select('id')
-      .eq('visitor_id', visitorId)
-      .eq('item_id', itemId)
-      .eq('item_type', 'gigs')
-      .maybeSingle();
-
-    if (checkError) {
-      console.error('❌ Error checking existing view:', checkError);
-      return false;
-    }
-    
-    if (existingView) {
-      return false;
-    }
-
-    // Додаємо новий запис (тригер сам збільшить views)
-    const { error: insertError } = await supabase
-      .from('unique_views')
-      .insert({
-        user_id: user?.id || null,
-        visitor_id: visitorId,
-        item_id: itemId,
-        item_type: 'gigs',
-      });
-
-    if (insertError) {
-      if (insertError.code === '23505') {
-        return false;
-      }
-      console.error('❌ Error inserting view:', insertError);
-      throw insertError;
-    }
-
-    return true;
-  } catch (error) {
-    console.error('❌ Error incrementing view count:', error);
-    return false;
-  }
-};
-
-  useEffect(() => {
-    const fetchGig = async () => {
-      if (!actualId) {
-        setLoading(false);
-        return;
-      }
-
-      const wasIncremented = await incrementViewCount(actualId);
-      const foundGig = await getGigById(actualId);
-
-      if (!foundGig) {
-        setGig(null);
-        setLoading(false);
-        return;
-      }
-
-      const updatedGig = wasIncremented
-        ? { ...foundGig, views: (foundGig.views ?? 0) + 1 }
-        : foundGig;
-
-      setGig(updatedGig);
-
-      if (foundGig?.user_id) {
-        const { data: profileData, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', foundGig.user_id)
-          .single();
-
-        if (!error && profileData) {
-          const { data: reviewsData } = await supabase
-            .from('profile_reviews')
-            .select('rating')
-            .eq('profile_id', foundGig.user_id);
-
-          let avgRating = 0;
-          if (reviewsData && reviewsData.length > 0) {
-            const sum = reviewsData.reduce((acc, rev) => acc + rev.rating, 0);
-            avgRating = sum / reviewsData.length;
-          }
-
-          setEmployer({
-            id: profileData.id,
-            name: profileData.name || 'Користувач',
-            avatar_url: profileData.avatar_url,
-            joined_date: profileData.joined_date,
-            rating: avgRating,
-            reviews_count: reviewsData?.length || 0,
-            isVerifiedEmployer: profileData.is_verified_employer || false,
-          });
-        } else {
-          setEmployer({
-            id: foundGig.user_id,
-            name: `Користувач ${foundGig.user_id.slice(0, 8)}`,
-            avatar_url: null,
-            joined_date: null,
-            rating: 0,
-            reviews_count: 0,
-            isVerifiedEmployer: false,
-          });
-        }
-      }
-
-      setLoading(false);
-    };
-
-    fetchGig();
-  }, [actualId, getGigById, user?.id]);
-
-  const formatDateRange = () => {
-    if (!gig?.start_date && !gig?.end_date) return 'Дата не вказана';
-    const start = new Date(gig.start_date).toLocaleDateString('uk-UA');
-    const end = new Date(gig.end_date).toLocaleDateString('uk-UA');
-    return `${start} – ${end}`;
-  };
-
   const formatJobDate = (dateString) => {
     if (!dateString) return '';
     const date = new Date(dateString);
@@ -212,21 +89,33 @@ function GigDetail({ onLoginClick, inPanel = false }) {
     return map[transport] || transport;
   };
 
-  const generateMetaDescription = () => {
-    if (!gig) return '';
-    return `Фушка (підробіток): ${gig.title} в ${gig.city}. Оплата: ${gig.salary}. Період: ${formatDateRange()}. ${gig.description?.substring(0, 150)}`;
+  // Порожнє в описі для Google пропускаємо
+  const metaDescription = () => {
+    const when = dateRange(toDate(gig.start_date), toDate(gig.end_date));
+    return [
+      `Фушка (підробіток): ${gig.title} в ${gig.city}.`,
+      gig.salary && `Оплата: ${gig.salary}.`,
+      when && `Коли: ${when}.`,
+      gig.description,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .slice(0, 200);
   };
 
   const isTopGig = gig?.is_top === true;
   const isVipGig = gig?.is_vip === true;
 
-  if (loading) {
+  if (status === 'loading') {
     return (
       <div className={inPanel ? '' : 'min-h-screen pt-10'}>
         <DetailSkeleton />
       </div>
     );
   }
+
+  if (status === 'failed') return <LoadFailed path={`/gig/${actualId}`} onRetry={retry} />;
 
   if (!gig) {
     return (
@@ -279,7 +168,7 @@ function GigDetail({ onLoginClick, inPanel = false }) {
     <>
       <SEO
         title={`${gig.title} — підробіток (фушка) в ${gig.city} | Robota-CZ`}
-        description={generateMetaDescription().replace(/\s+/g, ' ').slice(0, 200)}
+        description={metaDescription()}
         path={`/gig/${gig.id}`}
       />
 

@@ -6,6 +6,7 @@ import JobCard from './JobCard';
 import SEO from './SEO';
 import NotFound from './NotFound';
 import PageText from './PageText';
+import { PageError } from './page/parts';
 import { useListing } from '../utils/useListing';
 import {
   CITIES,
@@ -22,7 +23,7 @@ function CityPage() {
   const { citySlug } = useParams();
   const navigate = useNavigate();
   const city = CITIES[citySlug];
-  const { jobs, total: totalCount, text, loading } = useListing({ city: city ? citySlug : null });
+  const { jobs, total: totalCount, text, loading, failed, retry } = useListing({ city: city ? citySlug : null });
 
   if (!city) return <NotFound />;
 
@@ -47,7 +48,7 @@ function CityPage() {
         title={meta.title}
         description={meta.description}
         path={`/city/${citySlug}`}
-        noindex={!loading && totalCount === 0}
+        noindex={!loading && !failed && totalCount === 0}
         jsonLd={breadcrumbs}
       />
 
@@ -70,11 +71,13 @@ function CityPage() {
                 {city.name} ({city.nameCs}): {city.desc}.{' '}
                 {loading
                   ? 'Завантаження вакансій…'
-                  : `${totalCount} ${plural(totalCount, 'актуальна вакансія', 'актуальні вакансії', 'актуальних вакансій')} для українців, з житлом і без нього, напряму й через агентства.`}
+                  : !failed && `${totalCount} ${plural(totalCount, 'актуальна вакансія', 'актуальні вакансії', 'актуальних вакансій')} для українців, з житлом і без нього, напряму й через агентства.`}
               </p>
             </div>
 
-            {loading ? (
+            {failed ? (
+              <PageError onRetry={retry} />
+            ) : loading ? (
               <div className="flex justify-center py-12">
                 <div className="h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-emerald-600" />
               </div>

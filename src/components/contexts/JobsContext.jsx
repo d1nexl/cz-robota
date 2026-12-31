@@ -1,126 +1,63 @@
-// src/components/contexts/JobsContext.jsx
-import {
-  createContext,
-  useContext,
-  useState,
-  useEffect,
-  useCallback,
-  useMemo,
-} from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { fetchRow } from '../../utils/fetchRow';
 import { JOB_FIELDS } from '../../utils/jobFields';
 import { loadJobs } from '../../utils/loadJobs';
 
 const JobsContext = createContext();
 
-export function JobsProvider({ children }) {
-  // rows: рядки бази як є, для карток на сторінках міст і категорій. jobs: вони ж для решти сайту
-  const [rows, setRows] = useState([]);
-  const jobs = useMemo(() => rows.map(transformJob), [rows]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
+function transformJob(job) {
+  return {
+    id: job.id,
+    title: job.title,
+    company: job.company,
+    city: job.city,
+    normalized_city: job.normalized_city || null,
+    salary: job.salary,
+    schedule: job.schedule,
+    tags: job.tags || [],
+    contacts: job.contacts || [],
+    description: job.description || '',
+    contract_type: job.contract_type,
+    contractType: job.contract_type,
+    work_type: job.work_type,
+    workType: job.work_type,
+    experience: job.experience,
+    language: job.language,
+    housing: job.housing,
+    housing_payment_type: job.housing_payment_type || null,
+    housing_price: job.housing_price ?? null,
+    housing_price_period: job.housing_price_period || null,
+    housing_note: job.housing_note || null,
+    medical_insurance: job.medical_insurance,
+    advances: job.advances,
+    couples: job.couples,
+    gender_audience: job.gender_audience,
+    remote: job.remote,
+    industry: job.industry,
+    image_url: job.image_url || null,
+    isVip: job.is_vip || false,
+    is_top: job.is_top || false,
+    top_at: job.top_at || null,
+    views: job.views ?? 0,
+    date: job.date || new Date(job.created_at).toLocaleDateString('uk-UA'),
+    created_at: job.created_at,
+    confirmed_at: job.confirmed_at,
+    user_id: job.user_id,
+  };
+}
 
-  // ─────────────────────────────────────────────
-  // Допоміжні функції
-  // ─────────────────────────────────────────────
-  function extractSalaryNumber(salaryString) {
-    if (!salaryString) return null;
-    const numbers = salaryString.toString().match(/\d+/g);
-    if (!numbers) return null;
-    return parseInt(numbers[0], 10);
-  }
+async function addJob(jobData) {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session?.user) throw new Error('Користувач не авторизований');
+  const now = new Date().toISOString();
 
-  function transformJob(job) {
-    return {
-      id: job.id,
-      title: job.title,
-      company: job.company,
-      city: job.city,
-      normalized_city: job.normalized_city || null,
-      salary: job.salary,
-      salary_value: extractSalaryNumber(job.salary),
-      schedule: job.schedule,
-      tags: job.tags || [],
-      contacts: job.contacts || [],
-      description: job.description || '',
-      contractType: job.contract_type,
-      workType: job.work_type,
-      experience: job.experience,
-      language: job.language,
-      housing: job.housing,
-      housing_payment_type: job.housing_payment_type || null,
-      housing_price: job.housing_price ?? null,
-      housing_price_period: job.housing_price_period || null,
-      housing_note: job.housing_note || null,
-      medical_insurance: job.medical_insurance,
-      advances: job.advances,
-      couples: job.couples,
-      gender_audience: job.gender_audience,
-      remote: job.remote,
-      industry: job.industry,
-      image_url: job.image_url || null,
-      isVip: job.is_vip || false,
-      is_top: job.is_top || false,
-      top_at: job.top_at || null,
-      views: job.views ?? 0,
-      date: job.date || new Date(job.created_at).toLocaleDateString('uk-UA'),
-      created_at: job.created_at,
-      confirmed_at: job.confirmed_at,
-      days_old: Math.floor(
-        (Date.now() - new Date(job.created_at).getTime()) / (1000 * 3600 * 24)
-      ),
-      user_id: job.user_id,
-      employerId: job.user_id,
-      employerName: job.profiles?.name || job.company,
-      employerRating: 4.5,
-      employerJoined: job.created_at,
-    };
-  }
-
-  // ─────────────────────────────────────────────
-  // fetchJobs — початкове завантаження для списку
-  // ─────────────────────────────────────────────
-  // changed: людина щойно щось змінила, тому читаємо прямо з бази
-  const fetchJobs = useCallback(async (options) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      setRows(await loadJobs(options));
-    } catch (error) {
-      console.error('❌ Error fetching jobs:', error);
-      setError(error.message);
-      setRows([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    console.log('🟢 JobsProvider mounted');
-    fetchJobs();
-  }, [fetchJobs]);
-
-  useEffect(() => {
-    const handleRefreshJobs = () => {
-      fetchJobs({ changed: true });
-    };
-    window.addEventListener('refresh-jobs', handleRefreshJobs);
-    return () => window.removeEventListener('refresh-jobs', handleRefreshJobs);
-  }, [fetchJobs]);
-
-  // ─────────────────────────────────────────────
-  // addJob
-  // ─────────────────────────────────────────────
-  const addJob = async (jobData) => {
-    console.log('🔵 addJob received industry:', jobData.industry);
-
-    try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session?.user) throw new Error('Користувач не авторизований');
-
-      const newJob = {
+  const { data, error } = await supabase
+    .from('jobs')
+    .insert([
+      {
         title: jobData.title,
         company: jobData.company,
         city: jobData.city,
@@ -149,82 +86,63 @@ export function JobsProvider({ children }) {
         is_top: false,
         top_at: null,
         user_id: session.user.id,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
+        created_at: now,
+        updated_at: now,
+      },
+    ])
+    .select()
+    .single();
 
-      const { data, error } = await supabase
-        .from('jobs')
-        .insert([newJob])
-        .select()
-        .single();
+  if (error) throw error;
+  // Список оновить подія refresh-jobs, яку надсилає вікно публікації
+  return data;
+}
 
-      if (error) throw error;
+export function JobsProvider({ children }) {
+  // rows: рядки бази як є, для карток на сторінках міст і категорій. jobs: вони ж для решти сайту
+  const [rows, setRows] = useState([]);
+  const jobs = useMemo(() => rows.map(transformJob), [rows]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const jobsRef = useRef(jobs);
+  jobsRef.current = jobs;
 
-      // Список оновить подія refresh-jobs, яку надсилає вікно публікації
-      return data;
-    } catch (error) {
-      console.error('Error adding job:', error);
-      throw error;
-    }
-  };
-
-  // ─────────────────────────────────────────────
-  // getJobById
-  // ─────────────────────────────────────────────
-  const getJobById = async (id) => {
+  // changed: людина щойно щось змінила, тому читаємо прямо з бази.
+  // Якщо не вийшло, лишаємо на екрані те, що вже завантажили
+  const fetchJobs = useCallback(async (options) => {
+    setIsLoading(true);
+    setError(null);
     try {
-      if (!id) return null;
-
-      const localJob = jobs.find((job) => job.id === id);
-      if (localJob) return localJob;
-
-      const isShortId =
-        id && !id.includes('-') && id.length >= 6 && id.length <= 12;
-
-      let query = supabase.from('jobs').select(JOB_FIELDS);
-
-      if (isShortId) {
-        console.log(`🔍 Searching for job with ID starting with: ${id}`);
-        query = query.ilike('id', `${id}%`);
-      } else {
-        query = query.eq('id', id);
-      }
-
-      const { data, error } = await query.maybeSingle();
-
-      if (error) {
-        console.error('❌ Error fetching job:', error);
-        return null;
-      }
-
-      if (!data) {
-        console.log(`⚠️ Job not found for ID: ${id}`);
-        return null;
-      }
-
-      return transformJob(data);
-    } catch (error) {
-      console.error('❌ Error fetching job:', error);
-      return null;
+      setRows(await loadJobs(options));
+    } catch (loadError) {
+      console.error('Jobs load error:', loadError);
+      setError(loadError.message);
+    } finally {
+      setIsLoading(false);
     }
-  };
+  }, []);
 
-  return (
-    <JobsContext.Provider
-      value={{
-        jobs,
-        rows,
-        isLoading,
-        error,
-        addJob,
-        getJobById,
-        refreshJobs: () => fetchJobs(),
-      }}
-    >
-      {children}
-    </JobsContext.Provider>
+  useEffect(() => {
+    fetchJobs();
+    const onRefresh = () => fetchJobs({ changed: true });
+    window.addEventListener('refresh-jobs', onRefresh);
+    return () => window.removeEventListener('refresh-jobs', onRefresh);
+  }, [fetchJobs]);
+
+  // null: такої вакансії немає. Якщо база не відповіла, кидає помилку
+  const getJobById = useCallback(async (id) => {
+    const known = jobsRef.current.find((job) => job.id === id);
+    if (known) return known;
+    const row = await fetchRow('jobs', JOB_FIELDS, id);
+    return row && transformJob(row);
+  }, []);
+
+  const value = useMemo(
+    () => ({ jobs, rows, isLoading, error, addJob, getJobById, refreshJobs: () => fetchJobs() }),
+    [jobs, rows, isLoading, error, getJobById, fetchJobs],
   );
+
+  return <JobsContext.Provider value={value}>{children}</JobsContext.Provider>;
 }
 
 export const useJobs = () => {

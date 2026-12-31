@@ -5,9 +5,10 @@ import ResumeCard from "./ResumeCard";
 import { useResumes } from "../components/contexts/ResumesContext";
 import ListHeader from "./ListHeader";
 import { salaryRank } from "../utils/salary";
+import { PageError } from "./page/parts";
 
 function ResumeList({ filters, searchQuery = "", onAddPostClick }) {
-  const { resumes, isLoading } = useResumes();
+  const { resumes, isLoading, error, refreshResumes } = useResumes();
 
   const [sort, setSort] = useState("newest");
 
@@ -15,12 +16,8 @@ function ResumeList({ filters, searchQuery = "", onAddPostClick }) {
     if (!searchQueryValue || searchQueryValue.trim() === "") return true;
 
     const query = searchQueryValue.toLowerCase().trim();
-    return (
-      resume.title.toLowerCase().includes(query) ||
-      resume.name.toLowerCase().includes(query) ||
-      resume.city.toLowerCase().includes(query) ||
-      (resume.skills &&
-        resume.skills.some((skill) => skill.toLowerCase().includes(query)))
+    return [resume.title, resume.name, resume.city, ...(resume.skills || [])].some((value) =>
+      String(value ?? "").toLowerCase().includes(query),
     );
   };
 
@@ -48,11 +45,12 @@ function ResumeList({ filters, searchQuery = "", onAddPostClick }) {
   const displayedResumes = getSortedResumes();
 
   const total = displayedResumes.length;
+  const failed = Boolean(error) && !resumes.length;
 
   return (
     <div id="resumes-section" className="w-full min-w-0 pb-14">
       <ListHeader
-        title={isLoading && total === 0 ? "Завантажуємо резюме" : `${total} резюме`}
+        title={failed ? "Резюме" : isLoading && total === 0 ? "Завантажуємо резюме" : `${total} резюме`}
         sort={sort}
         onSortChange={setSort}
         salaryLabel="з вищою зарплатою"
@@ -60,7 +58,9 @@ function ResumeList({ filters, searchQuery = "", onAddPostClick }) {
         onAdd={onAddPostClick}
       />
 
-      {total === 0 && !isLoading ? (
+      {failed ? (
+        <PageError onRetry={refreshResumes} />
+      ) : total === 0 && !isLoading ? (
         <div className="flex flex-col items-start gap-6 rounded-[28px] bg-white p-7 sm:flex-row sm:items-center sm:p-9">
           <span className="grid h-20 w-20 shrink-0 place-items-center rounded-3xl bg-[#DCEEFB] text-[#0B4A6F]">
             <Users size={38} strokeWidth={1.7} />

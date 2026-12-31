@@ -1,51 +1,53 @@
-import { createContext, useState, useContext, useEffect } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-const SavedJobsContext = createContext()
+const KEY = 'savedJobs';
+const SavedJobsContext = createContext();
+
+// Зіпсований запис у браузері не має ламати весь сайт
+function readSaved() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    return Array.isArray(saved) ? saved.filter((item) => item?.id) : [];
+  } catch {
+    return [];
+  }
+}
 
 export function SavedJobsProvider({ children }) {
-  const [savedJobs, setSavedJobs] = useState(() => {
-    const saved = localStorage.getItem('savedJobs')
-    return saved ? JSON.parse(saved) : []
-  })
+  const [savedJobs, setSavedJobs] = useState(readSaved);
 
   useEffect(() => {
-    localStorage.setItem('savedJobs', JSON.stringify(savedJobs))
-  }, [savedJobs])
+    try {
+      localStorage.setItem(KEY, JSON.stringify(savedJobs));
+    } catch (error) {
+      console.error('Saved jobs error:', error);
+    }
+  }, [savedJobs]);
 
-  const addToSaved = (job) => {
-    setSavedJobs(list => list.some(saved => saved.id === job.id) ? list : [...list, job])
-  }
+  const addToSaved = useCallback(
+    (job) => setSavedJobs((list) => (list.some(({ id }) => id === job.id) ? list : [...list, job])),
+    [],
+  );
 
   // Один id або одразу кілька
-  const removeFromSaved = (jobId) => {
-    const gone = [].concat(jobId)
-    setSavedJobs(list => list.filter(job => !gone.includes(job.id)))
-  }
+  const removeFromSaved = useCallback((ids) => {
+    const gone = [].concat(ids);
+    setSavedJobs((list) => list.filter(({ id }) => !gone.includes(id)));
+  }, []);
 
-  const isSaved = (jobId) => {
-    return savedJobs.some(job => job.id === jobId)
-  }
+  const value = useMemo(() => {
+    const isSaved = (jobId) => savedJobs.some(({ id }) => id === jobId);
+    const toggleSaved = (job) => (isSaved(job.id) ? removeFromSaved(job.id) : addToSaved(job));
+    return { savedJobs, addToSaved, removeFromSaved, isSaved, toggleSaved };
+  }, [savedJobs, addToSaved, removeFromSaved]);
 
-  const toggleSaved = (job) => {
-    if (isSaved(job.id)) {
-      removeFromSaved(job.id)
-    } else {
-      addToSaved(job)
-    }
-  }
-
-  return (
-    <SavedJobsContext.Provider value={{ savedJobs, addToSaved, removeFromSaved, isSaved, toggleSaved }}>
-      {children}
-    </SavedJobsContext.Provider>
-  )
+  return <SavedJobsContext.Provider value={value}>{children}</SavedJobsContext.Provider>;
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
 export const useSavedJobs = () => {
-  const context = useContext(SavedJobsContext)
+  const context = useContext(SavedJobsContext);
   if (!context) {
-    throw new Error('useSavedJobs must be used within a SavedJobsProvider')
+    throw new Error('useSavedJobs must be used within a SavedJobsProvider');
   }
-  return context
-}
+  return context;
+};

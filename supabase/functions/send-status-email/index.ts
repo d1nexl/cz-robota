@@ -4,13 +4,18 @@ import { Resend } from 'npm:resend';
 
 const resend = new Resend(Deno.env.get('RESEND_API_KEY'));
 
+const escapeHtml = (value: unknown) =>
+  String(value ?? '').replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+
+const TYPES = ['accepted', 'rejected', 'reply'];
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-const myApplicationsUrl = 'https://www.robota-cz.cz/applications/my';
+const myApplicationsUrl = 'https://robota-cz.cz/applications/my';
 
 function buildHtml({ type, jobTitle, employerName, replyText }: {
   type: 'accepted' | 'rejected' | 'reply';
@@ -18,6 +23,11 @@ function buildHtml({ type, jobTitle, employerName, replyText }: {
   employerName: string;
   replyText?: string;
 }) {
+  // Усе, що писали люди, вставляємо як текст: інакше в лист можна було б підсунути чужі посилання
+  jobTitle = escapeHtml(jobTitle);
+  employerName = escapeHtml(employerName);
+  const reply = escapeHtml(replyText).replace(/\n/g, '<br/>');
+
   const configs = {
     accepted: {
       emoji: '🎉',
@@ -76,7 +86,7 @@ function buildHtml({ type, jobTitle, employerName, replyText }: {
               <p style="margin:0; font-size:12px; color:#9ca3af; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">
                 Повідомлення від ${employerName}
               </p>
-              <p style="margin:0; font-size:15px; color:#374151; line-height:1.6;">${replyText || ''}</p>
+              <p style="margin:0; font-size:15px; color:#374151; line-height:1.6;">${reply}</p>
             </td>
           </tr>
         </table>
@@ -180,7 +190,7 @@ function buildHtml({ type, jobTitle, employerName, replyText }: {
                 Будь ласка, не відповідайте на цей лист.
               </p>
               <p style="margin:12px 0 0; font-size:12px; color:#d1d5db;">
-                © 2025 Robota CZ · <a href="https://www.robota-cz.cz" style="color:#10b981; text-decoration:none;">robota-cz.cz</a>
+                © ${new Date().getFullYear()} Robota CZ · <a href="https://robota-cz.cz" style="color:#10b981; text-decoration:none;">robota-cz.cz</a>
               </p>
             </td>
           </tr>
@@ -229,6 +239,9 @@ serve(async (req) => {
     if (!type || !applicationId) {
       return new Response('Missing type or applicationId', { status: 400, headers: corsHeaders });
     }
+    if (!TYPES.includes(type)) {
+      return new Response('Unknown type', { status: 400, headers: corsHeaders });
+    }
 
     // Отримуємо заявку
     const { data: application, error: appError } = await supabase
@@ -241,12 +254,20 @@ serve(async (req) => {
       return new Response('Application not found', { status: 404, headers: corsHeaders });
     }
 
+    // Лист про рішення надсилає лише той, кому відгукнулись. І лише про те, що справді збережено
+    if (application.employer_id !== user.id) {
+      return new Response('Forbidden', { status: 403, headers: corsHeaders });
+    }
+    if (type === 'reply' ? !application.employer_reply : application.status !== type) {
+      return new Response('Nothing to send', { status: 409, headers: corsHeaders });
+    }
+
     // Email кандидата — з таблиці profiles або з заявки
     const { data: applicantProfile } = await supabase
       .from('profiles')
       .select('email, name')
       .eq('id', application.applicant_id)
-      .single();
+      .maybeSingle();
 
     // Пошта лежить у закритій таблиці, тому читаємо її службовим ключем
     const admin = createClient(
@@ -271,7 +292,7 @@ serve(async (req) => {
       .from('profiles')
       .select('name')
       .eq('id', application.employer_id)
-      .single();
+      .maybeSingle();
 
     const employerName = employerProfile?.name || 'Роботодавець';
     const jobTitle = application.job_title || 'Вакансія';
@@ -282,7 +303,7 @@ serve(async (req) => {
       reply: `💬 Нова відповідь від роботодавця: ${jobTitle}`,
     };
 
-    const data = await resend.emails.send({
+    const { data, error: mailError } = await resend.emails.send({
       from: 'Robota CZ <jobs@robota-cz.cz>',
       to: applicantEmail,
       subject: subjectMap[type],
@@ -294,9 +315,10 @@ serve(async (req) => {
       }),
     });
 
-    console.log('Status email sent:', data);
+    if (mailError) throw new Error(`Resend: ${mailError.message}`);
+    console.log('Status email sent:', data?.id);
 
-    return new Response(JSON.stringify({ success: true, data }), {
+    return new Response(JSON.stringify({ success: true }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 200,
     });

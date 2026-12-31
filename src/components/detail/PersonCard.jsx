@@ -12,7 +12,7 @@ const joined = (value) => {
 
 // Хто розмістив оголошення
 function PersonCard({ title, person, userId, fallbackName = 'Користувач' }) {
-  const name = person?.name || fallbackName;
+  const name = person?.name || fallbackName || 'Без імені';
 
   return (
     <section className={card}>

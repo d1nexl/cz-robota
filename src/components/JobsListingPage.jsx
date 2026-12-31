@@ -7,6 +7,7 @@ import JobCard from './JobCard';
 import SEO from './SEO';
 import NotFound from './NotFound';
 import PageText from './PageText';
+import { PageError } from './page/parts';
 import { useListing } from '../utils/useListing';
 import {
   PROFESSIONS,
@@ -16,7 +17,7 @@ import {
   listingPath,
   listingMeta,
   shouldIndexListing,
-  LEGACY_REDIRECTS,
+  legacyRedirect,
 } from '../seo/config';
 
 const chip =
@@ -99,16 +100,16 @@ function JobsListingPage() {
     [params.profession, params.city, params.filter],
   );
 
-  const { jobs, total: totalCount, text, loading, error } = useListing(sel);
+  const { jobs, total: totalCount, text, loading, failed, retry } = useListing(sel);
 
-  if (LEGACY_REDIRECTS[location.pathname]) {
-    return <Navigate to={LEGACY_REDIRECTS[location.pathname]} replace />;
-  }
+  const moved = legacyRedirect(location.pathname);
+  if (moved) return <Navigate to={moved} replace />;
   if (!sel.valid) return <NotFound />;
 
   const path = listingPath(sel);
   const meta = listingMeta(sel, loading ? 0 : totalCount);
-  const indexable = loading || shouldIndexListing(sel, totalCount);
+  // Збій зв'язку це не порожня сторінка: з Google через нього не прибираємо
+  const indexable = loading || failed || shouldIndexListing(sel, totalCount);
 
   const breadcrumbs = {
     '@context': 'https://schema.org',
@@ -148,20 +149,12 @@ function JobsListingPage() {
               <p className="mt-3 text-[17px] text-[#1E4A3E]">
                 {loading
                   ? 'Завантаження вакансій…'
-                  : `${totalCount} ${plural(totalCount, 'актуальна вакансія', 'актуальні вакансії', 'актуальних вакансій')} для українців в Чехії`}
+                  : !failed && `${totalCount} ${plural(totalCount, 'актуальна вакансія', 'актуальні вакансії', 'актуальних вакансій')} для українців в Чехії`}
               </p>
             </div>
 
-            {error ? (
-              <div className="py-12 text-center">
-                <p className="text-red-500">Помилка завантаження: {error}</p>
-                <button
-                  onClick={() => window.location.reload()}
-                  className="mt-4 rounded-lg bg-emerald-500 px-4 py-2 text-white"
-                >
-                  Спробувати знову
-                </button>
-              </div>
+            {failed ? (
+              <PageError onRetry={retry} />
             ) : loading ? (
               <div className="flex justify-center py-12">
                 <div className="h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-emerald-600" />

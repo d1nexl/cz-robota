@@ -9,6 +9,7 @@ import { jobDistance } from '../utils/nearby';
 import { plural } from '../utils/plural';
 import { jobSource } from '../utils/jobSource';
 import { salaryRank } from '../utils/salary';
+import { PageError } from './page/parts';
 
 const TOP_DURATION = 3 * 24 * 60 * 60 * 1000;
 // Калькулятор займає дві клітинки сітки, тож ряди виходять повними
@@ -23,7 +24,7 @@ const listDate = (job) => {
 };
 
 function JobList({ filters, searchQuery = '', onReset }) {
-  const { jobs, isLoading } = useJobs();
+  const { jobs, isLoading, error, refreshJobs } = useJobs();
 
   const [sort, setSort] = useState('newest');
   const [visibleCount, setVisibleCount] = useState(FIRST_PAGE);
@@ -66,8 +67,6 @@ function JobList({ filters, searchQuery = '', onReset }) {
   const filteredJobs = useMemo(() => {
     return filterItems('vacancy', jobs, filters).filter((job) => isSearchMatch(job, searchQuery));
   }, [jobs, filters, searchQuery]);
-
-  // src/components/JobList.jsx - змінити функцію displayedJobs
 
   const displayedJobs = useMemo(() => {
     if (!filteredJobs || !Array.isArray(filteredJobs)) return [];
@@ -118,6 +117,8 @@ function JobList({ filters, searchQuery = '', onReset }) {
   }, [filteredJobs, sort, near]);
 
   const total = displayedJobs.length;
+  // Список не завантажився: це не те саме, що «за вашими умовами нічого немає»
+  const failed = Boolean(error) && !jobs.length;
 
   return (
     <div id="jobs-section" className="w-full min-w-0">
@@ -126,15 +127,19 @@ function JobList({ filters, searchQuery = '', onReset }) {
           aria-live="polite"
           className="font-display text-2xl font-bold tracking-[-0.03em] text-ink sm:text-[30px]"
         >
-          {isLoading && total === 0
-            ? 'Завантажуємо вакансії'
-            : `${total} ${plural(total, 'вакансія', 'вакансії', 'вакансій')}`}
+          {failed
+            ? 'Вакансії'
+            : isLoading && total === 0
+              ? 'Завантажуємо вакансії'
+              : `${total} ${plural(total, 'вакансія', 'вакансії', 'вакансій')}`}
         </h2>
         <SortMenu value={sort} onChange={setSort} salaryLabel="з вищою зарплатою" near={isNear} />
       </div>
 
+      {failed && <PageError onRetry={refreshJobs} />}
+
       <div className="grid grid-cols-1 gap-[18px] md:grid-cols-2 xl:grid-cols-3">
-        {total === 0 && !isLoading && (
+        {total === 0 && !isLoading && !failed && (
           <div className="flex flex-col items-start justify-center gap-4 rounded-[28px] bg-white p-7 xl:col-span-2">
             <p className="text-[17px] leading-normal text-ink">
               За цими умовами вакансій немає. Приберіть одну з умов або змініть

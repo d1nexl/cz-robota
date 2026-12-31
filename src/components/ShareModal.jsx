@@ -86,7 +86,9 @@ function ShareModal({ isOpen, onClose, title, url, modalTitle }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2200);
     } catch (error) {
+      // Буває у вбудованих браузерах: показуємо посилання, щоб його скопіювали руками
       console.error('Copy failed:', error);
+      window.prompt('Скопіюйте посилання', safeUrl);
     }
   };
 
@@ -100,7 +102,7 @@ function ShareModal({ isOpen, onClose, title, url, modalTitle }) {
         url: safeUrl,
       });
     } catch (error) {
-      console.log('Native share closed/cancelled:', error);
+      if (error.name !== 'AbortError') console.error('Share failed:', error);
     }
   };
 

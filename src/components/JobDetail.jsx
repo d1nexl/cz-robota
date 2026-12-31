@@ -30,10 +30,10 @@ import { useAuth } from '../components/contexts/AuthContext';
 import { useJobs } from '../components/contexts/JobsContext';
 import { supabase } from '../lib/supabase';
 import { loadOwnContacts } from '../utils/contacts';
-import { getVisitorId } from '../utils/visitorId';
 import { extractIdFromSlug } from '../components/utils/slugify';
 import SimilarJobs from './SimilarJobs';
 import DetailSkeleton from './DetailSkeleton';
+import { useDetail } from '../utils/useDetail';
 import { useGoBack } from '../utils/useDetailLink';
 import SalaryCalculator from './SalaryCalculator';
 import { formatKc, parseSalary, salaryParts } from '../utils/salary';
@@ -44,6 +44,7 @@ import { getJobTags } from '../components/utils/getJobTags';
 import ReportModal from './ReportModal';
 import SEO from './SEO';
 import NotFound from './NotFound';
+import LoadFailed from './LoadFailed';
 import { jobMeta, buildJobPosting } from '../seo/config';
 import ShareModal from './ShareModal';
 import ActionBar from './detail/ActionBar';
@@ -100,12 +101,12 @@ function JobDetail({ onLoginClick, inPanel = false }) {
   const { jobs, rows, getJobById } = useJobs();
   const { showToast } = useToast();
   const { user } = useAuth();
-  // Зі списку вакансія вже завантажена, тому показуємо її одразу
-  const [job, setJob] = useState(
-    () => jobs?.find((item) => item.id === actualId) || null,
-  );
-  const [employer, setEmployer] = useState(null);
-  const [loading, setLoading] = useState(!job);
+  const { item: job, person: employer, status, retry } = useDetail({
+    type: 'jobs',
+    id: actualId,
+    items: jobs,
+    getById: getJobById,
+  });
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [applyForm, setApplyForm] = useState({
     name: '',
@@ -127,118 +128,6 @@ function JobDetail({ onLoginClick, inPanel = false }) {
         .slice(0, 4),
     [rows, job],
   );
-
-  const incrementViewCount = async (itemId, type) => {
-    try {
-      const visitorId = getVisitorId();
-
-      const { data: existingView, error: checkError } = await supabase
-        .from('unique_views')
-        .select('id')
-        .eq('visitor_id', visitorId)
-        .eq('item_id', itemId)
-        .eq('item_type', type)
-        .maybeSingle();
-
-      if (checkError) throw checkError;
-      if (existingView) return false;
-
-      const { error: insertError } = await supabase
-        .from('unique_views')
-        .insert({
-          user_id: user?.id || null,
-          visitor_id: visitorId,
-          item_id: itemId,
-          item_type: type,
-        });
-
-      if (insertError) {
-        if (insertError.code === '23505') return false;
-        throw insertError;
-      }
-
-      const { error: incrementError } = await supabase.rpc('increment_views', {
-        table_name: type,
-        row_id: itemId,
-      });
-
-      if (incrementError) throw incrementError;
-      return true;
-    } catch (error) {
-      console.error('Error incrementing view count:', error);
-      return false;
-    }
-  };
-
-  useEffect(() => {
-    const fetchJob = async () => {
-      let wasIncremented = false;
-
-      if (actualId) {
-        // ✅ ВИКОРИСТОВУЄМО actualId
-        wasIncremented = await incrementViewCount(actualId, 'jobs');
-      }
-
-      const foundJob = await getJobById(actualId); // ✅ ВИКОРИСТОВУЄМО actualId
-
-      if (!foundJob) {
-        setJob(null);
-        setLoading(false);
-        return;
-      }
-
-      const updatedJob = wasIncremented
-        ? { ...foundJob, views: (foundJob.views ?? 0) + 1 }
-        : foundJob;
-
-      setJob(updatedJob);
-
-      if (foundJob?.user_id) {
-        const { data: profileData, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', foundJob.user_id)
-          .single();
-
-        if (!error && profileData) {
-          const { data: reviewsData } = await supabase
-            .from('profile_reviews')
-            .select('rating')
-            .eq('profile_id', foundJob.user_id);
-
-          let avgRating = 0;
-          if (reviewsData && reviewsData.length > 0) {
-            const sum = reviewsData.reduce((acc, rev) => acc + rev.rating, 0);
-            avgRating = sum / reviewsData.length;
-          }
-
-          setEmployer({
-            id: profileData.id,
-            name: profileData.name || 'Користувач',
-            avatar_url: profileData.avatar_url,
-            joined_date: profileData.joined_date,
-            rating: avgRating,
-            reviews_count: reviewsData?.length || 0,
-            isVerifiedEmployer: profileData.is_verified_employer || false,
-          });
-        } else {
-          setEmployer({
-            id: foundJob.user_id,
-            name: `Користувач ${foundJob.user_id.slice(0, 8)}`,
-            avatar_url: null,
-            joined_date: null,
-            rating: 0,
-            reviews_count: 0,
-            isVerifiedEmployer: false,
-          });
-        }
-      }
-
-      setLoading(false);
-    };
-
-    fetchJob();
-  }, [actualId, getJobById, user?.id]); // ✅ Залежність від actualId
 
   useEffect(() => {
     const fetchApplicantProfile = async () => {
@@ -285,6 +174,21 @@ function JobDetail({ onLoginClick, inPanel = false }) {
     setIsSubmitting(true);
 
     try {
+      const already = () => {
+        setShowApplyModal(false);
+        showToast('Ви вже відгукнулись на цю вакансію. Відповідь буде в «Моїх відгуках»', 'info', 5000);
+      };
+      const { data: sent } = await supabase
+        .from('job_applications')
+        .select('id')
+        .eq('job_id', job.id)
+        .eq('applicant_id', user.id)
+        .limit(1);
+      if (sent?.length) {
+        already();
+        return;
+      }
+
       const { data: application, error } = await supabase
         .from('job_applications')
         .insert({
@@ -292,11 +196,11 @@ function JobDetail({ onLoginClick, inPanel = false }) {
           job_title: job.title,
           employer_id: job.user_id,
           applicant_id: user.id,
-          applicant_name: applyForm.name,
-          applicant_phone: applyForm.phone,
-          applicant_email: applicantProfile?.email || null,
+          applicant_name: applyForm.name.trim(),
+          applicant_phone: applyForm.phone.trim(),
+          applicant_email: applicantProfile?.email || user.email || null,
           contact_method: applyForm.contactMethod,
-          message: applyForm.message || null,
+          message: applyForm.message.trim() || null,
           status: 'pending',
           created_at: new Date().toISOString(),
           job_contacts: Array.isArray(job.contacts) ? job.contacts : [],
@@ -304,11 +208,16 @@ function JobDetail({ onLoginClick, inPanel = false }) {
         .select()
         .single();
 
+      if (error?.code === '23505') {
+        already();
+        return;
+      }
       if (error) throw error;
 
-      await supabase.functions.invoke('send-job-application-email', {
-        body: { job, application },
-      });
+      // Лист роботодавцю йде у фоні: відгук уже збережено, чекати на пошту людині не треба
+      supabase.functions
+        .invoke('send-job-application-email', { body: { job: { id: job.id }, application } })
+        .then(({ error: mailError }) => mailError && console.error('Application email error:', mailError));
 
       showToast(
         "Відгук успішно надіслано! Роботодавець зв'яжеться з вами",
@@ -324,7 +233,7 @@ function JobDetail({ onLoginClick, inPanel = false }) {
       });
     } catch (error) {
       console.error('Error submitting application:', error);
-      showToast('Помилка при надсиланні відгуку', 'error', 3000);
+      showToast('Відгук не надіслано. Перевірте інтернет і спробуйте ще раз', 'error', 4000);
     } finally {
       setIsSubmitting(false);
     }
@@ -430,13 +339,15 @@ function JobDetail({ onLoginClick, inPanel = false }) {
     }
   };
 
-  if (loading) {
+  if (status === 'loading') {
     return (
       <div className={inPanel ? '' : 'min-h-screen pt-10'}>
         <DetailSkeleton />
       </div>
     );
   }
+
+  if (status === 'failed') return <LoadFailed path={`/job/${actualId}`} onRetry={retry} />;
 
   if (!job) {
     return (
@@ -518,9 +429,10 @@ function JobDetail({ onLoginClick, inPanel = false }) {
     if (onLoginClick) onLoginClick();
     else showToast('🔐 Будь ласка, увійдіть в акаунт', 'info', 3000);
   };
-  // На вакансію служби зайнятості відгукнутись через сайт не можна: роботодавець відгуку не побачить
+  // На вакансію служби зайнятості відгукнутись через сайт не можна: роботодавець відгуку не побачить.
+  // На власну теж
   const source = jobSource(job);
-  const apply = user && !source ? () => setShowApplyModal(true) : undefined;
+  const apply = user && !source && user.id !== job.user_id ? () => setShowApplyModal(true) : undefined;
   const showContacts = () =>
     document
       .getElementById('job-contacts')

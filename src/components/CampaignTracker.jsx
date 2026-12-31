@@ -1,21 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { supabase } from "../lib/supabase";
-
-function getVisitorId() {
-  let visitorId = localStorage.getItem("visitor_id");
-
-  if (!visitorId) {
-    visitorId =
-      typeof crypto !== "undefined" && crypto.randomUUID
-        ? crypto.randomUUID()
-        : `visitor_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
-
-    localStorage.setItem("visitor_id", visitorId);
-  }
-
-  return visitorId;
-}
+import { getVisitorId } from "../utils/visitorId";
 
 function getCampaignStorageKey(campaignCode) {
   return `campaign_tracked_${campaignCode}`;
@@ -41,13 +27,13 @@ export default function CampaignTracker() {
         const visitorId = getVisitorId();
 
         const {
-          data: { user },
-        } = await supabase.auth.getUser();
+          data: { session },
+        } = await supabase.auth.getSession();
 
         const payload = {
           campaign_code: campaignCode,
           visitor_id: visitorId,
-          user_id: user?.id || null,
+          user_id: session?.user.id || null,
           page: window.location.pathname,
           referrer: document.referrer || null,
           user_agent: navigator.userAgent || null,
@@ -65,7 +51,6 @@ export default function CampaignTracker() {
         sessionStorage.setItem(getCampaignStorageKey(campaignCode), "1");
         localStorage.setItem("last_campaign_code", campaignCode);
 
-        console.log("✅ Campaign click tracked:", campaignCode);
       } catch (error) {
         console.error("Campaign tracking error:", error);
       }

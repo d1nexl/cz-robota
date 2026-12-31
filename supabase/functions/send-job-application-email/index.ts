@@ -47,18 +47,29 @@ serve(async (req) => {
       return new Response('Unauthorized', { status: 401, headers: corsHeaders });
     }
 
-    const body = await req.json();
-    const { job, application } = body;
-
-    if (!job || !application) {
-      return new Response('Missing job or application data', { status: 400, headers: corsHeaders });
+    // Відгук беремо з бази, а не з того, що надіслав браузер: інакше будь-хто міг би слати роботодавцям свої листи
+    const applicationId = (await req.json())?.application?.id;
+    if (!applicationId) {
+      return new Response('Missing application', { status: 400, headers: corsHeaders });
+    }
+    const { data: application } = await supabase
+      .from('job_applications')
+      .select('job_id, applicant_name, applicant_phone, message, created_at')
+      .eq('id', applicationId)
+      .eq('applicant_id', user.id)
+      .maybeSingle();
+    if (!application) {
+      return new Response('Application not found', { status: 404, headers: corsHeaders });
+    }
+    // Лист іде одразу після відгуку. Давні відгуки вдруге не надсилаємо
+    if (Date.now() - new Date(application.created_at).getTime() > 15 * 60 * 1000) {
+      return new Response('Application is too old', { status: 409, headers: corsHeaders });
     }
 
-    // Роботодавця беремо з бази, а не з того, що надіслав браузер
     const { data: savedJob } = await supabase
       .from('jobs')
       .select('user_id, title')
-      .eq('id', job.id)
+      .eq('id', application.job_id)
       .maybeSingle();
 
     if (!savedJob?.user_id) {
@@ -67,9 +78,9 @@ serve(async (req) => {
 
     const { data: employerProfile, error: employerError } = await supabase
       .from('profiles')
-      .select('email, name')
+      .select('email')
       .eq('id', savedJob.user_id)
-      .single();
+      .maybeSingle();
 
     // Пошта лежить у закритій таблиці, тому читаємо її службовим ключем
     const admin = createClient(
@@ -88,18 +99,16 @@ serve(async (req) => {
       return new Response('Employer email not found', { status: 400, headers: corsHeaders });
     }
 
-
-    const employerName = employerProfile.name || 'Роботодавець';
-    const applicantEmail = user.email;
+    const applicantEmail = escapeHtml(user.email);
     const jobTitle = savedJob.title;
     const applicantName = escapeHtml(application.applicant_name);
     const applicantPhone = escapeHtml(application.applicant_phone);
-    const message = escapeHtml(application.message);
+    const message = escapeHtml(application.message).replace(/\n/g, '<br/>');
 
-    const inboxUrl = 'https://www.robota-cz.cz/applications/inbox';
-    const logoUrl = 'https://www.robota-cz.cz/logo.png';
+    const inboxUrl = 'https://robota-cz.cz/applications/inbox';
+    const logoUrl = 'https://robota-cz.cz/logo.png';
 
-    const data = await resend.emails.send({
+    const { data, error: mailError } = await resend.emails.send({
       from: 'Robota CZ <jobs@robota-cz.cz>',
       to: employerEmail,
       subject: `📩 Нова заявка на вакансію: ${jobTitle}`,
@@ -219,7 +228,7 @@ serve(async (req) => {
           <tr>
             <td style="padding: 32px 40px; text-align:center;">
               <a href="${inboxUrl}" style="display:inline-block; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color:#ffffff; font-size:16px; font-weight:700; text-decoration:none; padding:14px 36px; border-radius:12px; letter-spacing:0.3px;">
-                Переглянути в Inbox →
+                Переглянути відгук →
               </a>
             </td>
           </tr>
@@ -232,7 +241,7 @@ serve(async (req) => {
                 Будь ласка, не відповідайте на цей лист.
               </p>
               <p style="margin:12px 0 0; font-size:12px; color:#d1d5db;">
-                © 2025 Robota CZ · <a href="https://www.robota-cz.cz" style="color:#10b981; text-decoration:none;">robota-cz.cz</a>
+                © ${new Date().getFullYear()} Robota CZ · <a href="https://robota-cz.cz" style="color:#10b981; text-decoration:none;">robota-cz.cz</a>
               </p>
             </td>
           </tr>
@@ -247,9 +256,10 @@ serve(async (req) => {
       `,
     });
 
-    console.log('Email sent successfully:', data);
+    if (mailError) throw new Error(`Resend: ${mailError.message}`);
+    console.log('Application email sent:', data?.id);
 
-    return new Response(JSON.stringify({ success: true, data }), {
+    return new Response(JSON.stringify({ success: true }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 200,
     });

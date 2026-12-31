@@ -27,11 +27,6 @@ const DONE = {
   rejected: 'Кандидату надійде ввічлива відмова',
 };
 
-const NOTICE = {
-  accepted: 'зацікавився вашим відгуком',
-  rejected: 'відхилив ваш відгук',
-};
-
 const READY = [
   'Добрий день! Коли вам зручно поговорити по телефону?',
   'Добрий день! Коли ви можете почати працювати?',
@@ -273,12 +268,7 @@ function EmployerApplications() {
     change(app.id, patch);
     if (!quiet) showToast(DONE[status], status === 'rejected' ? 'info' : 'success', 3000);
     if (status === 'viewed') return;
-    notify(app, {
-      title: 'Статус вашого відгуку змінено',
-      message: `Роботодавець ${NOTICE[status]} на вакансію "${app.job_title || ''}"`,
-      type: 'status_change',
-      metadata: { old_status: app.status, new_status: status },
-    });
+    // Сповіщення в дзвіночок про новий статус створює сама база
     mail(status, app.id);
   };
 

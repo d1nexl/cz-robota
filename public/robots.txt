@@ -17,6 +17,8 @@ User-agent: *
 Allow: /
 
 Disallow: /api/
+# Звідси сторінки беруть список вакансій: без нього Google бачить їх порожніми
+Allow: /api/jobs
 Disallow: /admin
 Disallow: /auth/
 

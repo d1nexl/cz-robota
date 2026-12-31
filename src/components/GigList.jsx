@@ -7,9 +7,10 @@ import ListHeader from './ListHeader';
 import TelegramBanner from './TelegramBanner';
 import { filterItems } from '../utils/jobFilters';
 import { plural } from '../utils/plural';
+import { PageError } from './page/parts';
 
 function GigList({ filters, searchQuery = '', onAddPostClick }) {
-  const { gigs, loading } = useGigs();
+  const { gigs, loading, error, refreshGigs } = useGigs();
 
   const [sort, setSort] = useState('newest');
 
@@ -25,7 +26,7 @@ function GigList({ filters, searchQuery = '', onAddPostClick }) {
     if (gig.tags && Array.isArray(gig.tags)) {
       tagsMatch = gig.tags.some((tag) => {
         if (!tag) return false;
-        return tag?.toLowerCase().includes(query) || false;
+        return String(tag.label ?? tag).toLowerCase().includes(query);
       });
     }
 
@@ -76,12 +77,15 @@ function GigList({ filters, searchQuery = '', onAddPostClick }) {
 
   const total = displayedGigs.length;
   const noGigsAtAll = !gigs?.length;
+  const failed = Boolean(error) && noGigsAtAll;
 
   return (
     <div id="gigs-section" className="w-full min-w-0">
       <ListHeader
         title={
-          loading && total === 0
+          failed
+            ? 'Фушки'
+            : loading && total === 0
             ? 'Завантажуємо фушки'
             : `${total} ${plural(total, 'фушка', 'фушки', 'фушок')}`
         }
@@ -92,7 +96,9 @@ function GigList({ filters, searchQuery = '', onAddPostClick }) {
         onAdd={onAddPostClick}
       />
 
-      {total === 0 && !loading ? (
+      {failed ? (
+        <PageError onRetry={refreshGigs} />
+      ) : total === 0 && !loading ? (
         <div className="flex flex-col items-start gap-6 rounded-[28px] bg-white p-7 sm:flex-row sm:items-center sm:p-9">
           <span className="grid h-20 w-20 shrink-0 place-items-center rounded-3xl bg-[#FFF1D6] text-[#9A3412]">
             <CalendarDays size={38} strokeWidth={1.7} />

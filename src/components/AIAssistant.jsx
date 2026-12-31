@@ -590,7 +590,8 @@ function AIAssistant({ onAddPost, onNavigate, onShowAll }) {
             onSend={(text) => say(text)}
             onRefine={({ label, patch, find }) => {
               if (find) {
-                const { label: _, ...wanted } = find;
+                const wanted = { ...find };
+                delete wanted.label;
                 say(label, startQuery(wanted));
                 return;
               }

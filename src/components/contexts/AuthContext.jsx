@@ -3,6 +3,15 @@ import { supabase } from '../../lib/supabase';
 
 const hasRole = (profile) => Boolean(profile?.role_selected || profile?.role);
 
+const fromSession = (account) => ({
+  id: account.id,
+  email: account.email,
+  name: account.user_metadata?.name || account.email?.split('@')[0],
+  role: null,
+  role_selected: false,
+  isNew: false,
+});
+
 const AuthContext = createContext();
 
 // Функція з таймаутом
@@ -23,142 +32,62 @@ export function AuthProvider({ children }) {
   const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true); // тільки для стартової ініціалізації auth
   const [isAuthActionLoading, setIsAuthActionLoading] = useState(false); // для login/register/update role
-  // const [showEmailConfirmationMessage, setShowEmailConfirmationMessage] =
-  //   useState(false);
-  // const [lastRegisteredEmail, setLastRegisteredEmail] = useState("");
 
   const userRef = useRef(user);
   const initDoneRef = useRef(false);
 
   const updatePresence = async (userId, isOnline) => {
     if (!userId) return;
-
-    try {
-      const payload = isOnline
-        ? {
-            is_online: true,
-            last_seen: new Date().toISOString(),
-          }
-        : {
-            is_online: false,
-            last_seen: new Date().toISOString(),
-          };
-
-      const { error } = await supabase
-        .from('profiles')
-        .update(payload)
-        .eq('id', userId);
-
-      if (error) {
-        console.error('Presence update error:', error);
-      }
-    } catch (err) {
-      console.error('Presence update failed:', err);
-    }
+    const { error } = await supabase
+      .from('profiles')
+      .update({ is_online: isOnline, last_seen: new Date().toISOString() })
+      .eq('id', userId);
+    if (error) console.error('Presence update error:', error);
   };
 
   useEffect(() => {
     userRef.current = user;
   }, [user]);
 
-  const fetchUserProfile = async (authUser, source = 'unknown') => {
-  console.log(`📋 [fetchUserProfile] (source: ${source}) for:`, authUser?.email);
-  if (!authUser) return null;
+  // Людина на сайті. Один раз на вхід, а не з кожної події
+  useEffect(() => {
+    updatePresence(user?.id, true);
+  }, [user?.id]);
 
-  try {
-    const { data: profile, error } = await withTimeout(
-      supabase.from('profiles').select('*').eq('id', authUser.id).single(),
-      5000,
-      'Profile fetch timeout',
-    );
+  // Ім'я й роль лежать у профілі, а не в даних входу
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    let cancelled = false;
 
-    if (error && error.code !== 'PGRST116') {
-      console.error('Profile fetch error:', error);
-    }
-
-    const userData = {
-      id: authUser.id,
-      email: authUser.email,
-      name: profile?.name || authUser.user_metadata?.name || authUser.email?.split('@')[0],
-      role: profile?.role || null,
-      role_selected: hasRole(profile),
-      isNew: !hasRole(profile),
-      isVerifiedEmployer: profile?.is_verified_employer || false, // <-- ДОДАНО
-    };
-
-    setUser(userData);
-    console.log('✅ User set:', userData.email, 'role:', userData.role, 'verified:', userData.isVerifiedEmployer);
-
-    if (profile?.id && !hasRole(profile)) {
-      setIsRoleModalOpen(true);
-    }
-
-    return userData;
-  } catch (err) {
-    console.warn('⚠️ Profile fetch failed, using auth data only:', err.message);
-    const basicUserData = {
-      id: authUser.id,
-      email: authUser.email,
-      name: authUser.user_metadata?.name || authUser.email?.split('@')[0],
-      role: null,
-      role_selected: false,
-      isNew: true,
-      isVerifiedEmployer: false, // <-- ДОДАНО
-    };
-    setUser(basicUserData);
-    return basicUserData;
-  }
-};
-
-// --- ОНОВЛЮЄМО ефект, який завантажує профіль після логіну ---
-useEffect(() => {
-  if (!user?.id) return;
-
-  let cancelled = false;
-
-  const loadProfile = async () => {
-    try {
-      const { data: profile, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .maybeSingle();
-
-      if (cancelled) return;
-
-      if (error && error.code !== 'PGRST116') {
-        console.error('Profile fetch error:', error);
-        return;
-      }
-
-      setUser((prev) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          role: profile?.role || null,
-          role_selected: hasRole(profile),
-          isNew: !hasRole(profile),
-          name: profile?.name || prev?.name || prev?.email?.split('@')[0] || 'Користувач',
-          isVerifiedEmployer: profile?.is_verified_employer || false, // <-- ДОДАНО
-        };
+    supabase
+      .from('profiles')
+      .select('name, role, role_selected, is_verified_employer')
+      .eq('id', user.id)
+      .maybeSingle()
+      .then(({ data: profile, error }) => {
+        if (cancelled) return;
+        if (error) {
+          console.error('Profile fetch error:', error);
+          return;
+        }
+        setUser(
+          (prev) =>
+            prev && {
+              ...prev,
+              role: profile?.role || null,
+              role_selected: hasRole(profile),
+              isNew: !hasRole(profile),
+              name: profile?.name || prev.name || 'Користувач',
+              isVerifiedEmployer: Boolean(profile?.is_verified_employer),
+            },
+        );
+        setIsRoleModalOpen(Boolean(profile) && !hasRole(profile));
       });
 
-      if (profile?.id && !hasRole(profile)) {
-        setIsRoleModalOpen(true);
-      } else {
-        setIsRoleModalOpen(false);
-      }
-    } catch (err) {
-      console.error('Profile load failed:', err);
-    }
-  };
-
-  loadProfile();
-
-  return () => {
-    cancelled = true;
-  };
-}, [user?.id]);
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
 
   useEffect(() => {
     let isMounted = true;
@@ -181,16 +110,7 @@ useEffect(() => {
         );
 
         if (session?.user && isMounted) {
-          setUser({
-            id: session.user.id,
-            email: session.user.email,
-            name:
-              session.user.user_metadata?.name ||
-              session.user.email?.split('@')[0],
-            role: null,
-            role_selected: false,
-            isNew: false,
-          });
+          setUser((prev) => (prev?.id === session.user.id ? prev : fromSession(session.user)));
         }
       } catch (err) {
         console.error('❌ Auth init error/timeout:', err.message);
@@ -204,30 +124,17 @@ useEffect(() => {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      console.log(
-        `🔔 Auth event: ${event}, user: ${session?.user?.email || 'none'}`,
-      );
-
       if (event === 'SIGNED_IN' && session?.user) {
-        setUser((prev) => ({
-          ...prev,
-          id: session.user.id,
-          email: session.user.email,
-          name:
-            session.user.user_metadata?.name ||
-            session.user.email?.split('@')[0],
-        }));
+        // Ця подія приходить і тоді, коли людина просто повернулась на вкладку.
+        // Тоді нічого не чіпаємо, інакше ім'я з профілю змінилось би на старе
+        if (userRef.current?.id === session.user.id) return;
 
-        updatePresence(session.user.id, true);
+        setUser(fromSession(session.user));
 
         setIsLoginOpen(false);
         setIsRegisterOpen(false);
         finishLoading();
       } else if (event === 'SIGNED_OUT') {
-        if (userRef.current?.id) {
-          updatePresence(userRef.current.id, false);
-        }
-
         setUser(null);
         setIsRoleModalOpen(false);
         finishLoading();
@@ -240,74 +147,14 @@ useEffect(() => {
     };
   }, []);
 
-  useEffect(() => {
-    if (!user?.id) return;
-
-    let cancelled = false;
-
-    const loadProfile = async () => {
-      try {
-        const { data: profile, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', user.id)
-          .maybeSingle();
-
-        if (cancelled) return;
-
-        if (error && error.code !== 'PGRST116') {
-          console.error('Profile fetch error:', error);
-          return;
-        }
-
-        setUser((prev) => {
-          if (!prev) return prev;
-
-          return {
-            ...prev,
-            role: profile?.role || null,
-            role_selected: hasRole(profile),
-            isNew: !hasRole(profile),
-            name:
-              profile?.name ||
-              prev?.name ||
-              prev?.email?.split('@')[0] ||
-              'Користувач',
-          };
-        });
-
-        if (profile?.id && !hasRole(profile)) {
-          setIsRoleModalOpen(true);
-        } else {
-          setIsRoleModalOpen(false);
-        }
-      } catch (err) {
-        console.error('Profile load failed:', err);
-      }
-    };
-
-    loadProfile();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [user?.id]);
-
-  const login = async (identifier, password) => {
-    console.log('🔐 LOGIN ATTEMPT');
+  const login = async (email, password) => {
     setIsAuthActionLoading(true);
 
     try {
-      let email = identifier;
-
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
       if (error) throw error;
 
-      console.log('✅ Login successful');
       return data.user;
     } catch (error) {
       console.error('Login error:', error.message);
@@ -317,23 +164,10 @@ useEffect(() => {
     }
   };
 
-  const register = async (
-    name,
-    identifier,
-    countryCode,
-    password,
-    identifierType = 'email',
-  ) => {
-    console.log('📝 REGISTER ATTEMPT');
+  const register = async (name, email, password) => {
     setIsAuthActionLoading(true);
 
     try {
-      let email = identifier;
-      if (identifierType === 'phone') {
-        const cleanPhone = identifier.replace(/\D/g, '');
-        email = `${countryCode?.replace('+', '')}${cleanPhone}@phone.local`;
-      }
-
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -345,7 +179,6 @@ useEffect(() => {
 
       if (error) throw error;
 
-      console.log('✅ Registration successful');
       return data;
     } catch (error) {
       console.error('Registration error:', error.message);
@@ -356,7 +189,6 @@ useEffect(() => {
   };
 
   const updateUserRole = async (role) => {
-    console.log('🎭 UPDATE USER ROLE:', role);
     setIsAuthActionLoading(true);
 
     try {
@@ -368,17 +200,20 @@ useEffect(() => {
         throw new Error('Користувач не авторизований');
       }
 
-      const { error } = await supabase.from('profiles').upsert({
-        id: session.user.id,
-        email: session.user.email,
-        role: role,
-        role_selected: true,
-        name:
-          session.user.user_metadata?.name || session.user.email?.split('@')[0],
-        updated_at: new Date().toISOString(),
-      });
-
+      // Міняємо лише роль. Повний запис потрібен тільки тоді, коли профілю ще немає:
+      // інакше ім'я з профілю стало б таким, як при реєстрації
+      const patch = { role, role_selected: true };
+      const { data: updated, error } = await supabase
+        .from('profiles')
+        .update(patch)
+        .eq('id', session.user.id)
+        .select('id');
       if (error) throw error;
+      if (!updated.length) {
+        const { id, email, name } = fromSession(session.user);
+        const { error: insertError } = await supabase.from('profiles').insert({ id, email, name, ...patch });
+        if (insertError) throw insertError;
+      }
 
       setUser((prev) => ({
         ...prev,
@@ -416,8 +251,6 @@ useEffect(() => {
   };
 
   const logout = async () => {
-    console.log('🚪 LOGOUT');
-
     if (user?.id) {
       await updatePresence(user.id, false);
     }
@@ -427,34 +260,6 @@ useEffect(() => {
 
   // Зміни профілю одразу в шапці й меню, без перезавантаження сторінки
   const patchUser = (patch) => setUser((prev) => (prev ? { ...prev, ...patch } : prev));
-
-  const getUserRole = () => user?.role || null;
-
-  useEffect(() => {
-    const handleBeforeUnload = () => {
-      if (!userRef.current?.id) return;
-
-      const url = `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/profiles?id=eq.${userRef.current.id}`;
-
-      const body = JSON.stringify({
-        is_online: false,
-        last_seen: new Date().toISOString(),
-      });
-
-      navigator.sendBeacon?.(
-        url,
-        new Blob([body], {
-          type: 'application/json',
-        }),
-      );
-    };
-
-    window.addEventListener('beforeunload', handleBeforeUnload);
-
-    return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-    };
-  }, []);
 
   const updatePassword = async (newPassword) => {
     setIsAuthActionLoading(true);
@@ -476,7 +281,6 @@ useEffect(() => {
     <AuthContext.Provider
       value={{
         user,
-        currentUser: user,
         isLoginOpen,
         isRegisterOpen,
         isRoleModalOpen,
@@ -491,7 +295,6 @@ useEffect(() => {
         markEmployer,
         updateUserRole,
         patchUser,
-        getUserRole,
         updatePassword,
       }}
     >

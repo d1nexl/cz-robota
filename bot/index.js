@@ -26,22 +26,16 @@ if (!token) {
 // TELEGRAM_API_URL потрібна лише для перевірки без справжнього Telegram
 const bot = new TelegramBot(token, { polling: false, baseApiUrl: process.env.TELEGRAM_API_URL });
 
-bot.on('polling_error', (error) => {
-  console.error('❌ POLLING ERROR');
-  console.error(error?.code);
-  console.error(error?.message);
-  console.error(error);
+// Пишемо лише текст помилки: у самому об'єкті є адреса запиту з ключем бота
+bot.on('polling_error', (error) => console.error('❌ POLLING ERROR', error?.code, error?.message));
+bot.on('webhook_error', (error) => console.error('❌ WEBHOOK ERROR', error?.message));
+bot.on('error', (error) => console.error('❌ BOT ERROR', error?.message));
+
+// Одна невдала відповідь (людина заблокувала бота, Telegram мовчить) не має зупиняти бота для всіх
+process.on('unhandledRejection', (error) => {
+  console.error('Unhandled error:', error?.message || error);
 });
 
-bot.on('webhook_error', (error) => {
-  console.error('❌ WEBHOOK ERROR');
-  console.error(error);
-});
-
-bot.on('error', (error) => {
-  console.error('❌ BOT ERROR');
-  console.error(error);
-});
 const adminState = new Map();
 const ADMIN_USERS_PAGE_SIZE = 8;
 const ADMIN_SUBS_PAGE_SIZE = 8;
@@ -578,30 +572,40 @@ bot.on('message', async (msg) => {
       text: broadcastText,
     });
 
-    await bot.sendMessage(
-      chatId,
-      `📨 <b>Підтвердження розсилки</b>\n\nОсь текст, який буде надіслано всім користувачам:\n\n${broadcastText}`,
-      {
-        parse_mode: 'HTML',
-        reply_markup: {
-          inline_keyboard: [
-            [
-              {
-                text: '✅ Надіслати всім',
-                callback_data: 'admin_broadcast_confirm',
-              },
+    try {
+      await bot.sendMessage(
+        chatId,
+        `📨 <b>Підтвердження розсилки</b>\n\nОсь текст, який буде надіслано всім користувачам:\n\n${broadcastText}`,
+        {
+          parse_mode: 'HTML',
+          reply_markup: {
+            inline_keyboard: [
+              [
+                {
+                  text: '✅ Надіслати всім',
+                  callback_data: 'admin_broadcast_confirm',
+                },
+              ],
+              [
+                {
+                  text: '✏️ Ввести інший текст',
+                  callback_data: 'admin_broadcast',
+                },
+              ],
+              [{ text: '❌ Скасувати', callback_data: 'admin_broadcast_cancel' }],
             ],
-            [
-              {
-                text: '✏️ Ввести інший текст',
-                callback_data: 'admin_broadcast',
-              },
-            ],
-            [{ text: '❌ Скасувати', callback_data: 'admin_broadcast_cancel' }],
-          ],
+          },
         },
-      },
-    );
+      );
+    } catch (error) {
+      // Найчастіше це незакритий тег. Тоді розсилка теж не дійшла б ні до кого
+      console.error('Broadcast preview error:', error.message);
+      adminState.set(chatId, { mode: 'broadcast_waiting_text' });
+      await bot.sendMessage(
+        chatId,
+        '❌ Telegram не прийняв цей текст. Перевірте теги на кшталт <b> і надішліть ще раз.',
+      );
+    }
 
     return;
   }
@@ -680,6 +684,10 @@ bot.on('callback_query', async (query) => {
           return;
         }
 
+        // Стираємо одразу: другий натиск не має надіслати все вдруге
+        adminState.delete(chatId);
+        await bot.answerCallbackQuery(query.id);
+
         await bot.editMessageText('⏳ Починаю розсилку...', {
           chat_id: chatId,
           message_id: messageId,
@@ -687,8 +695,6 @@ bot.on('callback_query', async (query) => {
 
         try {
           const result = await sendBroadcastMessageToAllUsers(adminAction.text);
-
-          adminState.delete(chatId);
 
           await bot.sendMessage(
             chatId,
@@ -700,12 +706,10 @@ bot.on('callback_query', async (query) => {
           );
         } catch (error) {
           console.error('Broadcast error:', error);
-          adminState.delete(chatId);
 
           await bot.sendMessage(chatId, '❌ Помилка під час розсилки.');
         }
 
-        await bot.answerCallbackQuery(query.id);
         return;
       }
 
@@ -771,7 +775,9 @@ bot.on('callback_query', async (query) => {
         text: 'Не вийшло. Спробуйте ще раз за хвилину',
         show_alert: true,
       });
-    } catch {}
+    } catch (answerError) {
+      console.error('Callback answer error:', answerError.message);
+    }
   }
 });
 
@@ -822,8 +828,9 @@ async function startBot() {
     console.log('✅ Telegram polling started successfully');
     await describeBot().catch((error) => console.error('Describe bot error:', error.message));
   } catch (error) {
-    console.error('❌ Failed to start Telegram polling:', error.message);
-    console.error(error);
+    // Без повтору бот мовчав би до наступного перезапуску
+    console.error('❌ Failed to start Telegram polling, trying again in 30 seconds:', error.message);
+    setTimeout(startBot, 30 * 1000);
   }
 }
 
@@ -879,7 +886,9 @@ process.on('SIGINT', async () => {
   console.log('SIGINT received, stopping bot...');
   try {
     await bot.stopPolling();
-  } catch {}
+  } catch (error) {
+    console.error('Stop polling error:', error.message);
+  }
   process.exit(0);
 });
 
@@ -887,6 +896,8 @@ process.on('SIGTERM', async () => {
   console.log('SIGTERM received, stopping bot...');
   try {
     await bot.stopPolling();
-  } catch {}
+  } catch (error) {
+    console.error('Stop polling error:', error.message);
+  }
   process.exit(0);
 });

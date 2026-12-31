@@ -1,5 +1,4 @@
 // src/components/ResumeDetail.jsx
-import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -17,13 +16,13 @@ import { useResumes } from "../components/contexts/ResumesContext";
 import { useAuth } from "../components/contexts/AuthContext";
 import { useToast } from "./ToastContainer";
 import { formatRelativeDate } from "../utils/dateUtils";
-import { supabase } from "../lib/supabase";
-import { getVisitorId } from "../utils/visitorId";
 import { salaryParts } from "../utils/salary";
 import { avatarTone, experienceLabel, languageLabel } from "../utils/resumeLook";
+import { useDetail } from "../utils/useDetail";
 import { useGoBack } from "../utils/useDetailLink";
 import DetailSkeleton from "./DetailSkeleton";
 import NotFound from "./NotFound";
+import LoadFailed from "./LoadFailed";
 import ActionBar from "./detail/ActionBar";
 import ContactCard from "./detail/ContactCard";
 import DetailCover from "./detail/DetailCover";
@@ -38,107 +37,12 @@ function ResumeDetail({ onLoginClick, inPanel = false }) {
   const { resumes, getResumeById } = useResumes();
   const { showToast } = useToast();
   const { user } = useAuth();
-  // Зі списку резюме вже завантажене, тому показуємо його одразу
-  const [resume, setResume] = useState(
-    () => resumes?.find((item) => item.id === id) || null,
-  );
-  const [candidate, setCandidate] = useState(null);
-  const [loading, setLoading] = useState(!resume);
-
-  const incrementViewCount = async (id, type) => {
-    try {
-      const visitorId = getVisitorId();
-
-      const { data: existingView, error: checkError } = await supabase
-        .from("unique_views")
-        .select("id")
-        .eq("visitor_id", visitorId)
-        .eq("item_id", id)
-        .eq("item_type", type)
-        .maybeSingle();
-
-      if (checkError) throw checkError;
-
-      if (existingView) {
-        return;
-      }
-
-      const { error: insertError } = await supabase
-        .from("unique_views")
-        .insert({
-          user_id: user?.id || null,
-          visitor_id: visitorId,
-          item_id: id,
-          item_type: type,
-        });
-
-      if (insertError) throw insertError;
-
-      const { error: incrementError } = await supabase.rpc("increment_views", {
-        table_name: type,
-        row_id: id,
-      });
-
-      if (incrementError) throw incrementError;
-
-    } catch (error) {
-      console.error("Error incrementing view count:", error);
-    }
-  };
-
-  useEffect(() => {
-    const fetchResume = async () => {
-      if (id) {
-        await incrementViewCount(id, "resumes");
-      }
-
-      const foundResume = await getResumeById(id);
-      setResume(foundResume || null);
-
-      if (foundResume?.user_id) {
-        const { data: profileData, error } = await supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", foundResume.user_id)
-          .single();
-
-        if (!error && profileData) {
-          const { data: reviewsData } = await supabase
-            .from("profile_reviews")
-            .select("rating")
-            .eq("profile_id", foundResume.user_id);
-
-          let avgRating = 0;
-          if (reviewsData && reviewsData.length > 0) {
-            const sum = reviewsData.reduce((acc, rev) => acc + rev.rating, 0);
-            avgRating = sum / reviewsData.length;
-          }
-
-          setCandidate({
-            id: profileData.id,
-            name: profileData.name || foundResume.name || "Користувач",
-            avatar_url: profileData.avatar_url,
-            joined_date: profileData.joined_date,
-            rating: avgRating,
-            reviews_count: reviewsData?.length || 0,
-          });
-        } else {
-          setCandidate({
-            id: foundResume.user_id,
-            name: foundResume.name || "Користувач",
-            avatar_url: null,
-            joined_date: new Date().toISOString(),
-            rating: 0,
-            reviews_count: 0,
-          });
-        }
-      }
-
-      setLoading(false);
-    };
-
-    fetchResume();
-  }, [id, getResumeById]);
+  const { item: resume, person: candidate, status, retry } = useDetail({
+    type: "resumes",
+    id,
+    items: resumes,
+    getById: getResumeById,
+  });
 
   const handleToggleSaved = () => {
     if (resume) {
@@ -151,13 +55,15 @@ function ResumeDetail({ onLoginClick, inPanel = false }) {
     }
   };
 
-  if (loading) {
+  if (status === "loading") {
     return (
       <div className={inPanel ? "" : "min-h-screen pt-10"}>
         <DetailSkeleton />
       </div>
     );
   }
+
+  if (status === "failed") return <LoadFailed onRetry={retry} />;
 
   if (!resume) {
     return (

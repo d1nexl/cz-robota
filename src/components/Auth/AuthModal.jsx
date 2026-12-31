@@ -224,7 +224,7 @@ function AuthModal() {
         showToast('Ви увійшли. З поверненням!', 'success', 3500);
         return;
       }
-      const { session } = await register(name.trim(), email.trim(), null, password, 'email');
+      const { session } = await register(name.trim(), email.trim(), password);
       close();
       showToast(
         session ? 'Акаунт створено. Вітаємо на Robota-CZ!' : 'Майже готово: підтвердіть пошту за посиланням у листі',
