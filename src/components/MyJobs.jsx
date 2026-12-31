@@ -39,14 +39,14 @@ const leftText = (ms) => {
 const byTop = (a, b) =>
   Number(topLeft(b) > 0) - Number(topLeft(a) > 0) || new Date(b.created_at) - new Date(a.created_at);
 
-function Stat({ icon, value, label, note, to }) {
+function Stat({ icon, value, label, note, to, className = '' }) {
   const Tag = to ? Link : 'div';
   return (
     <Tag
       {...(to && { to })}
       className={`group relative flex min-w-0 items-center gap-2 rounded-[20px] bg-[#F2FAF7] p-2.5 pr-2 max-[359px]:gap-1.5 max-[359px]:px-2 ${
         to ? 'press transition hover:-translate-y-0.5 hover:bg-[#DDF7EC]' : ''
-      }`}
+      } ${className}`}
     >
       <Icon3D name={icon} className="h-10 w-10 shrink-0 max-[359px]:h-8 max-[359px]:w-8" />
       <span className="min-w-0 leading-tight">
@@ -62,7 +62,7 @@ function Stat({ icon, value, label, note, to }) {
   );
 }
 
-function JobRow({ job, replies, busy, onTop, onConfirm, onDelete }) {
+function JobRow({ job, replies, contacts, busy, onTop, onConfirm, onDelete }) {
   const { state } = useDetailLink('');
   const { icon, tone } = industryLook(job.industry);
   const { amount, period } = salaryParts(job.salary);
@@ -119,6 +119,14 @@ function JobRow({ job, replies, busy, onTop, onConfirm, onDelete }) {
           note={replies?.pending > 0 && `${replies.pending} ${plural(replies.pending, 'новий', 'нові', 'нових')}`}
           to={count > 0 ? `/applications/inbox?job=${job.id}` : undefined}
         />
+        {contacts > 0 && (
+          <Stat
+            icon="talk"
+            value={contacts}
+            label={`${plural(contacts, 'людина натиснула', 'людини натиснули', 'людей натиснули')} ваш контакт`}
+            className="col-span-2"
+          />
+        )}
       </div>
 
       {isDue(job) && (
@@ -189,6 +197,7 @@ function MyJobs({ onAddPost }) {
   const [jobs, setJobs] = useState(null);
   const [failed, setFailed] = useState(false);
   const [replies, setReplies] = useState({});
+  const [contacts, setContacts] = useState({});
   const [params, setParams] = useSearchParams();
   const wantsDue = params.get('show') === 'due';
   const [tab, setTab] = useState(wantsDue ? 'due' : 'all');
@@ -205,9 +214,10 @@ function MyJobs({ onAddPost }) {
   const load = useCallback(async () => {
     if (!userId) return;
     setFailed(false);
-    const [own, sent] = await Promise.all([
+    const [own, sent, taps] = await Promise.all([
       supabase.from('jobs').select(JOB_FIELDS).eq('user_id', userId),
       supabase.from('job_applications').select('job_id, status').eq('employer_id', userId),
+      supabase.rpc('get_my_contact_counts'),
     ]);
     if (own.error) {
       console.error('My jobs load error:', own.error);
@@ -221,6 +231,8 @@ function MyJobs({ onAddPost }) {
       if (!status || status === 'pending') byJob[id].pending += 1;
     });
     setReplies(byJob);
+    if (taps.error) console.error('Contact counts error:', taps.error);
+    setContacts(Object.fromEntries((taps.data || []).map(({ job_id: id, people }) => [id, people])));
     setJobs((own.data || []).sort(byTop));
   }, [userId]);
 
@@ -409,6 +421,7 @@ function MyJobs({ onAddPost }) {
                 <JobRow
                   job={job}
                   replies={replies[job.id]}
+                  contacts={contacts[job.id] || 0}
                   busy={busyId === job.id || busyId === 'all'}
                   onTop={setTop}
                   onConfirm={(item) => confirmJobs([item])}

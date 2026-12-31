@@ -4,7 +4,7 @@ import { useToast } from '../ToastContainer';
 import { contactType } from './contactTypes';
 import { SectionTitle, card } from './parts';
 
-function ContactRow({ contact }) {
+function ContactRow({ contact, onContact }) {
   const { showToast } = useToast();
   const [copied, setCopied] = useState(false);
   const type = contactType(contact.type);
@@ -13,6 +13,7 @@ function ContactRow({ contact }) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(contact.value);
+      onContact?.(contact.type);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -26,6 +27,7 @@ function ContactRow({ contact }) {
         type="button"
         onClick={() => {
           if (type.link) window.open(type.link(contact.value), '_blank');
+          onContact?.(contact.type);
           showToast(`Зв'язок через ${type.label}`, 'info', 2000);
         }}
         className="press group flex min-h-[64px] min-w-0 flex-1 items-center gap-3 rounded-[20px] py-2 pl-2.5 text-left"
@@ -56,8 +58,9 @@ function ContactRow({ contact }) {
   );
 }
 
-// Контакти автора: гостю показуємо, які саме є, а номери відкриваються після входу
-function ContactCard({ id, contacts, unlocked, onLogin, lockedText, onApply, channelText }) {
+// Контакти автора: гостю показуємо, які саме є, а номери відкриваються після входу.
+// onContact(type): людина натиснула або скопіювала контакт
+function ContactCard({ id, contacts, unlocked, onLogin, lockedText, onApply, onContact, channelText }) {
   const list = contacts || [];
 
   return (
@@ -69,7 +72,7 @@ function ContactCard({ id, contacts, unlocked, onLogin, lockedText, onApply, cha
       ) : unlocked ? (
         <div className="grid gap-2">
           {list.map((contact, i) => (
-            <ContactRow key={i} contact={contact} />
+            <ContactRow key={i} contact={contact} onContact={onContact} />
           ))}
         </div>
       ) : (

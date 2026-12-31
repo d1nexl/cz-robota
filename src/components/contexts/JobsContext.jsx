@@ -44,6 +44,7 @@ function transformJob(job) {
     created_at: job.created_at,
     confirmed_at: job.confirmed_at,
     user_id: job.user_id,
+    quick_reply: job.quick_reply || false,
   };
 }
 

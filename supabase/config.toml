@@ -434,3 +434,9 @@ enabled = true
 verify_jwt = true
 import_map = "./functions/send-jobs-check-email/deno.json"
 entrypoint = "./functions/send-jobs-check-email/index.ts"
+
+[functions.send-employer-letters]
+enabled = true
+verify_jwt = true
+import_map = "./functions/send-employer-letters/deno.json"
+entrypoint = "./functions/send-employer-letters/index.ts"

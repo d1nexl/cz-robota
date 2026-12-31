@@ -23,6 +23,7 @@ import {
   ShieldCheck,
   TrendingUp,
   Users,
+  Zap,
 } from 'lucide-react';
 import { useSavedJobs } from '../components/contexts/SavedJobsContext';
 import { useToast } from './ToastContainer';
@@ -30,6 +31,7 @@ import { useAuth } from '../components/contexts/AuthContext';
 import { useJobs } from '../components/contexts/JobsContext';
 import { supabase } from '../lib/supabase';
 import { loadOwnContacts } from '../utils/contacts';
+import { countContact } from '../utils/countContact';
 import { extractIdFromSlug } from '../components/utils/slugify';
 import SimilarJobs from './SimilarJobs';
 import DetailSkeleton from './DetailSkeleton';
@@ -433,6 +435,9 @@ function JobDetail({ onLoginClick, inPanel = false }) {
   // На власну теж
   const source = jobSource(job);
   const apply = user && !source && user.id !== job.user_id ? () => setShowApplyModal(true) : undefined;
+  // Швидкість відповіді знає список вакансій, навіть якщо цю відкрили за посиланням
+  const quickReply = job.quick_reply || jobs.some((item) => item.quick_reply && item.user_id === job.user_id);
+  const onContact = (type) => countContact(job.id, type);
   const showContacts = () =>
     document
       .getElementById('job-contacts')
@@ -552,6 +557,12 @@ function JobDetail({ onLoginClick, inPanel = false }) {
                         Актуальна, підтверджено {formatJobDate(job.confirmed_at).toLowerCase()}
                       </span>
                     )}
+                    {quickReply && (
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#0B4A6F]">
+                        <Zap size={16} />
+                        Зазвичай відповідає за день
+                      </span>
+                    )}
                     <span className="inline-flex items-center gap-1.5">
                       <Eye size={16} />
                       {job.views ?? 0}
@@ -586,6 +597,7 @@ function JobDetail({ onLoginClick, inPanel = false }) {
                 onLogin={login}
                 lockedText="Контакти бачать лише ті, хто увійшов в акаунт."
                 onApply={apply}
+                onContact={onContact}
                 channelText="Більше вакансій у Telegram"
               />
 
@@ -619,6 +631,7 @@ function JobDetail({ onLoginClick, inPanel = false }) {
             onLogin={login}
             onApply={apply}
             onContacts={showContacts}
+            onContact={onContact}
           />
         )}
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Check, MessageCircle, Send, X } from 'lucide-react';
+import { Check, MessageCircle, Send, X, Zap } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './contexts/AuthContext';
 import { useToast } from './ToastContainer';
@@ -340,6 +340,12 @@ function EmployerApplications() {
               Показати всіх
             </button>
           </div>
+        )}
+        {fresh > 0 && (
+          <p className="mt-5 flex items-center gap-3 rounded-[22px] bg-[#E0F0FD] px-4 py-3 text-base leading-snug text-[#0B4A6F]">
+            <Zap size={20} className="shrink-0" />
+            Відповідайте протягом доби. Після трьох швидких відповідей біля вакансій з’явиться позначка «Відповідає швидко».
+          </p>
         )}
         <Tabs
           label="Яких кандидатів показати"

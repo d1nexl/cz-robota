@@ -5,6 +5,7 @@ import CardMeta from './CardMeta';
 import { useSavedJobs } from '../components/contexts/SavedJobsContext';
 import { useToast } from './ToastContainer';
 import { useAuth } from '../components/contexts/AuthContext';
+import { countContact } from '../utils/countContact';
 import { salaryParts } from '../utils/salary';
 import Icon3D from './Icon3D';
 import { distanceLabel } from '../utils/nearby';
@@ -22,9 +23,12 @@ import {
   Send,
   Flame,
   Crown,
+  CircleCheck,
+  Zap,
 } from 'lucide-react';
 
-const TOP_DURATION = 3 * 24 * 60 * 60 * 1000;
+const DAY = 24 * 60 * 60 * 1000;
+const TOP_DURATION = 3 * DAY;
 
 const getIndustryLabel = (industry) => {
   const industryMap = {
@@ -105,6 +109,9 @@ function JobCard({ job, distance = null }) {
   const isHotJob = (job.views || 0) >= 350;
 
   const isVipJob = job.isVip === true || job.is_vip === true;
+
+  const isConfirmed =
+    job.confirmed_at && Date.now() - new Date(job.confirmed_at).getTime() < 7 * DAY;
 
   const handleCardClick = (e) => {
     if (
@@ -208,6 +215,7 @@ function JobCard({ job, distance = null }) {
     }
 
     if (link) window.open(link, '_blank');
+    countContact(job.id, contact.type);
 
     showToast(`Зв'язок через ${getContactLabel(contact.type)}`, 'info', 2000);
   };
@@ -291,7 +299,7 @@ function JobCard({ job, distance = null }) {
         </button>
       </div>
 
-      {(isVipJob || isTopJob || isHotJob) && (
+      {(isVipJob || isTopJob || isHotJob || job.quick_reply || isConfirmed) && (
         <div className="flex flex-wrap gap-1.5">
           {isVipJob && (
             <span className={`${pill} bg-[#FFD75E] font-semibold`}>
@@ -308,6 +316,18 @@ function JobCard({ job, distance = null }) {
             <span className={`${pill} bg-[#FFE7D6] font-semibold text-[#9A3412]`}>
               <Flame size={15} />
               Популярна
+            </span>
+          )}
+          {job.quick_reply && (
+            <span className={`${pill} bg-[#E0F0FD] font-semibold text-[#0B4A6F]`}>
+              <Zap size={15} />
+              Відповідає швидко
+            </span>
+          )}
+          {isConfirmed && (
+            <span className={`${pill} bg-[#CFF5E4] font-semibold text-emerald-900`}>
+              <CircleCheck size={15} />
+              Підтверджено цього тижня
             </span>
           )}
         </div>

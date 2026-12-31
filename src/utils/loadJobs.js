@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { JOB_FIELDS } from './jobFields';
+import { markQuick } from './quickReplies';
 
 // Усі відвідувачі беруть список із готової копії (api/jobs.js), щоб не навантажувати базу.
 // Хто щойно додав, змінив чи видалив вакансію, читає прямо з бази, доки копія точно не оновиться.
@@ -39,10 +40,12 @@ export async function loadJobs({ changed = false } = {}) {
   const copy = changed || changedLately() ? null : await fromCopy();
   if (copy) return copy;
 
-  const { data, error } = await supabase
-    .from('jobs')
-    .select(JOB_FIELDS)
-    .order('created_at', { ascending: false });
+  const [{ data, error }, quick] = await Promise.all([
+    supabase.from('jobs').select(JOB_FIELDS).order('created_at', { ascending: false }),
+    supabase.rpc('quick_employers'),
+  ]);
   if (error) throw error;
-  return data || [];
+  // Без позначок список однаково потрібен
+  if (quick.error) console.error('Quick employers error:', quick.error);
+  return markQuick(data || [], quick.data);
 }

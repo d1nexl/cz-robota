@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import Icon3D from '../Icon3D';
 import { SectionTitle } from '../detail/parts';
 import { plural } from '../../utils/plural';
+import EmployerLetters from './EmployerLetters';
 import JobsCheck from './JobsCheck';
 import { TabState, dayAndTime, useAdmin, useTabData, white } from './shared';
 
@@ -240,6 +241,7 @@ function Overview() {
             </section>
           </div>
 
+          <EmployerLetters />
           <JobsCheck />
 
           <section className={`${white} mt-4 p-5 sm:p-7`}>

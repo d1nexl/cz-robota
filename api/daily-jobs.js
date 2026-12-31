@@ -11,6 +11,16 @@ export const config = { maxDuration: 180 };
 // Бот на безкоштовному Render: будимо його, щоб нові вакансії пішли людям (бот чекає 10 хвилин)
 const BOT = 'https://cz-robota-bot.onrender.com';
 
+// Підсумок тижня й нагадування роботодавцям. Кому писати й чи ввімкнено листи, вирішує база
+async function sendLetters() {
+  try {
+    const result = await supabase('/functions/v1/send-employer-letters', { method: 'POST', body: '{}' });
+    console.log(`Employer letters: ${result.sent}`);
+  } catch (error) {
+    console.error('Employer letters error:', error.message);
+  }
+}
+
 const PER_DAY = 2;
 // Старіші за стільки днів прибираємо самі, щоб на сайті не було неактуального
 const KEEP_DAYS = 25;
@@ -64,6 +74,8 @@ export default async function handler(req, res) {
   if (!CRON_SECRET || req.headers.authorization !== `Bearer ${CRON_SECRET}`) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
+  // Листи не залежать від вакансій служби зайнятості, тому йдуть першими
+  await sendLetters();
   if (!JOBS_ROBOT_EMAIL || !JOBS_ROBOT_PASSWORD) return res.status(503).json({ error: 'Account is not set' });
 
   try {

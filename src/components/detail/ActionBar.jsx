@@ -2,7 +2,7 @@ import { LockKeyhole, Phone, Send } from 'lucide-react';
 import { phoneOf } from './contactTypes';
 
 // На телефоні контакти далеко внизу, тому головні дії завжди під пальцем
-function ActionBar({ contacts, unlocked, onLogin, onApply, onContacts }) {
+function ActionBar({ contacts, unlocked, onLogin, onApply, onContacts, onContact }) {
   if (!contacts?.length) return null;
   const phone = unlocked ? phoneOf(contacts) : null;
   const main =
@@ -20,7 +20,11 @@ function ActionBar({ contacts, unlocked, onLogin, onApply, onContacts }) {
       ) : (
         <>
           {phone ? (
-            <a href={`tel:${phone.replace(/[^0-9+]/g, '')}`} className={onApply ? second : main}>
+            <a
+              href={`tel:${phone.replace(/[^0-9+]/g, '')}`}
+              onClick={() => onContact?.('phone')}
+              className={onApply ? second : main}
+            >
               <Phone size={19} />
               Подзвонити
             </a>
